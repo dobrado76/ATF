@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/workforce_event/1.0.0",
+  "title": "Workforce activity event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "category", "at"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "workforce_event" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "at": { "type": "string", "format": "date-time" },
+    "category": { "type": "string" },
+    "description": { "type": "string" },
+    "actorEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+    "assignmentTaskId": { "$ref": "../common/entity-id.schema.json" },
+    "executionId": { "$ref": "../common/entity-id.schema.json" },
+    "correlationId": { "type": "string" },
+    "severity": { "type": "string", "enum": ["info", "attention", "exception"] },
+    "confidentiality": { "type": "string", "enum": ["business", "technical"] },
+    "artifactRefs": { "type": "array", "items": { "type": "string" } },
+    "evidenceRefs": { "type": "array", "items": { "type": "string" } },
+    "projectId": { "type": "string" },
+    "unitId": { "type": "string" },
+    "detail": { "type": "string", "description": "JSON payload for a normalized agent event. Omitted when the provider did not supply one." },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

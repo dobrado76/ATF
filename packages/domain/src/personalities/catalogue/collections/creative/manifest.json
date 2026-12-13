@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "creative",
+  "version": "1.0.0",
+  "name": "Creative professionals",
+  "description": "Editors, designers, writers, narrative designers and journalists.",
+  "status": "active",
+  "personalityCount": 18,
+  "author": "mcc-catalogue"
+}

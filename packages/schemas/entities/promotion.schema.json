@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/promotion/1.0.0",
+  "title": "MMG Promotion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "assetId",
+    "channel",
+    "status"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "promotion" },
+    "title": { "type": "string", "minLength": 1 },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "instagram",
+        "x",
+        "facebook",
+        "linkedin",
+        "linkedin_mmg",
+        "linkedin_personal",
+        "reddit",
+        "newsletter",
+        "medium",
+        "substack",
+        "mmg_website",
+        "youtube",
+        "spotify",
+        "dailymotion",
+        "tiktok",
+        "bluesky",
+        "threads",
+        "pinterest",
+        "mastodon",
+        "google_business",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "scheduled", "published", "failed", "cancelled"]
+    },
+    "body": { "type": "string" },
+    "callToAction": { "type": "string" },
+    "targetUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "tracking": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string" },
+        "medium": { "type": "string" },
+        "campaign": { "type": "string" },
+        "content": { "type": "string" },
+        "term": { "type": "string" }
+      }
+    },
+    "destinationKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "mediaLinks": {
+      "type": "array",
+      "items": { "$ref": "../common/asset-link.schema.json" }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "sourceIdeaId": { "$ref": "../common/entity-id.schema.json" },
+    "selectedAngle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "rationale"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    },
+    "claimLineage": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "grounding"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "grounding": {
+            "type": "string",
+            "enum": ["grounded", "creative", "needs_human_verification"]
+          },
+          "sourceRefs": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+          },
+          "sourceRecordIds": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": { "$ref": "../common/entity-id.schema.json" }
+          }
+        }
+      }
+    },
+    "scheduledAt": { "type": "string", "format": "date-time" },
+    "approvalState": {
+      "type": "string",
+      "enum": ["draft", "pending_review", "approved", "rejected"]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceKind"],
+      "properties": {
+        "sourceKind": {
+          "type": "string",
+          "enum": ["human", "ai", "integration", "import"]
+        },
+        "proposalId": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "taskVersion": { "type": "string" },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "sourceRecordIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "../common/entity-id.schema.json" }
+        }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "schedulingMode": {
+          "type": "string",
+          "enum": ["provider", "local", "manual"]
+        },
+        "remotePostId": { "type": "string", "minLength": 1 },
+        "remoteChannelId": { "type": "string", "minLength": 1 },
+        "remoteStatus": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "needs_approval",
+            "scheduled",
+            "sending",
+            "sent",
+            "error",
+            "unknown",
+            "awaiting_confirmation"
+          ]
+        },
+        "synchronisedFingerprint": { "type": "string", "minLength": 1 },
+        "outOfSync": { "type": "boolean" },
+        "remoteDueAt": { "type": "string", "format": "date-time" },
+        "remoteSentAt": { "type": "string", "format": "date-time" },
+        "lastSyncedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "deliveryError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message", "occurredAt"],
+      "properties": {
+        "message": { "type": "string", "minLength": 1 },
+        "supportUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "occurredAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "url": { "type": "string" },
+    "campaignId": { "$ref": "../common/entity-id.schema.json" }
+  }
+}

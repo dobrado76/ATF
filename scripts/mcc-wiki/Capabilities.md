@@ -1,0 +1,35 @@
+# What ATF can do
+
+If it is in the sidebar or the top bar, a person at the keyboard can use it.
+
+## Surfaces
+
+- Open, create, rename, and relocate a library. No Demo libraries catalogue.
+- Tests: targets, cases, suites, runs, UIA object spy, flake quarantine, visual baselines.
+- Flows: visual test graphs (Windows UIA action/checkpoint, subflow, NX command, viewport pick), Record UIA, NX framing showcase, flow data rows, and Playwright export.
+- Headless CI: `scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, NX adapter, and `--flow --row` (NX nodes only). UIA clicks stay in the desktop Flows runner.
+- Workforce: Test Desk, chat, and dispatch.
+- Wiki: software manuals, UI maps, category packs, and this map under `projects/ATF`.
+- Jarvis: owner dialog.
+- Skills: procedures by reference.
+- AI: LM Studio, optional frontier providers, JEV routing.
+- Settings: library, branding, web access.
+- Computer Use: Playwright on loopback and a native Windows driver, only after Approve, with Emergency Stop.
+
+## How the work splits
+
+| Share | What runs | Model |
+|------|-----------|--------|
+| ~80% | Scripts | None while the suite runs |
+| ~15% | Computer Use | LM Studio, after Approve |
+| ~5% | Computer Use | A frontier model, after Approve |
+
+Per-push CI is 100% deterministic. 80/15/5 is the planning estimate for overall QA effort.
+
+## Not surfaces
+
+Phone, marketing, news, channels, journal, IP explorer, Daily Checks, creative studio, and an audience review board. Code from the fork may remain in the repository. It is not a screen.
+
+## For an agent
+
+An agent can read this wiki and propose a page change, which a person approves. An agent cannot click Settings or start Computer Use. A missing agent tool for a screen a person can already use is not a reason to rebuild that screen.

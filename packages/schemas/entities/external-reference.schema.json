@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/external-reference/1.0.0",
+  "title": "MMG External Reference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "referenceType"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "external_reference" },
+    "title": { "type": "string", "minLength": 1 },
+    "referenceType": {
+      "type": "string",
+      "enum": ["repository", "website", "document", "application", "other"]
+    },
+    "url": { "type": "string" },
+    "pathAlias": { "type": "string" },
+    "relativePath": { "type": "string" }
+  }
+}

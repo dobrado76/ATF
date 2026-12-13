@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/source/1.0.0",
+  "title": "MMG Source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "sourceType",
+    "managementMode",
+    "assetId"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "source" },
+    "title": { "type": "string", "minLength": 1 },
+    "sourceType": {
+      "type": "string",
+      "enum": [
+        "git_repository",
+        "local_file",
+        "managed_file",
+        "website",
+        "doi",
+        "url",
+        "other"
+      ]
+    },
+    "managementMode": {
+      "type": "string",
+      "enum": ["managed", "external_reference"]
+    },
+    "authority": { "type": "string" },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pathAlias": { "type": "string" },
+        "relativePath": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "remote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string" }
+      }
+    }
+  }
+}

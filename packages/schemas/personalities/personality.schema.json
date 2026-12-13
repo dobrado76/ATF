@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/personalities/personality/1.0.0",
+  "title": "MCC Personality",
+  "description": "A portable simulated reader: who they are, how they read, what they notice. Not an employee, not a model, not a review task. Trait numbers are fictional characterisation parameters, not psychometric scores.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "schemaVersion", "id", "version", "name", "description", "status", "profile", "traits", "behaviour", "knowledge", "applicability"],
+  "properties": {
+    "schema": { "const": "mcc.personality" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "type": "string", "minLength": 3, "maxLength": 120, "pattern": "^[a-z][a-z0-9._-]*$" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "tags": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 48 }, "maxItems": 32 },
+    "collectionId": { "type": "string", "maxLength": 80 },
+    "author": { "type": "string", "maxLength": 120 },
+    "status": { "type": "string", "enum": ["active", "disabled", "archived"] },
+    "extends": {
+      "description": "Base personality ids to compose. Later bases override earlier ones; the concrete file wins last. Cycles are rejected.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 3, "maxLength": 120 },
+      "maxItems": 4
+    },
+    "avatar": { "type": "string", "maxLength": 240 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "profile": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "age": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "lifeStage": { "type": "string", "maxLength": 80 },
+        "education": { "type": "string", "maxLength": 80 },
+        "readingExperience": { "type": "string", "maxLength": 80 },
+        "languages": { "type": "array", "items": { "type": "string" }, "maxItems": 12 },
+        "preferredGenres": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "favouriteTopics": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "dislikedElements": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "motivations": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "expectations": { "type": "array", "items": { "type": "string" }, "maxItems": 24 }
+      }
+    },
+    "traits": {
+      "type": "object",
+      "description": "Named dimensions 0–1. Unknown keys are allowed so new traits need no code change. Values influence noticing, not score formulas.",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "behaviour": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "readingStyle": { "type": "string", "maxLength": 64 },
+        "feedbackStyle": { "type": "string", "maxLength": 64 },
+        "verbosity": { "type": "string", "enum": ["brief", "moderate", "elaborate"] },
+        "criticismStyle": { "type": "string", "maxLength": 64 },
+        "formality": { "type": "string", "maxLength": 64 },
+        "attentionTriggers": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "disengagementTriggers": { "type": "array", "items": { "type": "string" }, "maxItems": 24 }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["spoilerPolicy"],
+      "properties": {
+        "baseline": { "type": "string", "maxLength": 80 },
+        "subjectFamiliarity": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "spoilerPolicy": {
+          "type": "string",
+          "enum": ["submitted_content_only", "informed_context_ok", "series_aware"]
+        }
+      }
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "contentTypes": { "type": "array", "items": { "type": "string" }, "maxItems": 40 },
+        "audienceTags": { "type": "array", "items": { "type": "string" }, "maxItems": 40 },
+        "families": { "type": "array", "items": { "type": "string" }, "maxItems": 16 },
+        "objectives": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "incompatible": { "type": "array", "items": { "type": "string" }, "maxItems": 24 }
+      }
+    },
+    "reviewGuidance": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "focus": { "type": "array", "items": { "type": "string" }, "maxItems": 24 },
+        "instruction": { "type": "string", "maxLength": 800 }
+      }
+    }
+  }
+}

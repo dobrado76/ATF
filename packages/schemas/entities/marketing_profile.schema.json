@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/marketing_profile/1.0.0",
+  "title": "MMG Marketing Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "status",
+    "voiceRules",
+    "exclusions"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "marketing_profile" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "status": { "type": "string", "enum": ["active", "archived"] },
+    "voiceRules": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+    },
+    "exclusions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+    },
+    "defaultChannels": {
+      "type": "array",
+      "maxItems": 24,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "x",
+          "facebook",
+          "linkedin",
+          "reddit",
+          "newsletter",
+          "youtube",
+          "tiktok",
+          "bluesky",
+          "threads",
+          "pinterest",
+          "mastodon",
+          "google_business",
+          "medium",
+          "substack",
+          "mmg_website",
+          "spotify",
+          "dailymotion",
+          "other"
+        ]
+      }
+    },
+    "documentRefs": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["categoryId", "entryId"],
+        "properties": {
+          "categoryId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "entryId": { "type": "string", "minLength": 1, "maxLength": 240 }
+        }
+      }
+    },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string", "maxLength": 12000 }
+  }
+}

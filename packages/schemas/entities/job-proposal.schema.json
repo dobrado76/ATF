@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/job_proposal/1.0.0",
+  "title": "MMG Job Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "jobRequestId", "providerId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "job_proposal" },
+    "title": { "type": "string", "minLength": 1 },
+    "jobRequestId": { "$ref": "../common/entity-id.schema.json" },
+    "providerId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "shortlisted", "accepted", "rejected", "withdrawn"]
+    },
+    "amount": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" },
+    "timelineDays": { "type": "number", "minimum": 0 },
+    "score": { "type": "number" },
+    "mandatoryGatesPassed": { "type": "boolean" },
+    "scores": { "type": "object", "additionalProperties": { "type": "number" } },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/job_request/1.0.0",
+  "title": "MMG Job Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "job_request" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "url": {
+      "type": "string",
+      "description": "External job listing URL (Fiverr, Reedsy, Upwork, …)"
+    },
+    "workingFolder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path to a folder for briefs, references, and deliverables"
+    },
+    "jobType": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "open", "sourcing", "evaluating", "awarded", "closed", "cancelled"]
+    },
+    "priority": { "type": "string", "enum": ["critical", "high", "medium", "low", "someday"] },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "budgetMin": { "type": "number", "minimum": 0 },
+    "budgetMax": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" },
+    "deadline": { "type": "string", "format": "date-time" },
+    "rightsRequired": { "type": "string" },
+    "evaluationCriteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "weight"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "weight": { "type": "number", "minimum": 0 },
+          "mandatory": { "type": "boolean" }
+        }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

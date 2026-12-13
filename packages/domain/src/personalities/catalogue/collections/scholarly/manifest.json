@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "scholarly",
+  "version": "1.0.0",
+  "name": "Scholarly and technical readers",
+  "description": "Students, researchers and specialists who read for argument, evidence and clarity.",
+  "status": "active",
+  "personalityCount": 22,
+  "author": "mcc-catalogue"
+}

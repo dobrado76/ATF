@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/project/1.0.0",
+  "title": "MMG Project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "project" },
+    "title": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "active", "blocked", "paused", "completed", "archived"]
+    },
+    "phase": { "type": "string" },
+    "priority": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "someday"]
+    },
+    "health": {
+      "type": "string",
+      "enum": ["on_track", "attention", "at_risk", "blocked", "paused", "completed"]
+    },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "nextAction": { "type": "string" },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "../common/asset-link.schema.json" }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "pause-resume",
+  "title": "Pause and resume keep the assignment",
+  "tags": ["lifecycle", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Hold and continue" },
+      "expect": { "ok": true },
+      "capture": { "task": "tasks[title=Hold and continue].id" }
+    },
+    { "do": { "action": "intervene", "kind": "pause", "taskId": "$task" }, "expect": { "ok": true } },
+    { "assert": [{ "path": "tasks[id=$task].assignment.lifecycle", "equals": "paused" }] },
+    { "do": { "action": "intervene", "kind": "resume", "taskId": "$task" }, "expect": { "ok": true } },
+    { "assert": [{ "path": "tasks[id=$task].assignment.lifecycle", "equals": "accepted" }] }
+  ]
+}

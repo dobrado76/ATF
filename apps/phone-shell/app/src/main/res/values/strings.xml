@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">BCC Phone</string>
+  <string name="setup_title">Connect to home</string>
+  <string name="setup_hint">Enter the home address from Settings → General → Home library connection on your computer. Example: http://100.x.y.z:47321</string>
+  <string name="home_address">Home address</string>
+  <string name="home_address_hint">http://100.x.x.x:47321</string>
+  <string name="connect">Open phone UI</string>
+  <string name="reload">Reload</string>
+  <string name="change_home">Change home address</string>
+  <string name="app_permissions">App permissions</string>
+  <string name="last_exit_report">Last exit / crash report</string>
+  <string name="copy_report">Copy</string>
+  <string name="report_copied">Exit report copied to clipboard.</string>
+  <string name="close">Close</string>
+  <string name="invalid_url">Enter a full http:// or https:// address.</string>
+  <string name="loading">Opening Business Control Centre…</string>
+  <string name="opening_from_cache">Retrying live home link…</string>
+  <string name="trying_device_cache">Home unreachable — retrying live load…</string>
+  <string name="home_unreachable_with_cache">Could not reach home BCC. Phone is online-only — leave BCC awake with Start server on Tailscale, then tap Reload.</string>
+  <string name="home_unreachable_first_setup">Could not open home BCC. Phone is online-only — leave BCC awake with Start server on Tailscale, then open Phone again.</string>
+  <string name="back_stays_open">BCC stays open</string>
+  <string name="renderer_recovered">Reloaded BCC Phone after a display crash.</string>
+  <string name="shell_recovered">BCC Phone hit an error and reloaded. It stays open.</string>
+</resources>

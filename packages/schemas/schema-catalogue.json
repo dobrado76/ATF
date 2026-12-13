@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "entities": [
+    "library",
+    "company",
+    "ip",
+    "asset",
+    "source",
+    "publication",
+    "promotion",
+    "marketing_idea",
+    "marketing_profile",
+    "project",
+    "task",
+    "campaign",
+    "relationship",
+    "external_reference",
+    "journal_article",
+    "blog",
+    "soe"
+  ]
+}

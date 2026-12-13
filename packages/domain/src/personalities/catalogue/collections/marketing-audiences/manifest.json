@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "marketing-audiences",
+  "version": "1.0.0",
+  "name": "Marketing audiences",
+  "description": "Customers, donors, community members and social readers.",
+  "status": "active",
+  "personalityCount": 22,
+  "author": "mcc-catalogue"
+}

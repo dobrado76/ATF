@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/review/1.0.0",
+  "title": "MMG Review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "submissionId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "review" },
+    "title": { "type": "string", "minLength": 1 },
+    "submissionId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "approved", "changes_requested", "rejected"]
+    },
+    "reviewer": { "type": "string" },
+    "decision": { "type": "string" },
+    "comments": { "type": "string" },
+    "reviewedAt": { "type": "string", "format": "date-time" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

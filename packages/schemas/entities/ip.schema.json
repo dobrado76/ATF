@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/ip/1.0.0",
+  "title": "MMG IP Collection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "slug", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "ip" },
+    "title": { "type": "string", "minLength": 1 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "status": {
+      "type": "string",
+      "enum": ["idea", "active", "maintained", "paused", "archived"]
+    },
+    "classification": { "type": "string" },
+    "displayOrder": { "type": "number", "minimum": 0 },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "externalIds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["system", "value"],
+        "properties": {
+          "system": { "type": "string" },
+          "value": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "onboarding": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

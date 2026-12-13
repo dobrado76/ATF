@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/employee/1.0.0",
+  "title": "Employee",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "positionId", "unitId", "actorKind", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "employee" },
+    "title": { "type": "string", "minLength": 0 },
+    "name": { "type": "string" },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "positionId": { "$ref": "../common/entity-id.schema.json" },
+    "unitId": { "$ref": "../common/entity-id.schema.json" },
+    "reportsToEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+    "actorKind": { "type": "string", "enum": ["human", "virtual", "service"] },
+    "status": { "type": "string", "enum": ["active", "paused", "disabled"] },
+    "actorId": { "type": "string" },
+    "preferredProviderId": { "type": "string" },
+    "preferredModelId": { "type": "string" },
+    "modelSelection": { "type": "string", "enum": ["fixed", "router"] },
+    "fallbackProviderId": { "type": "string" },
+    "instructionsDocumentId": { "type": "string" },
+    "allowedProjectIds": { "type": "array", "items": { "type": "string" } },
+    "allowedBlogIds": { "type": "array", "items": { "type": "string" } },
+    "allowedCapabilities": { "type": "array", "items": { "type": "string" } },
+    "standingAuthority": { "type": "array", "items": { "type": "string" } },
+    "knowledgeScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organization": { "type": "boolean" },
+        "projectIds": { "type": "array", "items": { "type": "string" } },
+        "restricted": { "type": "boolean" }
+      }
+    },
+    "budgetPolicyId": { "$ref": "../common/entity-id.schema.json" },
+    "concurrencyLimit": { "type": "integer", "minimum": 1 },
+    "maxDelegationDepth": { "type": "integer", "minimum": 0 },
+    "operationalBoundaries": { "type": "array", "items": { "type": "string" } },
+    "executionPolicyId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

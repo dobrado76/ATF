@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "fiction-readers",
+  "version": "1.0.0",
+  "name": "Fiction readers",
+  "description": "Adult fiction readers across genres and reading habits.",
+  "status": "active",
+  "personalityCount": 30,
+  "author": "mcc-catalogue"
+}

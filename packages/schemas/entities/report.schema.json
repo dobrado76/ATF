@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/report/1.0.0",
+  "title": "MMG Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "reportType"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "report" },
+    "title": { "type": "string", "minLength": 1 },
+    "reportType": { "type": "string" },
+    "status": { "type": "string", "enum": ["draft", "final", "archived"] },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "summary": { "type": "string" },
+    "markdownPath": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

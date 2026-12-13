@@ -1,0 +1,1822 @@
+[
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty0.001",
+    "version": "1.0.0",
+    "name": "Mira",
+    "description": "Mira is defined more by reading behaviour (skimming) than by a profession.",
+    "tags": [
+      "behaviour",
+      "skimmer"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.44,
+      "patience": 0.52,
+      "skepticism": 0.32,
+      "empathy": 0.26,
+      "analyticalDepth": 0.54,
+      "abstractionTolerance": 0.39,
+      "emotionalEngagement": 0.35,
+      "noveltySeeking": 0.56,
+      "needForClarity": 0.36,
+      "detailOrientation": 0.38
+    },
+    "behaviour": {
+      "readingStyle": "skimming",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "skimmer"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty1.002",
+    "version": "1.0.0",
+    "name": "Jules",
+    "description": "Jules is defined more by reading behaviour (deep reading) than by a profession.",
+    "tags": [
+      "behaviour",
+      "deep"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.43,
+      "patience": 0.7,
+      "skepticism": 0.59,
+      "empathy": 0.57,
+      "analyticalDepth": 0.51,
+      "abstractionTolerance": 0.28,
+      "emotionalEngagement": 0.42,
+      "noveltySeeking": 0.59,
+      "needForClarity": 0.64,
+      "detailOrientation": 0.68
+    },
+    "behaviour": {
+      "readingStyle": "deep_reflective",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "deep"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty2.003",
+    "version": "1.0.0",
+    "name": "Ahlam",
+    "description": "Ahlam is defined more by reading behaviour (steady) than by a profession.",
+    "tags": [
+      "behaviour",
+      "sceptic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.66,
+      "patience": 0.57,
+      "skepticism": 0.54,
+      "empathy": 0.46,
+      "analyticalDepth": 0.58,
+      "abstractionTolerance": 0.57,
+      "emotionalEngagement": 0.56,
+      "noveltySeeking": 0.63,
+      "needForClarity": 0.64,
+      "detailOrientation": 0.51
+    },
+    "behaviour": {
+      "readingStyle": "steady",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "sceptic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty3.004",
+    "version": "1.0.0",
+    "name": "Kenji",
+    "description": "Kenji is defined more by reading behaviour (fast immersive) than by a profession.",
+    "tags": [
+      "behaviour",
+      "empathic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.33,
+      "patience": 0.63,
+      "skepticism": 0.53,
+      "empathy": 0.58,
+      "analyticalDepth": 0.55,
+      "abstractionTolerance": 0.63,
+      "emotionalEngagement": 0.57,
+      "noveltySeeking": 0.49,
+      "needForClarity": 0.7,
+      "detailOrientation": 0.42
+    },
+    "behaviour": {
+      "readingStyle": "fast_immersive",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "empathic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty4.005",
+    "version": "1.0.0",
+    "name": "Noor",
+    "description": "Noor is defined more by reading behaviour (audio-like) than by a profession.",
+    "tags": [
+      "behaviour",
+      "distracted"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.7,
+      "patience": 0.62,
+      "skepticism": 0.66,
+      "empathy": 0.41,
+      "analyticalDepth": 0.56,
+      "abstractionTolerance": 0.48,
+      "emotionalEngagement": 0.48,
+      "noveltySeeking": 0.38,
+      "needForClarity": 0.53,
+      "detailOrientation": 0.6
+    },
+    "behaviour": {
+      "readingStyle": "audiobook_like",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "distracted"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty5.006",
+    "version": "1.0.0",
+    "name": "Soren",
+    "description": "Soren is defined more by reading behaviour (skimming) than by a profession.",
+    "tags": [
+      "behaviour",
+      "skimmer"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.38,
+      "patience": 0.55,
+      "skepticism": 0.42,
+      "empathy": 0.33,
+      "analyticalDepth": 0.31,
+      "abstractionTolerance": 0.57,
+      "emotionalEngagement": 0.67,
+      "noveltySeeking": 0.3,
+      "needForClarity": 0.69,
+      "detailOrientation": 0.45
+    },
+    "behaviour": {
+      "readingStyle": "skimming",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "skimmer"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty6.007",
+    "version": "1.0.0",
+    "name": "Priya",
+    "description": "Priya is defined more by reading behaviour (deep reading) than by a profession.",
+    "tags": [
+      "behaviour",
+      "deep"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.41,
+      "patience": 0.55,
+      "skepticism": 0.29,
+      "empathy": 0.67,
+      "analyticalDepth": 0.61,
+      "abstractionTolerance": 0.36,
+      "emotionalEngagement": 0.65,
+      "noveltySeeking": 0.59,
+      "needForClarity": 0.56,
+      "detailOrientation": 0.9
+    },
+    "behaviour": {
+      "readingStyle": "deep_reflective",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "deep"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty7.008",
+    "version": "1.0.0",
+    "name": "Elena",
+    "description": "Elena is defined more by reading behaviour (steady) than by a profession.",
+    "tags": [
+      "behaviour",
+      "sceptic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.5,
+      "patience": 0.77,
+      "skepticism": 0.6,
+      "empathy": 0.62,
+      "analyticalDepth": 0.63,
+      "abstractionTolerance": 0.42,
+      "emotionalEngagement": 0.43,
+      "noveltySeeking": 0.52,
+      "needForClarity": 0.46,
+      "detailOrientation": 0.57
+    },
+    "behaviour": {
+      "readingStyle": "steady",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "sceptic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty8.009",
+    "version": "1.0.0",
+    "name": "Mateo",
+    "description": "Mateo is defined more by reading behaviour (fast immersive) than by a profession.",
+    "tags": [
+      "behaviour",
+      "empathic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.54,
+      "patience": 0.63,
+      "skepticism": 0.58,
+      "empathy": 0.76,
+      "analyticalDepth": 0.51,
+      "abstractionTolerance": 0.45,
+      "emotionalEngagement": 0.73,
+      "noveltySeeking": 0.53,
+      "needForClarity": 0.57,
+      "detailOrientation": 0.46
+    },
+    "behaviour": {
+      "readingStyle": "fast_immersive",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "empathic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty9.010",
+    "version": "1.0.0",
+    "name": "Yara",
+    "description": "Yara is defined more by reading behaviour (audio-like) than by a profession.",
+    "tags": [
+      "behaviour",
+      "distracted"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.4,
+      "patience": 0.77,
+      "skepticism": 0.67,
+      "empathy": 0.3,
+      "analyticalDepth": 0.29,
+      "abstractionTolerance": 0.35,
+      "emotionalEngagement": 0.52,
+      "noveltySeeking": 0.61,
+      "needForClarity": 0.54,
+      "detailOrientation": 0.57
+    },
+    "behaviour": {
+      "readingStyle": "audiobook_like",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "distracted"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty10.011",
+    "version": "1.0.0",
+    "name": "Owen",
+    "description": "Owen is defined more by reading behaviour (skimming) than by a profession.",
+    "tags": [
+      "behaviour",
+      "skimmer"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.63,
+      "patience": 0.43,
+      "skepticism": 0.29,
+      "empathy": 0.38,
+      "analyticalDepth": 0.63,
+      "abstractionTolerance": 0.48,
+      "emotionalEngagement": 0.58,
+      "noveltySeeking": 0.7,
+      "needForClarity": 0.37,
+      "detailOrientation": 0.33
+    },
+    "behaviour": {
+      "readingStyle": "skimming",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "skimmer"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty11.012",
+    "version": "1.0.0",
+    "name": "Lina",
+    "description": "Lina is defined more by reading behaviour (deep reading) than by a profession.",
+    "tags": [
+      "behaviour",
+      "deep"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.49,
+      "patience": 0.62,
+      "skepticism": 0.61,
+      "empathy": 0.35,
+      "analyticalDepth": 0.35,
+      "abstractionTolerance": 0.39,
+      "emotionalEngagement": 0.38,
+      "noveltySeeking": 0.58,
+      "needForClarity": 0.64,
+      "detailOrientation": 0.7
+    },
+    "behaviour": {
+      "readingStyle": "deep_reflective",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "deep"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty12.013",
+    "version": "1.0.0",
+    "name": "Tariq",
+    "description": "Tariq is defined more by reading behaviour (steady) than by a profession.",
+    "tags": [
+      "behaviour",
+      "sceptic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.73,
+      "patience": 0.56,
+      "skepticism": 0.7,
+      "empathy": 0.47,
+      "analyticalDepth": 0.67,
+      "abstractionTolerance": 0.53,
+      "emotionalEngagement": 0.49,
+      "noveltySeeking": 0.67,
+      "needForClarity": 0.68,
+      "detailOrientation": 0.25
+    },
+    "behaviour": {
+      "readingStyle": "steady",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "sceptic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty13.014",
+    "version": "1.0.0",
+    "name": "Freya",
+    "description": "Freya is defined more by reading behaviour (fast immersive) than by a profession.",
+    "tags": [
+      "behaviour",
+      "empathic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.55,
+      "patience": 0.48,
+      "skepticism": 0.41,
+      "empathy": 0.62,
+      "analyticalDepth": 0.3,
+      "abstractionTolerance": 0.71,
+      "emotionalEngagement": 0.69,
+      "noveltySeeking": 0.34,
+      "needForClarity": 0.41,
+      "detailOrientation": 0.26
+    },
+    "behaviour": {
+      "readingStyle": "fast_immersive",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "empathic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty14.015",
+    "version": "1.0.0",
+    "name": "Imani",
+    "description": "Imani is defined more by reading behaviour (audio-like) than by a profession.",
+    "tags": [
+      "behaviour",
+      "distracted"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.58,
+      "patience": 0.68,
+      "skepticism": 0.67,
+      "empathy": 0.29,
+      "analyticalDepth": 0.65,
+      "abstractionTolerance": 0.71,
+      "emotionalEngagement": 0.56,
+      "noveltySeeking": 0.45,
+      "needForClarity": 0.36,
+      "detailOrientation": 0.31
+    },
+    "behaviour": {
+      "readingStyle": "audiobook_like",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "distracted"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty15.016",
+    "version": "1.0.0",
+    "name": "Ravi",
+    "description": "Ravi is defined more by reading behaviour (skimming) than by a profession.",
+    "tags": [
+      "behaviour",
+      "skimmer"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.68,
+      "patience": 0.3,
+      "skepticism": 0.59,
+      "empathy": 0.4,
+      "analyticalDepth": 0.37,
+      "abstractionTolerance": 0.72,
+      "emotionalEngagement": 0.48,
+      "noveltySeeking": 0.3,
+      "needForClarity": 0.46,
+      "detailOrientation": 0.54
+    },
+    "behaviour": {
+      "readingStyle": "skimming",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "skimmer"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty16.017",
+    "version": "1.0.0",
+    "name": "Sofia",
+    "description": "Sofia is defined more by reading behaviour (deep reading) than by a profession.",
+    "tags": [
+      "behaviour",
+      "deep"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.32,
+      "patience": 0.7,
+      "skepticism": 0.57,
+      "empathy": 0.65,
+      "analyticalDepth": 0.54,
+      "abstractionTolerance": 0.6,
+      "emotionalEngagement": 0.52,
+      "noveltySeeking": 0.66,
+      "needForClarity": 0.71,
+      "detailOrientation": 0.55
+    },
+    "behaviour": {
+      "readingStyle": "deep_reflective",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "deep"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty17.018",
+    "version": "1.0.0",
+    "name": "Hugo",
+    "description": "Hugo is defined more by reading behaviour (steady) than by a profession.",
+    "tags": [
+      "behaviour",
+      "sceptic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.53,
+      "patience": 0.57,
+      "skepticism": 0.66,
+      "empathy": 0.38,
+      "analyticalDepth": 0.46,
+      "abstractionTolerance": 0.49,
+      "emotionalEngagement": 0.68,
+      "noveltySeeking": 0.56,
+      "needForClarity": 0.31,
+      "detailOrientation": 0.48
+    },
+    "behaviour": {
+      "readingStyle": "steady",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "sceptic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty18.019",
+    "version": "1.0.0",
+    "name": "Amara",
+    "description": "Amara is defined more by reading behaviour (fast immersive) than by a profession.",
+    "tags": [
+      "behaviour",
+      "empathic"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "shallowness"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.6,
+      "patience": 0.83,
+      "skepticism": 0.64,
+      "empathy": 0.71,
+      "analyticalDepth": 0.41,
+      "abstractionTolerance": 0.58,
+      "emotionalEngagement": 0.43,
+      "noveltySeeking": 0.35,
+      "needForClarity": 0.31,
+      "detailOrientation": 0.41
+    },
+    "behaviour": {
+      "readingStyle": "fast_immersive",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "rich detail"
+      ],
+      "disengagementTriggers": [
+        "thin claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "empathic"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "style.sty19.020",
+    "version": "1.0.0",
+    "name": "Niko",
+    "description": "Niko is defined more by reading behaviour (audio-like) than by a profession.",
+    "tags": [
+      "behaviour",
+      "distracted"
+    ],
+    "collectionId": "behaviour-styles",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "readingExperience": "avid",
+      "preferredGenres": [
+        "general"
+      ],
+      "dislikedElements": [
+        "density"
+      ],
+      "motivations": [
+        "understanding"
+      ],
+      "expectations": [
+        "respect for my time and attention"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.66,
+      "patience": 0.57,
+      "skepticism": 0.47,
+      "empathy": 0.64,
+      "analyticalDepth": 0.58,
+      "abstractionTolerance": 0.42,
+      "emotionalEngagement": 0.64,
+      "noveltySeeking": 0.3,
+      "needForClarity": 0.31,
+      "detailOrientation": 0.3
+    },
+    "behaviour": {
+      "readingStyle": "audiobook_like",
+      "feedbackStyle": "emotional",
+      "verbosity": "moderate",
+      "criticismStyle": "gentle",
+      "formality": "neutral",
+      "attentionTriggers": [
+        "short sections"
+      ],
+      "disengagementTriggers": [
+        "long paragraphs"
+      ]
+    },
+    "knowledge": {
+      "baseline": "general",
+      "subjectFamiliarity": {
+        "fantasy": 0.4,
+        "science": 0.4,
+        "philosophy": 0.4
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "blog_post",
+        "fiction_chapter",
+        "newsletter",
+        "technical_article",
+        "web_page"
+      ],
+      "audienceTags": [
+        "behaviour",
+        "distracted"
+      ],
+      "families": [
+        "general",
+        "blog",
+        "fiction"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "pacing",
+        "clarity",
+        "interest"
+      ],
+      "instruction": "Your reading habit is the point. Show where attention held or broke."
+    }
+  }
+]

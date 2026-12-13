@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/payment/1.0.0",
+  "title": "MMG Payment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "engagementId", "amount"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "payment" },
+    "title": { "type": "string", "minLength": 1 },
+    "engagementId": { "$ref": "../common/entity-id.schema.json" },
+    "milestoneId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["scheduled", "pending", "paid", "failed", "refunded", "cancelled"]
+    },
+    "amount": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" },
+    "method": { "type": "string" },
+    "dueDate": { "type": "string", "format": "date-time" },
+    "paidAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "behaviour-styles",
+  "version": "1.0.0",
+  "name": "Behaviour styles",
+  "description": "Cross-cutting reading behaviours: skimmers, deep readers, sceptics, empathic readers.",
+  "status": "active",
+  "personalityCount": 20,
+  "author": "mcc-catalogue"
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/common/asset-link",
+  "title": "MMG Asset Link",
+  "description": "Reusable link to an LSM project, local folder/file, web URL, GitHub repository, or library Documents entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "value"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable id within the parent array (not a global MMG entity id)."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["lsm_project", "external_folder", "url", "github_repo", "external_file", "document", "wiki_page"]
+    },
+    "label": {
+      "type": "string",
+      "description": "Optional short display title for the link (independent of Documents cosmetic title)."
+    },
+    "value": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path, http(s) URL, GitHub owner/repo, or mmg://documents/{categoryId}/{entryId} for document kind."
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/workforce_proposal/1.0.0",
+  "title": "Workforce change proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "state", "operations"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "workforce_proposal" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "state": {
+      "type": "string",
+      "enum": ["draft", "awaiting_approval", "approved", "rejected", "revision_requested", "applied", "failed"]
+    },
+    "proposerEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+    "rationale": { "type": "string" },
+    "benefit": { "type": "string" },
+    "risks": { "type": "string" },
+    "costEstimate": { "type": "number" },
+    "approvingAuthority": { "type": "string" },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["op"],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "create_unit",
+              "create_position",
+              "hire",
+              "deactivate",
+              "reparent",
+              "set_permissions",
+              "set_provider",
+              "set_instructions",
+              "increase_budget",
+              "assign_recurring",
+              "create_skill",
+              "revise_skill",
+              "retire_skill",
+              "assign_skill",
+              "unassign_skill",
+              "edit_wiki_schema"
+            ]
+          },
+          "name": { "type": "string" },
+          "title": { "type": "string" },
+          "unitId": { "type": "string" },
+          "parentUnitId": { "type": "string" },
+          "positionId": { "type": "string" },
+          "employeeId": { "type": "string" },
+          "reportsToEmployeeId": { "type": "string" },
+          "actorKind": { "type": "string" },
+          "providerId": { "type": "string" },
+          "modelId": { "type": "string" },
+          "instructionsDocumentId": { "type": "string" },
+          "permissions": { "type": "array", "items": { "type": "string" } },
+          "responsibilities": { "type": "array", "items": { "type": "string" } },
+          "requiredCapabilities": { "type": "array", "items": { "type": "string" } },
+          "amount": { "type": "number" },
+          "templateKey": { "type": "string" },
+          "skillId": { "type": "string" },
+          "version": { "type": "string" },
+          "skillMarkdown": { "type": "string" },
+          "target": { "type": "string", "enum": ["employee", "position", "org_unit"] },
+          "targetId": { "type": "string" },
+          "knowledgeScope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "organization": { "type": "boolean" },
+              "projectIds": { "type": "array", "items": { "type": "string" } },
+              "restricted": { "type": "boolean" }
+            }
+          },
+          "fallbackProviderId": { "type": "string" },
+          "allowedProjectIds": { "type": "array", "items": { "type": "string" } },
+          "budgetPolicyId": { "type": "string" },
+          "concurrencyLimit": { "type": "integer", "minimum": 1 },
+          "maxDelegationDepth": { "type": "integer", "minimum": 0 },
+          "operationalBoundaries": { "type": "array", "items": { "type": "string" } },
+          "scope": { "type": "string", "enum": ["organization", "unit", "employee", "assignment"] },
+          "scopeId": { "type": "string" },
+          "policyId": { "type": "string" },
+          "perAssignmentLimit": { "type": "number", "minimum": 0 },
+          "perExecutionLimit": { "type": "number", "minimum": 0 },
+          "allowPaidFallback": { "type": "boolean" },
+          "allowedHighImpact": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "failure": { "type": "string" },
+    "appliedSummary": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

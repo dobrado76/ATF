@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/knowledge-config/1.0.0",
+  "title": "Knowledge vault configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "vaultPath"],
+  "properties": {
+    "version": { "const": 1 },
+    "vaultPath": { "type": "string", "minLength": 1 },
+    "folderRelevance": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["ignore", "low", "normal", "high"]
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/marketing_idea/1.0.0",
+  "title": "MMG Marketing Idea",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "status",
+    "content"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "marketing_idea" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "status": {
+      "type": "string",
+      "enum": ["backlog", "library", "promoted", "archived"]
+    },
+    "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+    "callToAction": { "type": "string", "maxLength": 2000 },
+    "targetUrl": { "type": "string", "pattern": "^https?://" },
+    "tags": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "channels": {
+      "type": "array",
+      "maxItems": 24,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "x",
+          "facebook",
+          "linkedin",
+          "reddit",
+          "newsletter",
+          "youtube",
+          "tiktok",
+          "bluesky",
+          "threads",
+          "pinterest",
+          "mastodon",
+          "google_business",
+          "medium",
+          "substack",
+          "mmg_website",
+          "spotify",
+          "dailymotion",
+          "other"
+        ]
+      }
+    },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "campaignId": { "$ref": "../common/entity-id.schema.json" },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "marketingProfileId": { "$ref": "../common/entity-id.schema.json" },
+    "sourceRecordIds": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/entity-id.schema.json" }
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "grounding"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "grounding": {
+            "type": "string",
+            "enum": ["grounded", "creative", "needs_human_verification"]
+          },
+          "sourceRefs": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+          },
+          "sourceRecordIds": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": { "$ref": "../common/entity-id.schema.json" }
+          }
+        }
+      }
+    },
+    "promotedPromotionIds": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/entity-id.schema.json" }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string", "maxLength": 12000 }
+  }
+}

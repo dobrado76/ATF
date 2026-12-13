@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/task/1.0.0",
+  "title": "MMG Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "task" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "taskType": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": [
+        "inbox",
+        "backlog",
+        "planned",
+        "in_progress",
+        "blocked",
+        "founder_review",
+        "approved",
+        "scheduled",
+        "completed",
+        "rejected",
+        "cancelled",
+        "archived"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "someday"]
+    },
+    "urgency": { "type": "string", "enum": ["urgent", "normal", "someday"] },
+    "dueAt": { "type": "string", "format": "date-time" },
+    "startAt": { "type": "string", "format": "date-time" },
+    "completedAt": { "type": "string", "format": "date-time" },
+    "scheduledStart": { "type": "string", "format": "date-time" },
+    "scheduledEnd": { "type": "string", "format": "date-time" },
+    "allDay": {
+      "type": "boolean",
+      "description": "When true, scheduledStart/End are calendar dates without a timed conflict window (Google Calendar–style all-day)."
+    },
+    "isMilestone": {
+      "type": "boolean",
+      "description": "When true, task renders as a single-date milestone diamond marker on the Gantt timeline."
+    },
+    "reminders": {
+      "type": "array",
+      "description": "Reminders relative to scheduledStart (minutes before). Fired reminders record firedAt.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["minutesBefore"],
+        "properties": {
+          "minutesBefore": { "type": "integer", "minimum": 0, "maximum": 40320 },
+          "firedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Calendar/board accent colour for this task"
+    },
+    "estimateHours": { "type": "number", "minimum": 0 },
+    "assignee": { "type": "string" },
+    "projectId": { "$ref": "../common/entity-id.schema.json" },
+    "sprintId": {
+      "$ref": "../common/entity-id.schema.json",
+      "description": "Optional agile sprint membership (0..1). Cleared when removed from the sprint backlog."
+    },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "parentTaskId": { "$ref": "../common/entity-id.schema.json" },
+    "boardId": { "$ref": "../common/entity-id.schema.json" },
+    "boardColumn": { "type": "string" },
+    "rank": { "type": "number" },
+    "dependsOn": {
+      "type": "array",
+      "items": { "$ref": "../common/entity-id.schema.json" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "checklist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "done"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string" },
+          "done": { "type": "boolean" }
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "reviewState": {
+      "type": "string",
+      "enum": ["requires_review", "under_review", "changes_required", "approved", "final"]
+    },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Workforce lifecycle layered on the existing task status. Absent for ordinary tasks.",
+      "properties": {
+        "lifecycle": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "accepted",
+            "planned",
+            "delegated",
+            "executing",
+            "awaiting_review",
+            "revision_required",
+            "failed",
+            "completed",
+            "paused",
+            "blocked",
+            "awaiting_credentials",
+            "awaiting_approval",
+            "canceled",
+            "indeterminate"
+          ]
+        },
+        "workKind": {
+          "type": "string",
+          "enum": ["software", "research", "writing", "marketing", "operations", "creative", "general"]
+        },
+        "requesterEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+        "assigneeEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+        "supervisorEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+        "acceptanceCriteria": { "type": "string" },
+        "instructionRevision": { "type": "string" },
+        "budgetReserved": { "type": "number", "minimum": 0 },
+        "objectiveHash": { "type": "string" },
+        "cancelRequested": { "type": "boolean" },
+        "cancelConfirmed": { "type": "boolean" },
+        "inputRefs": { "type": "array", "items": { "type": "string" } },
+        "outputRefs": { "type": "array", "items": { "type": "string" } },
+        "capabilityId": { "type": "string" },
+        "capabilityGapId": { "type": "string" },
+        "implementationTaskId": { "type": "string" },
+        "blockedReason": { "type": "string" },
+        "acceptedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the assignment entered accepted/queued state without dispatch." },
+        "routedFromEmployeeId": { "$ref": "../common/entity-id.schema.json", "description": "Employee Desk where the instruction originated when auto-routed." },
+        "routedReason": { "type": "string", "description": "Human-readable reason why the assignment was routed to its assignee." },
+        "resumePolicy": { "type": "string", "enum": ["after_verification"] },
+        "workSpecId": { "type": "string", "description": "Work Specification that owns this assignment (workforce/work-specifications/<id>.json)." },
+        "workStepId": { "type": "string", "description": "Step of the Work Specification this assignment executes." },
+        "queueOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "FIFO order among an assignee’s open assignments (Workforce → Assignments). Assigned monotonically on create/delegate/accept (append = max + 1). Drag reorder rewrites dense integers; lifecycle changes do not move the row."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "ref"],
+            "properties": {
+              "kind": { "type": "string" },
+              "ref": { "type": "string" },
+              "note": { "type": "string" },
+              "independent": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "originatingPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Snapshot of the owner chat prompt and attachments that created or delegated this task.",
+      "required": ["text", "sentAt"],
+      "properties": {
+        "text": { "type": "string" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "employeeId": { "$ref": "../common/entity-id.schema.json" },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "kind": { "type": "string" },
+              "mimeType": { "type": "string" },
+              "byteSize": { "type": "number", "minimum": 0 },
+              "stagedPath": { "type": "string" },
+              "libraryRelativePath": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+---
+description: Keep ATF user docs, in-library wiki, and AI-SUPPORT.md aligned with shipped behavior
+alwaysApply: true
+---
+
+# ATF support docs stay in sync
+
+When a change affects what a person can see, click, run, or recover, update the matching support page **in the same change**, then rebuild the bundle.
+
+Do not leave instructions for removed behaviour. Do not document unpublished or developer-gated work as if it shipped.
+
+## What to update
+
+- New, renamed, or removed sidebar item, screen, or route → `docs/reference.md`, `docs/FAQ.md`, `docs/user-guide.md`, `docs/product.md`, `docs/roadmap.md`, `docs/ai-assistant-instructions.md`, and `scripts/mcc-wiki/` pages that name the sidebar.
+- New or changed Tests / Flows / CI behaviour → `docs/user-guide.md`, `docs/FAQ.md`, `docs/getting-started.md`, `docs/specs/testing-suite.md` (mark phases shipped vs trial-needed), `scripts/mcc-wiki/Capabilities.md`, `scripts/mcc-wiki/Workflows.md`.
+- New setting, default, or storage path → `docs/configuration.md` and `docs/FAQ.md`. Library records live in the open library folder (`mmg.json`); app prefs live in `%APPDATA%\automated-testing-framework`. There is no `docs/PROJECT_FORMAT.md`.
+- New error, recovery, or “this used to exist” trap → `docs/troubleshooting.md` and `docs/support-symptom-index.md`.
+- Removed product surface (for example Demo libraries) → delete the old how-to. State the absence in FAQ / Limitations / Library Manager copy. Do not keep Emberforge, Meridian, Watershed, or BCC sample catalogues as ATF features.
+- Computer Use / HITL → `docs/hitl-protocol.md` and FAQ 18–21. Never imply sessions start without Approve.
+
+## Rebuild
+
+After those edits:
+
+```powershell
+npm run docs:support
+npm run docs:support:check
+```
+
+Commit `AI-SUPPORT.md` with the source docs. `npm run docs:support:check` compares `AI-SUPPORT.md` to a fresh build and does not write the file. `npm run check` includes it.
+
+Do not edit `AI-SUPPORT.md` by hand. Do not copy `docs/specs/` or `docs/plans/` into the support bundle as if every line shipped. Do not paste live `settings.json` into docs.

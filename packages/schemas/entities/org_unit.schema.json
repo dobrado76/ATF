@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/org_unit/1.0.0",
+  "title": "Organizational unit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "org_unit" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "parentUnitId": { "$ref": "../common/entity-id.schema.json" },
+    "status": { "type": "string", "enum": ["active", "inactive"] },
+    "sortOrder": {
+      "type": "integer",
+      "description": "Sibling order among units that share the same parent. When omitted, siblings sort by title A–Z."
+    },
+    "actorId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

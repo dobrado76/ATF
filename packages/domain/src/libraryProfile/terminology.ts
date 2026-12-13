@@ -1,0 +1,75 @@
+import type { LibraryProfile } from './types.js';
+
+/** Presentation labels a library may rename. Record types and stored values never change. */
+export const DEFAULT_TERMS: Readonly<Record<string, string>> = {
+  'nav.tracker': 'Global Tracker',
+  'nav.dashboard': 'Dashboard',
+  'nav.scenarios': 'Demo scenarios',
+  'nav.ip': 'IP Explorer',
+  'nav.documents': 'Documents',
+  'nav.deliverables': 'Deliverables',
+  'nav.missionControl': 'Mission Control',
+  'nav.wiki': 'Wiki',
+  'nav.blogs': 'Blogs',
+  'nav.soe': 'SOE',
+  'nav.jarvis': 'Jarvis',
+  'nav.tests': 'Tests',
+  'nav.flows': 'Flows',
+  'nav.workforce': 'Workforce',
+  'nav.skills': 'Skills',
+  'nav.reviewBoard': 'Review Board',
+  'nav.creative': 'Creative Studio',
+  'nav.media': 'Media Manager',
+  'nav.videoStudio': 'Video Studio',
+  'nav.meetingRoom': 'Meeting Room',
+  'nav.applicationStudio': 'Application Studio',
+  'nav.scenarioLab': 'Scenario Lab',
+  'nav.externalPortal': 'External Portal',
+  'nav.memoryExplorer': 'Memory Explorer',
+  'nav.executiveCommand': 'Executive Command',
+  'nav.emailIntelligence': 'Email Intelligence',
+  'nav.businessOperations': 'Business Operations',
+  'nav.advancedOperations': 'Advanced Operations',
+  'nav.capabilityDiscovery': 'Capability Discovery',
+  'nav.screenshots': 'Screenshots',
+  'nav.projects': 'Projects',
+  'nav.tasks': 'Tasks',
+  'nav.sprints': 'Sprints',
+  'nav.boards': 'Board',
+  'nav.gantt': 'Gantt',
+  'nav.calendar': 'Calendar',
+  'nav.dailyChecks': 'Daily Checks',
+  'nav.jobs': 'Jobs',
+  'nav.campaigns': 'Marketing',
+  'nav.news': 'News',
+  'nav.channels': 'Channels',
+  'nav.coverage': 'Coverage',
+  'nav.metrics': 'Metrics',
+  'nav.reports': 'Reports',
+  'nav.import': 'Import',
+  'nav.search': 'Search',
+  'nav.ai': 'AI',
+  'nav.settings': 'Settings',
+  project: 'Project',
+  projects: 'Projects',
+  task: 'Task',
+  tasks: 'Tasks',
+  ip: 'IP collection',
+  employee: 'Employee',
+  employees: 'Employees',
+  customer: 'Customer',
+  customers: 'Customers',
+  partner: 'Partner',
+  partners: 'Partners',
+  decision: 'Decision',
+  decisions: 'Decisions',
+};
+
+export const TERM_KEYS: readonly string[] = Object.keys(DEFAULT_TERMS);
+
+/** Display label for a term key. Unknown keys return the key itself. */
+export function term(profile: LibraryProfile | null | undefined, key: string): string {
+  const custom = profile?.terminology[key]?.trim();
+  if (custom) return custom;
+  return DEFAULT_TERMS[key] ?? key;
+}

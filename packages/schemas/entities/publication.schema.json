@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/publication/1.0.0",
+  "title": "MMG Publication",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "assetId",
+    "platform",
+    "status"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "publication" },
+    "title": { "type": "string", "minLength": 1 },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "mmg_website",
+        "medium",
+        "substack",
+        "zenodo",
+        "orcid",
+        "researchgate",
+        "philarchive",
+        "google_scholar",
+        "ssrn",
+        "github",
+        "book_retailer",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "scheduled", "published", "failed", "withdrawn"]
+    },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "url": { "type": "string" },
+    "doi": { "type": "string" }
+  }
+}

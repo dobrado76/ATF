@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/budget_policy/1.0.0",
+  "title": "Budget policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "scope", "scopeId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "budget_policy" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "scope": { "type": "string", "enum": ["organization", "unit", "employee", "assignment"] },
+    "scopeId": { "type": "string" },
+    "monthlyLimit": { "type": "number", "minimum": 0 },
+    "perAssignmentLimit": { "type": "number", "minimum": 0 },
+    "perExecutionLimit": { "type": "number", "minimum": 0 },
+    "spent": { "type": "number", "minimum": 0 },
+    "reserved": { "type": "number", "minimum": 0 },
+    "allowPaidFallback": { "type": "boolean" },
+    "allowedHighImpact": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/provider/1.0.0",
+  "title": "MMG Provider",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "provider" },
+    "title": { "type": "string", "minLength": 1 },
+    "providerType": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["prospect", "active", "preferred", "on_hold", "blocked", "archived"]
+    },
+    "skills": { "type": "array", "items": { "type": "string" } },
+    "platforms": { "type": "array", "items": { "type": "string" } },
+    "contactEmail": { "type": "string" },
+    "website": { "type": "string" },
+    "rating": { "type": "number", "minimum": 0, "maximum": 5 },
+    "notes": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

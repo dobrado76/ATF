@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@color/shell_bg"
+  android:fillViewport="true"
+  android:fitsSystemWindows="true">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/setup_title"
+      android:textColor="@color/shell_text"
+      android:textSize="22sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:text="@string/setup_hint"
+      android:textColor="@color/shell_muted"
+      android:textSize="14sp" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="24dp"
+      android:text="@string/home_address"
+      android:textColor="@color/shell_text"
+      android:textSize="13sp" />
+
+    <EditText
+      android:id="@+id/homeUrl"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:background="@color/shell_surface"
+      android:hint="@string/home_address_hint"
+      android:importantForAutofill="no"
+      android:inputType="textUri"
+      android:padding="14dp"
+      android:textColor="@color/shell_text"
+      android:textColorHint="@color/shell_muted"
+      android:textSize="15sp" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/connect"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="20dp"
+      android:text="@string/connect" />
+  </LinearLayout>
+</ScrollView>

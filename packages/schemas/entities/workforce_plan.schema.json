@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/workforce_plan/1.0.0",
+  "title": "Workforce plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "assignmentTaskId", "stages"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "workforce_plan" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "assignmentTaskId": { "$ref": "../common/entity-id.schema.json" },
+    "revisionReason": { "type": "string" },
+    "estimateNote": { "type": "string" },
+    "nextMilestone": { "type": "string" },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "state"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "state": {
+            "type": "string",
+            "enum": ["planned", "in_progress", "verified_completed", "blocked", "superseded"]
+          },
+          "dependsOnStageIds": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

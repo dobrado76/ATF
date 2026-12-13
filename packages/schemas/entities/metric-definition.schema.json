@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/metric_definition/1.0.0",
+  "title": "MMG Metric Definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "key"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "metric_definition" },
+    "title": { "type": "string", "minLength": 1 },
+    "key": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "unit": { "type": "string" },
+    "category": { "type": "string" },
+    "direction": { "type": "string", "enum": ["higher_better", "lower_better", "neutral"] },
+    "aggregation": {
+      "type": "string",
+      "description": "How observations are reduced for a subject or campaign summary.",
+      "enum": ["latest", "latest_per_promotion_sum", "latest_per_promotion_average"]
+    },
+    "target": { "type": "number" },
+    "status": { "type": "string", "enum": ["active", "archived"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

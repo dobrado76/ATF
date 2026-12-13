@@ -1,0 +1,42 @@
+{
+  "id": "duplicate-objective-refusal",
+  "title": "Open identical objectives refuse; completed Softeng rows allow CEO re-order",
+  "tags": ["routing", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Same objective" },
+      "expect": { "ok": true },
+      "capture": { "task": "tasks[title=Same objective].id" }
+    },
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Same objective" },
+      "expect": { "ok": false, "messageIncludes": "Identical work is already assigned" }
+    },
+    {
+      "do": { "action": "recordEvidence", "taskId": "$task", "kind": "test", "ref": "e2e://identical-work/tests-passed" },
+      "expect": { "ok": true }
+    },
+    {
+      "do": { "action": "recordEvidence", "taskId": "$task", "kind": "diff", "ref": "e2e://identical-work/diff" },
+      "expect": { "ok": true }
+    },
+    {
+      "do": {
+        "action": "recordEvidence",
+        "taskId": "$task",
+        "kind": "review",
+        "ref": "e2e://identical-work/independent-review",
+        "independent": true
+      },
+      "expect": { "ok": true }
+    },
+    {
+      "do": { "action": "complete", "taskId": "$task" },
+      "expect": { "ok": true }
+    },
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Same objective" },
+      "expect": { "ok": true }
+    }
+  ]
+}

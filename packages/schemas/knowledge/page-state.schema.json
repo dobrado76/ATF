@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/knowledge-page-state/1.0.0",
+  "title": "Knowledge page state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "pages"],
+  "properties": {
+    "version": { "const": 1 },
+    "pages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hash", "transactionId"],
+        "properties": {
+          "hash": { "type": "string", "minLength": 1 },
+          "transactionId": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "professionals",
+  "version": "1.0.0",
+  "name": "Professionals",
+  "description": "Engineers, managers, educators, operators and buyers reading for decisions.",
+  "status": "active",
+  "personalityCount": 24,
+  "author": "mcc-catalogue"
+}

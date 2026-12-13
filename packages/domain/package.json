@@ -1,0 +1,489 @@
+{
+  "name": "@mmg/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./libraryProfile": {
+      "types": "./src/libraryProfile/index.ts",
+      "import": "./src/libraryProfile/index.ts",
+      "default": "./src/libraryProfile/index.ts"
+    },
+    "./marketing/promotionList": {
+      "types": "./src/marketing/promotionList.ts",
+      "import": "./src/marketing/promotionList.ts",
+      "default": "./src/marketing/promotionList.ts"
+    },
+    "./marketing/publishingDirect": {
+      "types": "./src/marketing/publishingDirect.ts",
+      "import": "./src/marketing/publishingDirect.ts",
+      "default": "./src/marketing/publishingDirect.ts"
+    },
+    "./marketing/connectorAccess": {
+      "types": "./src/marketing/connectorAccess.ts",
+      "import": "./src/marketing/connectorAccess.ts",
+      "default": "./src/marketing/connectorAccess.ts"
+    },
+    "./marketing/publishingProvider": {
+      "types": "./src/marketing/publishingProvider.ts",
+      "import": "./src/marketing/publishingProvider.ts",
+      "default": "./src/marketing/publishingProvider.ts"
+    },
+    "./marketing/integrationChannels": {
+      "types": "./src/marketing/integrationChannels.ts",
+      "import": "./src/marketing/integrationChannels.ts",
+      "default": "./src/marketing/integrationChannels.ts"
+    },
+    "./marketing/bufferRollingQueue": {
+      "types": "./src/marketing/bufferRollingQueue.ts",
+      "import": "./src/marketing/bufferRollingQueue.ts",
+      "default": "./src/marketing/bufferRollingQueue.ts"
+    },
+    "./marketing/distributionCampaign": {
+      "types": "./src/marketing/distributionCampaign.ts",
+      "import": "./src/marketing/distributionCampaign.ts",
+      "default": "./src/marketing/distributionCampaign.ts"
+    },
+    "./marketing/distributionExceptions": {
+      "types": "./src/marketing/distributionExceptions.ts",
+      "import": "./src/marketing/distributionExceptions.ts",
+      "default": "./src/marketing/distributionExceptions.ts"
+    },
+    "./marketing/providerReadiness": {
+      "types": "./src/marketing/providerReadiness.ts",
+      "import": "./src/marketing/providerReadiness.ts",
+      "default": "./src/marketing/providerReadiness.ts"
+    },
+    "./marketing/automationMeasures": {
+      "types": "./src/marketing/automationMeasures.ts",
+      "import": "./src/marketing/automationMeasures.ts",
+      "default": "./src/marketing/automationMeasures.ts"
+    },
+    "./marketing/campaignBulkReview": {
+      "types": "./src/marketing/campaignBulkReview.ts",
+      "import": "./src/marketing/campaignBulkReview.ts",
+      "default": "./src/marketing/campaignBulkReview.ts"
+    },
+    "./marketing/channelGuidelines": {
+      "types": "./src/marketing/channelGuidelines.ts",
+      "import": "./src/marketing/channelGuidelines.ts",
+      "default": "./src/marketing/channelGuidelines.ts"
+    },
+    "./marketing/providerSetup": {
+      "types": "./src/marketing/providerSetup.ts",
+      "import": "./src/marketing/providerSetup.ts",
+      "default": "./src/marketing/providerSetup.ts"
+    },
+    "./marketing/directReconcile": {
+      "types": "./src/marketing/directReconcile.ts",
+      "import": "./src/marketing/directReconcile.ts",
+      "default": "./src/marketing/directReconcile.ts"
+    },
+    "./marketing/bufferTransport": {
+      "types": "./src/marketing/bufferTransport.ts",
+      "import": "./src/marketing/bufferTransport.ts",
+      "default": "./src/marketing/bufferTransport.ts"
+    },
+    "./marketing/publishingTransport": {
+      "types": "./src/marketing/publishingTransport.ts",
+      "import": "./src/marketing/publishingTransport.ts",
+      "default": "./src/marketing/publishingTransport.ts"
+    },
+    "./marketing/promotionTracking": {
+      "types": "./src/marketing/promotionTracking.ts",
+      "import": "./src/marketing/promotionTracking.ts",
+      "default": "./src/marketing/promotionTracking.ts"
+    },
+    "./marketing/campaignOperations": {
+      "types": "./src/marketing/campaignOperations.ts",
+      "import": "./src/marketing/campaignOperations.ts",
+      "default": "./src/marketing/campaignOperations.ts"
+    },
+    "./marketing/marketingInsights": {
+      "types": "./src/marketing/marketingInsights.ts",
+      "import": "./src/marketing/marketingInsights.ts",
+      "default": "./src/marketing/marketingInsights.ts"
+    },
+    "./workforce": {
+      "types": "./src/workforce/index.ts",
+      "import": "./src/workforce/index.ts",
+      "default": "./src/workforce/index.ts"
+    },
+    "./screenshots": {
+      "types": "./src/screenshots/index.ts",
+      "import": "./src/screenshots/index.ts",
+      "default": "./src/screenshots/index.ts"
+    },
+    "./mediaManager": {
+      "types": "./src/mediaManager/index.ts",
+      "import": "./src/mediaManager/index.ts",
+      "default": "./src/mediaManager/index.ts"
+    },
+    "./notebookLm": {
+      "types": "./src/notebookLm/index.ts",
+      "import": "./src/notebookLm/index.ts",
+      "default": "./src/notebookLm/index.ts"
+    },
+    "./mediaProduction": {
+      "types": "./src/mediaProduction/index.ts",
+      "import": "./src/mediaProduction/index.ts",
+      "default": "./src/mediaProduction/index.ts"
+    },
+    "./meetingRoom": {
+      "types": "./src/meetingRoom/index.ts",
+      "import": "./src/meetingRoom/index.ts",
+      "default": "./src/meetingRoom/index.ts"
+    },
+    "./applicationStudio": {
+      "types": "./src/applicationStudio/index.ts",
+      "import": "./src/applicationStudio/index.ts",
+      "default": "./src/applicationStudio/index.ts"
+    },
+    "./scenarioLaboratory": {
+      "types": "./src/scenarioLaboratory/index.ts",
+      "import": "./src/scenarioLaboratory/index.ts",
+      "default": "./src/scenarioLaboratory/index.ts"
+    },
+    "./externalCollaboration": {
+      "types": "./src/externalCollaboration/index.ts",
+      "import": "./src/externalCollaboration/index.ts",
+      "default": "./src/externalCollaboration/index.ts"
+    },
+    "./memoryExplorer": {
+      "types": "./src/memoryExplorer/index.ts",
+      "import": "./src/memoryExplorer/index.ts",
+      "default": "./src/memoryExplorer/index.ts"
+    },
+    "./executiveCommand": {
+      "types": "./src/executiveCommand/index.ts",
+      "import": "./src/executiveCommand/index.ts",
+      "default": "./src/executiveCommand/index.ts"
+    },
+    "./emailIntelligence": {
+      "types": "./src/emailIntelligence/index.ts",
+      "import": "./src/emailIntelligence/index.ts",
+      "default": "./src/emailIntelligence/index.ts"
+    },
+    "./businessOperations": {
+      "types": "./src/businessOperations/index.ts",
+      "import": "./src/businessOperations/index.ts",
+      "default": "./src/businessOperations/index.ts"
+    },
+    "./advancedOperations": {
+      "types": "./src/advancedOperations/index.ts",
+      "import": "./src/advancedOperations/index.ts",
+      "default": "./src/advancedOperations/index.ts"
+    },
+    "./capabilityDiscovery": {
+      "types": "./src/capabilityDiscovery/index.ts",
+      "import": "./src/capabilityDiscovery/index.ts",
+      "default": "./src/capabilityDiscovery/index.ts"
+    },
+    "./pasdSupport": {
+      "types": "./src/pasdSupport/index.ts",
+      "import": "./src/pasdSupport/index.ts",
+      "default": "./src/pasdSupport/index.ts"
+    },
+
+    "./workforce/modelStrength": {
+      "types": "./src/workforce/modelIntelligence/modelStrength.ts",
+      "import": "./src/workforce/modelIntelligence/modelStrength.ts",
+      "default": "./src/workforce/modelIntelligence/modelStrength.ts"
+    },
+    "./workforce/labels": {
+      "types": "./src/workforce/labels.ts",
+      "import": "./src/workforce/labels.ts",
+      "default": "./src/workforce/labels.ts"
+    },
+    "./workforce/roleCodenames": {
+      "types": "./src/workforce/roleCodenames.ts",
+      "import": "./src/workforce/roleCodenames.ts",
+      "default": "./src/workforce/roleCodenames.ts"
+    },
+    "./workforce/ownerReview": {
+      "types": "./src/workforce/ownerReview.ts",
+      "import": "./src/workforce/ownerReview.ts",
+      "default": "./src/workforce/ownerReview.ts"
+    },
+    "./workforce/qaGate": {
+      "types": "./src/workforce/qaGate.ts",
+      "import": "./src/workforce/qaGate.ts",
+      "default": "./src/workforce/qaGate.ts"
+    },
+    "./workforce/qaAutoApproval": {
+      "types": "./src/workforce/qaAutoApproval.ts",
+      "import": "./src/workforce/qaAutoApproval.ts",
+      "default": "./src/workforce/qaAutoApproval.ts"
+    },
+    "./workforce/workLog": {
+      "types": "./src/workforce/workLog.ts",
+      "import": "./src/workforce/workLog.ts",
+      "default": "./src/workforce/workLog.ts"
+    },
+    "./workforce/workLogMilestones": {
+      "types": "./src/workforce/workLogMilestones.ts",
+      "import": "./src/workforce/workLogMilestones.ts",
+      "default": "./src/workforce/workLogMilestones.ts"
+    },
+    "./workforce/statusBubbleAggregation": {
+      "types": "./src/workforce/statusBubbleAggregation.ts",
+      "import": "./src/workforce/statusBubbleAggregation.ts",
+      "default": "./src/workforce/statusBubbleAggregation.ts"
+    },
+    "./workforce/systemBubblePresentation": {
+      "types": "./src/workforce/systemBubblePresentation.ts",
+      "import": "./src/workforce/systemBubblePresentation.ts",
+      "default": "./src/workforce/systemBubblePresentation.ts"
+    },
+    "./workforce/workbench": {
+      "types": "./src/workforce/workbench.ts",
+      "import": "./src/workforce/workbench.ts",
+      "default": "./src/workforce/workbench.ts"
+    },
+    "./workforce/amendAssignment": {
+      "types": "./src/workforce/amendAssignment.ts",
+      "import": "./src/workforce/amendAssignment.ts",
+      "default": "./src/workforce/amendAssignment.ts"
+    },
+    "./workforce/assignmentRouting": {
+      "types": "./src/workforce/assignmentRouting.ts",
+      "import": "./src/workforce/assignmentRouting.ts",
+      "default": "./src/workforce/assignmentRouting.ts"
+    },
+    "./workforce/assignmentQueueBands": {
+      "types": "./src/workforce/assignmentQueueBands.ts",
+      "import": "./src/workforce/assignmentQueueBands.ts",
+      "default": "./src/workforce/assignmentQueueBands.ts"
+    },
+    "./workforce/chiefOfStaff": {
+      "types": "./src/workforce/chiefOfStaff.ts",
+      "import": "./src/workforce/chiefOfStaff.ts",
+      "default": "./src/workforce/chiefOfStaff.ts"
+    },
+    "./workforce/templates": {
+      "types": "./src/workforce/templates.ts",
+      "import": "./src/workforce/templates.ts",
+      "default": "./src/workforce/templates.ts"
+    },
+    "./workforce/improvement": {
+      "types": "./src/workforce/improvement.ts",
+      "import": "./src/workforce/improvement.ts",
+      "default": "./src/workforce/improvement.ts"
+    },
+    "./wiki": {
+      "types": "./src/wiki/index.ts",
+      "import": "./src/wiki/index.ts",
+      "default": "./src/wiki/index.ts"
+    },
+    "./wiki/preview": {
+      "types": "./src/wiki/preview.ts",
+      "import": "./src/wiki/preview.ts",
+      "default": "./src/wiki/preview.ts"
+    },
+    "./journal/blogIds": {
+      "types": "./src/journal/blogIds.ts",
+      "import": "./src/journal/blogIds.ts",
+      "default": "./src/journal/blogIds.ts"
+    },
+    "./journal/promotionSeed": {
+      "types": "./src/journal/promotionSeed.ts",
+      "import": "./src/journal/promotionSeed.ts",
+      "default": "./src/journal/promotionSeed.ts"
+    },
+    "./journal/mediumPost": {
+      "types": "./src/journal/mediumPost.ts",
+      "import": "./src/journal/mediumPost.ts",
+      "default": "./src/journal/mediumPost.ts"
+    },
+    "./journal/remixTransport": {
+      "types": "./src/journal/remixTransport.ts",
+      "import": "./src/journal/remixTransport.ts",
+      "default": "./src/journal/remixTransport.ts"
+    },
+    "./calendar": {
+      "types": "./src/calendar/calendarEvents.ts",
+      "import": "./src/calendar/calendarEvents.ts",
+      "default": "./src/calendar/calendarEvents.ts"
+    },
+    "./boards": {
+      "types": "./src/boards/index.ts",
+      "import": "./src/boards/index.ts",
+      "default": "./src/boards/index.ts"
+    },
+    "./tasks/workflow": {
+      "types": "./src/tasks/workflow.ts",
+      "import": "./src/tasks/workflow.ts",
+      "default": "./src/tasks/workflow.ts"
+    },
+    "./gantt": {
+      "types": "./src/gantt/index.ts",
+      "import": "./src/gantt/index.ts",
+      "default": "./src/gantt/index.ts"
+    },
+    "./ai/marketingGeneration": {
+      "types": "./src/ai/marketingGeneration.ts",
+      "import": "./src/ai/marketingGeneration.ts",
+      "default": "./src/ai/marketingGeneration.ts"
+    },
+    "./externalLinks": {
+      "types": "./src/externalLinks.ts",
+      "import": "./src/externalLinks.ts",
+      "default": "./src/externalLinks.ts"
+    },
+    "./chatAttachments": {
+      "types": "./src/chatAttachments/index.ts",
+      "import": "./src/chatAttachments/index.ts",
+      "default": "./src/chatAttachments/index.ts"
+    },
+    "./chatAttachments/prompt": {
+      "types": "./src/chatAttachments/prompt.ts",
+      "import": "./src/chatAttachments/prompt.ts",
+      "default": "./src/chatAttachments/prompt.ts"
+    },
+    "./chatAttachments/draft": {
+      "types": "./src/chatAttachments/draft.ts",
+      "import": "./src/chatAttachments/draft.ts",
+      "default": "./src/chatAttachments/draft.ts"
+    },
+    "./journal/record": {
+      "types": "./src/journal/record.ts",
+      "import": "./src/journal/record.ts",
+      "default": "./src/journal/record.ts"
+    },
+    "./workforce/sessionLine": {
+      "types": "./src/workforce/sessionLine.ts",
+      "import": "./src/workforce/sessionLine.ts",
+      "default": "./src/workforce/sessionLine.ts"
+    },
+    "./contextSeeds": {
+      "types": "./src/contextSeeds/index.ts",
+      "import": "./src/contextSeeds/index.ts",
+      "default": "./src/contextSeeds/index.ts"
+    },
+    "./installAuth": {
+      "types": "./src/installAuth/index.ts",
+      "import": "./src/installAuth/index.ts",
+      "default": "./src/installAuth/index.ts"
+    },
+    "./agentSurfaces": {
+      "types": "./src/agentSurfaces/index.ts",
+      "import": "./src/agentSurfaces/index.ts",
+      "default": "./src/agentSurfaces/index.ts"
+    },
+    "./hitl": {
+      "types": "./src/hitl/index.ts",
+      "import": "./src/hitl/index.ts",
+      "default": "./src/hitl/index.ts"
+    },
+    "./newsIntelligence": {
+      "types": "./src/newsIntelligence/index.ts",
+      "import": "./src/newsIntelligence/index.ts",
+      "default": "./src/newsIntelligence/index.ts"
+    },
+    "./newsFolio": {
+      "types": "./src/newsFolio/index.ts",
+      "import": "./src/newsFolio/index.ts",
+      "default": "./src/newsFolio/index.ts"
+    },
+    "./newsFolio/heroImage": {
+      "types": "./src/newsFolio/heroImage.ts",
+      "import": "./src/newsFolio/heroImage.ts",
+      "default": "./src/newsFolio/heroImage.ts"
+    },
+    "./channelIntelligence": {
+      "types": "./src/channelIntelligence/index.ts",
+      "import": "./src/channelIntelligence/index.ts",
+      "default": "./src/channelIntelligence/index.ts"
+    },
+    "./marketingCampaignEngine": {
+      "types": "./src/marketingCampaignEngine/index.ts",
+      "import": "./src/marketingCampaignEngine/index.ts",
+      "default": "./src/marketingCampaignEngine/index.ts"
+    },
+    "./reviewBoard": {
+      "types": "./src/workforce/reviewBoard/index.ts",
+      "import": "./src/workforce/reviewBoard/index.ts",
+      "default": "./src/workforce/reviewBoard/index.ts"
+    },
+    "./reviewBoard/types": {
+      "types": "./src/workforce/reviewBoard/types.ts",
+      "import": "./src/workforce/reviewBoard/types.ts",
+      "default": "./src/workforce/reviewBoard/types.ts"
+    },
+    "./editorial": {
+      "types": "./src/workforce/editorial/index.ts",
+      "import": "./src/workforce/editorial/index.ts",
+      "default": "./src/workforce/editorial/index.ts"
+    },
+    "./personalities": {
+      "types": "./src/personalities/index.ts",
+      "import": "./src/personalities/index.ts",
+      "default": "./src/personalities/index.ts"
+    },
+    "./illustrations": {
+      "types": "./src/illustrations/index.ts",
+      "import": "./src/illustrations/index.ts",
+      "default": "./src/illustrations/index.ts"
+    },
+    "./knowledgePackages": {
+      "types": "./src/knowledgePackages/index.ts",
+      "import": "./src/knowledgePackages/index.ts",
+      "default": "./src/knowledgePackages/index.ts"
+    },
+    "./principalContext": {
+      "types": "./src/principalContext/index.ts",
+      "import": "./src/principalContext/index.ts",
+      "default": "./src/principalContext/index.ts"
+    },
+    "./jarvis": {
+      "types": "./src/jarvis/index.ts",
+      "import": "./src/jarvis/index.ts",
+      "default": "./src/jarvis/index.ts"
+    },
+    "./jarvis/voice": {
+      "types": "./src/jarvis/voice.ts",
+      "import": "./src/jarvis/voice.ts",
+      "default": "./src/jarvis/voice.ts"
+    },
+    "./jarvis/personas": {
+      "types": "./src/jarvis/personas.ts",
+      "import": "./src/jarvis/personas.ts",
+      "default": "./src/jarvis/personas.ts"
+    },
+    "./jarvis/navigation": {
+      "types": "./src/jarvis/navigation.ts",
+      "import": "./src/jarvis/navigation.ts",
+      "default": "./src/jarvis/navigation.ts"
+    },
+    "./webAccess": {
+      "types": "./src/webAccess/index.ts",
+      "import": "./src/webAccess/index.ts",
+      "default": "./src/webAccess/index.ts"
+    },
+    "./testing": {
+      "types": "./src/testing/index.ts",
+      "import": "./src/testing/index.ts",
+      "default": "./src/testing/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mmg/schemas": "0.1.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "mammoth": "^1.13.0",
+    "rss-parser": "^3.13.0",
+    "unpdf": "^1.7.0",
+    "yaml": "^2.9.1"
+  }
+}

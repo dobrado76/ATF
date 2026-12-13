@@ -1,0 +1,20 @@
+{
+  "id": "cos-routes-to-engineer",
+  "title": "Chief of Staff delegation reaches the engineer",
+  "tags": ["routing", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Route panel", "acceptanceCriteria": "Shown in the engineer queue." },
+      "expect": { "ok": true },
+      "capture": { "task": "tasks[title=Route panel].id" }
+    },
+    {
+      "assert": [
+        { "path": "tasks[id=$task].assignment.assigneeEmployeeId", "equals": "$eng" },
+        { "path": "tasks[id=$task].assignment.lifecycle", "equals": "delegated" }
+      ]
+    },
+    { "restart": true },
+    { "assert": [{ "path": "tasks[id=$task].assignment.assigneeEmployeeId", "equals": "$eng" }] }
+  ]
+}

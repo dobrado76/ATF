@@ -1,0 +1,15 @@
+{
+  "id": "budget-refusal",
+  "title": "Delegation refuses a cost above the execution limit",
+  "tags": ["budget", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "upsertBudgetPolicy", "scope": "employee", "scopeId": "$eng", "title": "Tiny execution cap", "perExecutionLimit": 1, "monthlyLimit": 100 },
+      "expect": { "ok": true }
+    },
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Over the cap", "estimatedCost": 50 },
+      "expect": { "ok": false, "messageIncludes": "Per-execution limit exceeded" }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/documents-catalogue/2.0.0",
+  "title": "MMG Documents Catalogue (folder-backed overlay)",
+  "description": "Library-wide Documents overlay. Each category mounts a rootFolder; the filesystem tree is authoritative. entries[] hold stable ids and cosmetic/hidden metadata keyed by relativePath.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "categories"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "2.0.0" },
+    "categories": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/category" }
+    }
+  },
+  "$defs": {
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "mtimeMs", "quickHash"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 0 },
+        "mtimeMs": { "type": "number" },
+        "quickHash": { "type": "string", "minLength": 1 }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "relativePath"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["file", "folder"] },
+        "relativePath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relative to category rootFolder using / separators."
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "hidden": { "type": "boolean" },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" },
+        "osFileId": { "type": "string", "minLength": 1 },
+        "orphanAbsolutePath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute path outside root retained after v1 migration."
+        },
+        "missing": {
+          "type": "boolean",
+          "description": "True when relativePath no longer exists on disk after reconcile."
+        }
+      }
+    },
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "entries"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "rootFolder": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Category root folder. An absolute path, a library-relative path, or ${DropboxRoot}/… when the folder is in Dropbox."
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/entry" }
+        }
+      }
+    }
+  }
+}

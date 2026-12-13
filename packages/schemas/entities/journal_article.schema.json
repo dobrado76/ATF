@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/journal_article/1.0.0",
+  "title": "MMG Journal Article",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "editorialStatus",
+    "article",
+    "identity",
+    "sync"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "journal_article" },
+    "blogId": { "$ref": "../common/entity-id.schema.json" },
+    "title": { "type": "string", "minLength": 1 },
+    "editorialStatus": {
+      "type": "string",
+      "enum": ["draft", "in_review", "ready"]
+    },
+    "notes": { "type": "string" },
+    "article": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["postId", "slug", "title", "publishedAt", "description", "markdown", "migrated"],
+      "properties": {
+        "postId": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "publishedAt": { "type": "string", "minLength": 1 },
+        "updatedAt": { "type": "string" },
+        "description": { "type": "string" },
+        "markdown": { "type": "string" },
+        "migrated": { "type": "boolean" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "featuredImage": { "type": "string" },
+        "coverAlt": { "type": "string" },
+        "imageSources": { "type": "array", "items": { "type": "string" } },
+        "author": { "type": "string" },
+        "contentStatus": { "type": "string" },
+        "wordCount": { "type": "number" },
+        "newsletterEdition": { "type": "string" }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slugLocked", "publishedAtLocked"],
+      "properties": {
+        "slugLocked": { "type": "boolean" },
+        "publishedAtLocked": { "type": "boolean" }
+      }
+    },
+    "remote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visibility": { "type": "string", "enum": ["published", "unpublished", "none"] },
+        "baseManifestEtag": { "type": "string" },
+        "baseRevisionKey": { "type": "string" },
+        "baseRevisionSha256": { "type": "string" },
+        "observedManifestEtag": { "type": "string" },
+        "observedRevisionSha256": { "type": "string" },
+        "publicUrl": { "type": "string" },
+        "manifestGeneration": { "type": "number" }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ipId": { "$ref": "../common/entity-id.schema.json" },
+        "assetIds": {
+          "type": "array",
+          "items": { "$ref": "../common/entity-id.schema.json" }
+        },
+        "publicationIds": {
+          "type": "array",
+          "items": { "$ref": "../common/entity-id.schema.json" }
+        },
+        "campaignIds": {
+          "type": "array",
+          "items": { "$ref": "../common/entity-id.schema.json" }
+        }
+      }
+    },
+    "remixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "title", "description", "markdown", "status", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "target": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "markdown": { "type": "string" },
+          "status": { "type": "string", "enum": ["draft", "rewriting", "ready", "queued", "sent"] },
+          "notes": { "type": "string" },
+          "delivery": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["channel", "postId", "url", "visibility", "at"],
+            "properties": {
+              "channel": { "type": "string", "const": "medium" },
+              "postId": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "minLength": 1 },
+              "visibility": { "type": "string", "enum": ["draft", "public", "unlisted"] },
+              "at": { "type": "string", "format": "date-time" }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "local_draft",
+            "locally_modified",
+            "publishing",
+            "synchronized",
+            "remote_newer",
+            "verification_pending",
+            "conflict",
+            "failed",
+            "unpublished"
+          ]
+        },
+        "lastSyncAt": { "type": "string" },
+        "lastVerifiedAt": { "type": "string" },
+        "lastError": { "type": "string" },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "not_checked",
+            "uploaded",
+            "manifest_committed",
+            "site_visible",
+            "revision_verified",
+            "pending",
+            "hidden"
+          ]
+        }
+      }
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "operation", "postId", "slug"],
+        "properties": {
+          "at": { "type": "string" },
+          "operation": {
+            "type": "string",
+            "enum": ["publish", "update", "unpublish", "republish", "restore", "verify"]
+          },
+          "postId": { "type": "string" },
+          "slug": { "type": "string" },
+          "publicUrl": { "type": "string" },
+          "revisionKey": { "type": "string" },
+          "sha256": { "type": "string" },
+          "manifestGeneration": { "type": "number" },
+          "manifestEtag": { "type": "string" },
+          "verification": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

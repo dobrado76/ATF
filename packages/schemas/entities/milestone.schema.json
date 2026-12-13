@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/milestone/1.0.0",
+  "title": "MMG Contract Milestone",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "engagementId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "milestone" },
+    "title": { "type": "string", "minLength": 1 },
+    "engagementId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "in_progress", "submitted", "approved", "paid", "overdue", "cancelled"]
+    },
+    "sequence": { "type": "number" },
+    "dueDate": { "type": "string", "format": "date-time" },
+    "amount": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

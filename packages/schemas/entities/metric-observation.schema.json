@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/metric_observation/1.0.0",
+  "title": "MMG Metric Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "metricId", "value", "observedAt"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "metric_observation" },
+    "title": { "type": "string" },
+    "metricId": { "$ref": "../common/entity-id.schema.json" },
+    "value": { "type": "number" },
+    "observedAt": { "type": "string", "format": "date-time" },
+    "note": { "type": "string" },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "campaignId": { "$ref": "../common/entity-id.schema.json" },
+    "promotionId": { "$ref": "../common/entity-id.schema.json" },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "remotePostId",
+            "metricKey",
+            "effectiveAt",
+            "ingestedAt",
+            "operationId"
+          ],
+          "properties": {
+            "provider": { "type": "string", "minLength": 1 },
+            "remotePostId": { "type": "string", "minLength": 1 },
+            "metricKey": { "type": "string", "minLength": 1 },
+            "effectiveAt": { "type": "string", "format": "date-time" },
+            "ingestedAt": { "type": "string", "format": "date-time" },
+            "operationId": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceKind",
+            "provider",
+            "datasetId",
+            "recordId",
+            "metricKey",
+            "outcomeKind",
+            "effectiveAt",
+            "ingestedAt",
+            "operationId",
+            "attribution"
+          ],
+          "properties": {
+            "sourceKind": { "const": "web_analytics" },
+            "provider": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "datasetId": { "type": "string", "minLength": 1, "maxLength": 240 },
+            "recordId": { "type": "string", "minLength": 1, "maxLength": 240 },
+            "metricKey": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "outcomeKind": { "type": "string", "enum": ["visit", "conversion", "other"] },
+            "effectiveAt": { "type": "string", "format": "date-time" },
+            "ingestedAt": { "type": "string", "format": "date-time" },
+            "operationId": { "type": "string", "minLength": 1 },
+            "attribution": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["method", "parameters", "matchState", "candidatePromotionIds"],
+              "properties": {
+                "method": { "const": "utm_exact" },
+                "parameters": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["source", "medium", "campaign"],
+                  "properties": {
+                    "source": { "type": "string", "minLength": 1, "maxLength": 500 },
+                    "medium": { "type": "string", "minLength": 1, "maxLength": 500 },
+                    "campaign": { "type": "string", "minLength": 1, "maxLength": 500 },
+                    "content": { "type": "string", "maxLength": 500 },
+                    "term": { "type": "string", "maxLength": 500 }
+                  }
+                },
+                "matchState": { "type": "string", "enum": ["matched", "unmatched", "ambiguous"] },
+                "candidatePromotionIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "uniqueItems": true,
+                  "items": { "$ref": "../common/entity-id.schema.json" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "guides": [
+    { "slug": "Software-Architecture", "title": "A guide to Automated Testing Framework", "description": "Start here. What ATF is, where each sidebar item lives, and which page explains it." },
+    { "slug": "Records-and-library", "title": "Library", "description": "The library folder. One open library at a time. Records are JSON and Markdown." },
+    { "slug": "Documents", "title": "Documents", "description": "Not a screen in the ATF desktop cut." },
+    { "slug": "Journal-coverage-and-tracker", "title": "Journal and coverage", "description": "Not a screen in the ATF desktop cut." },
+    { "slug": "Tasks-boards-and-calendar", "title": "Tasks, boards, and calendar", "description": "Not a screen in the ATF desktop cut. Test work is assigned in Workforce." },
+    { "slug": "Workforce", "title": "Workforce", "description": "The Test Desk: Test Lead, Scripted Tester, Computer Use Operator, and Product Librarian." },
+    { "slug": "Skills-and-packages", "title": "Skills", "description": "Written procedures assigned by reference. A skill is not permission to drive the UI." },
+    { "slug": "Review-Board", "title": "Audience review", "description": "Not a screen in the ATF desktop cut." },
+    { "slug": "Creative-Studio", "title": "Creative Studio", "description": "Not a screen in the ATF desktop cut." },
+    { "slug": "Work-and-approvals", "title": "Computer Use approval", "description": "Sessions stay pending until Approve. Emergency Stop ends a live session." },
+    { "slug": "Self-illustrating-capabilities", "title": "Demos", "description": "Not how ATF explains itself. Use the software wiki and this map." },
+    { "slug": "Knowledge-wiki", "title": "Wiki", "description": "Software manuals and UI maps for the product under test, plus this ATF map." },
+    { "slug": "Publishing-and-marketing", "title": "Publishing and marketing", "description": "Not a screen in the ATF desktop cut." },
+    { "slug": "Import-search-and-AI", "title": "AI and routing", "description": "LM Studio, optional frontier providers, and JEV." },
+    { "slug": "Shell-and-operations", "title": "Settings", "description": "Library, branding, and web access. Settings is in the top bar." },
+    { "slug": "Capabilities", "title": "What ATF can do", "description": "The desktop cut in one page." },
+    { "slug": "Permissions", "title": "Who is allowed to do what", "description": "Wiki scope, provider keys, and Computer Use approval are different facts." },
+    { "slug": "Limitations", "title": "What ATF will not do", "description": "Product boundaries for this cut." },
+    { "slug": "Decisions", "title": "How ATF is meant to be used", "description": "Local-first library, JEV for model choice, human approval for input." },
+    { "slug": "Data-models", "title": "Where a record lives", "description": "Canonical JSON and Markdown versus disposable indexes." },
+    { "slug": "Operations", "title": "Keeping the library current", "description": "Wiki pages, the Test Desk, and when to restart the desktop app." },
+    { "slug": "Testing", "title": "What has been checked", "description": "Automated checks versus a Computer Use session a person approved." },
+    { "slug": "Workflows", "title": "How a test moves", "description": "Scripted coverage first. Computer Use only for the rest, and only after Approve." },
+    { "slug": "Can-an-agent-do-this", "title": "For agents", "description": "What an agent can call versus what a person does on a screen." }
+  ]
+}

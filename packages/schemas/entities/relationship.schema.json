@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/relationship/1.0.0",
+  "title": "MMG Relationship",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "relationshipType",
+    "from",
+    "to"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "relationship" },
+    "relationshipType": {
+      "type": "string",
+      "enum": [
+        "explained_by",
+        "explains",
+        "derived_from",
+        "belongs_to_series",
+        "implements",
+        "hosts",
+        "promotes",
+        "related_media",
+        "depends_on",
+        "blocks",
+        "supersedes",
+        "references",
+        "authored_by",
+        "owned_by",
+        "part_of",
+        "distributed_as",
+        "released_as",
+        "version_of",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "proposed", "deprecated", "removed"]
+    },
+    "from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entityId"],
+      "properties": {
+        "entityId": { "$ref": "../common/entity-id.schema.json" },
+        "entityType": { "type": "string" }
+      }
+    },
+    "to": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entityId"],
+      "properties": {
+        "entityId": { "$ref": "../common/entity-id.schema.json" },
+        "entityType": { "type": "string" }
+      }
+    },
+    "note": { "type": "string" },
+    "externalIds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["system", "value"],
+        "properties": {
+          "system": { "type": "string" },
+          "value": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/workforce-organization/1.0.0",
+  "title": "Workforce organization chart",
+  "description": "Editable units, positions, and employees for one library. Agents may rewrite this file; MCC reloads it into org_unit, position, and employee records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "organizationId", "units", "positions", "employees"],
+  "properties": {
+    "$schema": { "type": "string", "const": "mmg://schemas/workforce-organization/1.0.0" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "organizationId": { "type": "string", "minLength": 1 },
+    "units": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/unit" }
+    },
+    "positions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/position" }
+    },
+    "employees": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/employee" }
+    }
+  },
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "parentUnitId": { "type": ["string", "null"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "sortOrder": { "type": "integer" }
+      }
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "unitId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "unitId": { "type": "string", "minLength": 1 },
+        "templateKey": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "responsibilities": { "type": "array", "items": { "type": "string" } },
+        "requiredCapabilities": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "employee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "positionId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "positionId": { "type": "string", "minLength": 1 },
+        "unitId": { "type": "string", "minLength": 1 },
+        "reportsToEmployeeId": { "type": ["string", "null"] },
+        "actorKind": { "type": "string", "enum": ["human", "virtual", "service"] },
+        "status": { "type": "string", "enum": ["active", "paused", "disabled"] },
+        "preferredProviderId": { "type": "string" },
+        "preferredModelId": { "type": "string" },
+        "modelSelection": { "type": "string", "enum": ["fixed", "router"] },
+        "fallbackProviderId": { "type": "string" },
+        "instructionsDocumentId": { "type": "string" },
+        "allowedCapabilities": { "type": "array", "items": { "type": "string" } },
+        "standingAuthority": { "type": "array", "items": { "type": "string" } },
+        "allowedProjectIds": { "type": "array", "items": { "type": "string" } },
+        "allowedBlogIds": { "type": "array", "items": { "type": "string" } },
+        "concurrencyLimit": { "type": "integer", "minimum": 1 },
+        "maxDelegationDepth": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

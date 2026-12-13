@@ -1,0 +1,105 @@
+/*
+ * Theme colours live only on [data-theme]. Do not put dark (or light) colour
+ * tokens on bare :root — that keeps dark text/color-scheme alive while a library
+ * brand inlines light surfaces, which is the washed-out / black-input bug.
+ */
+:root {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --font-sans: 'Segoe UI Variable', 'Segoe UI', Inter, 'SF Pro Text', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --primitive-void: #05030f;
+  --primitive-app: #0b0a12;
+  --primitive-surface-1: #12111a;
+  --primitive-surface-2: #1b1a20;
+  --primitive-surface-3: #212329;
+  --primitive-border: rgba(255, 255, 255, 0.07);
+  --primitive-border-strong: rgba(255, 255, 255, 0.14);
+  --primitive-overlay: rgba(5, 3, 15, 0.78);
+
+  --primitive-magenta-400: #e84ffb;
+  --primitive-magenta-500: #dd36fb;
+  --primitive-magenta-600: #8d06da;
+  --primitive-magenta-700: #6908d3;
+  --primitive-teal-400: #54f1e4;
+  --primitive-mint-400: #79eca2;
+  --primitive-yellow-300: #f0f07f;
+  --primitive-rose-500: #ea1652;
+
+  --primitive-text-primary: #f6f7f7;
+  --primitive-text-secondary: #9a9ca3;
+  --primitive-text-tertiary: #5d6067;
+  --primitive-text-inverse: #0b0a12;
+
+  --color-bg-app: var(--primitive-app);
+  --color-surface: var(--primitive-surface-2);
+  --color-surface-raised: var(--primitive-surface-3);
+  --color-surface-sunken: var(--primitive-surface-1);
+  --color-border: var(--primitive-border);
+  --color-border-focus: color-mix(in srgb, var(--primitive-magenta-400) 60%, white 8%);
+  --color-text: var(--primitive-text-primary);
+  --color-text-muted: var(--primitive-text-secondary);
+  --color-text-faint: var(--primitive-text-tertiary);
+  --color-accent: var(--primitive-magenta-500);
+  --color-accent-hover: var(--primitive-magenta-400);
+  --color-accent-pressed: var(--primitive-magenta-600);
+  --color-info: var(--primitive-teal-400);
+  --color-success: var(--primitive-mint-400);
+  --color-warning: var(--primitive-yellow-300);
+  --color-danger: var(--primitive-rose-500);
+  --color-glow-accent: rgba(221, 54, 251, 0.32);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --primitive-void: #e8e8ec;
+  --primitive-app: #f2f2f5;
+  --primitive-surface-1: #ffffff;
+  --primitive-surface-2: #ffffff;
+  --primitive-surface-3: #ebebef;
+  --primitive-border: rgba(11, 10, 18, 0.1);
+  --primitive-border-strong: rgba(11, 10, 18, 0.18);
+  --primitive-overlay: rgba(11, 10, 18, 0.45);
+
+  --primitive-magenta-400: #a018e8;
+  --primitive-magenta-500: #8d06da;
+  --primitive-magenta-600: #6908d3;
+  --primitive-magenta-700: #5206a8;
+  --primitive-teal-400: #0f7a72;
+  --primitive-mint-400: #1a7a45;
+  --primitive-yellow-300: #8a6d00;
+  --primitive-rose-500: #c41045;
+
+  --primitive-text-primary: #0b0a12;
+  --primitive-text-secondary: #5d6067;
+  --primitive-text-tertiary: #8a8d96;
+  --primitive-text-inverse: #f6f7f7;
+
+  --color-bg-app: var(--primitive-app);
+  --color-surface: var(--primitive-surface-2);
+  --color-surface-raised: var(--primitive-surface-3);
+  --color-surface-sunken: var(--primitive-surface-1);
+  --color-border: var(--primitive-border);
+  --color-border-focus: color-mix(in srgb, var(--primitive-magenta-500) 55%, black 10%);
+  --color-text: var(--primitive-text-primary);
+  --color-text-muted: var(--primitive-text-secondary);
+  --color-text-faint: var(--primitive-text-tertiary);
+  --color-accent: var(--primitive-magenta-500);
+  --color-accent-hover: var(--primitive-magenta-400);
+  --color-accent-pressed: var(--primitive-magenta-600);
+  --color-info: var(--primitive-teal-400);
+  --color-success: var(--primitive-mint-400);
+  --color-warning: var(--primitive-yellow-300);
+  --color-danger: var(--primitive-rose-500);
+  --color-glow-accent: rgba(141, 6, 218, 0.22);
+}

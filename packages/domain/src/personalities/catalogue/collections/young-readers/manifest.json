@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "young-readers",
+  "version": "1.0.0",
+  "name": "Young readers",
+  "description": "Children, teens and student readers with varied patience, curiosity and genre taste.",
+  "status": "active",
+  "personalityCount": 22,
+  "author": "mcc-catalogue"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "reporting-line-refusal",
+  "title": "Delegation refuses an assignee outside the reporting line",
+  "tags": ["routing", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$outsider", "title": "Off the line" },
+      "expect": { "ok": false, "messageIncludes": "does not report" }
+    }
+  ]
+}

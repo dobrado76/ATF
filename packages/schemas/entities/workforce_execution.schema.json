@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/workforce_execution/1.0.0",
+  "title": "Workforce execution",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "assignmentTaskId", "employeeId", "providerId", "processState"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "workforce_execution" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "assignmentTaskId": { "$ref": "../common/entity-id.schema.json" },
+    "employeeId": { "$ref": "../common/entity-id.schema.json" },
+    "providerId": { "type": "string" },
+    "modelId": { "type": "string" },
+    "sessionId": { "type": "string" },
+    "resumeRef": { "type": "string" },
+    "processState": {
+      "type": "string",
+      "enum": ["idle", "planning", "working", "waiting_for_dependency", "awaiting_approval", "reviewing", "blocked", "paused", "completed", "failed", "unreachable", "unknown", "indeterminate"]
+    },
+    "instructionRevision": { "type": "string" },
+    "cancelRequested": { "type": "boolean" },
+    "cancelConfirmed": { "type": "boolean" },
+    "duplicateGuard": { "type": "string" },
+    "missingTelemetry": { "type": "array", "items": { "type": "string" } },
+    "liveVerified": { "type": "boolean" },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tokens": { "type": "number" },
+        "reportedCost": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "billingKind": { "type": "string", "enum": ["subscription", "metered", "local", "unknown"] },
+        "localMs": { "type": "number" },
+        "costPrecision": { "type": "string", "enum": ["reported", "estimated", "unknown"] }
+      }
+    },
+    "evidenceRefs": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

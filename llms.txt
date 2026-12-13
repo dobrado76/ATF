@@ -1,0 +1,5 @@
+# Automated Testing Framework (ATF)
+
+Windows desktop app for automated testing of web apps, APIs, and Windows desktop software. One local-first library folder at a time. Sidebar: Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills. Settings is in the top bar.
+
+The support knowledge base is AI-SUPPORT.md at the repository root. Give that file to an assistant. This pointer is not a copy of it.

@@ -1,0 +1,17 @@
+{
+  "id": "reassign",
+  "title": "An assignment can be reassigned",
+  "tags": ["lifecycle", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Move this" },
+      "expect": { "ok": true },
+      "capture": { "task": "tasks[title=Move this].id" }
+    },
+    {
+      "do": { "action": "intervene", "kind": "reassign", "taskId": "$task", "assigneeEmployeeId": "$outsider" },
+      "expect": { "ok": true }
+    },
+    { "assert": [{ "path": "tasks[id=$task].assignment.assigneeEmployeeId", "equals": "$outsider" }] }
+  ]
+}

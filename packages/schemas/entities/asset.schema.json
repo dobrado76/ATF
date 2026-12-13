@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/asset/1.0.0",
+  "title": "MMG Asset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "id",
+    "entityType",
+    "title",
+    "slug",
+    "assetType",
+    "status",
+    "ipId"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "asset" },
+    "title": { "type": "string", "minLength": 1 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "assetType": {
+      "type": "string",
+      "enum": [
+        "software",
+        "website",
+        "documentation",
+        "scientific_paper",
+        "article",
+        "book",
+        "book_series",
+        "media_collection",
+        "video",
+        "diagram",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "research",
+        "drafting",
+        "active_development",
+        "review",
+        "ready",
+        "published",
+        "maintained",
+        "superseded",
+        "archived"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "someday"]
+    },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "lsmProject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path to the linked LSM Studio project folder (BookCrafter / ArticleWriter / Illuminator)."
+    },
+    "externalAssetFolder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path to an external working folder (binaries, drafts, media) outside the Git-tracked library asset directory."
+    },
+    "links": {
+      "type": "array",
+      "description": "Arbitrary asset links (LSM project, local folder, URL, GitHub repo). Empty by default.",
+      "items": { "$ref": "../common/asset-link.schema.json" }
+    },
+    "displayOrder": { "type": "number", "minimum": 0 },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "externalIds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["system", "value"],
+        "properties": {
+          "system": { "type": "string" },
+          "value": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

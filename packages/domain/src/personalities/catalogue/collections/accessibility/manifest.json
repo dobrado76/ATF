@@ -1,0 +1,11 @@
+{
+  "schema": "mcc.personality-collection",
+  "schemaVersion": "1.0.0",
+  "id": "accessibility",
+  "version": "1.0.0",
+  "name": "Accessibility-oriented readers",
+  "description": "Readers who notice barriers: density, jargon, structure, language load.",
+  "status": "active",
+  "personalityCount": 12,
+  "author": "mcc-catalogue"
+}

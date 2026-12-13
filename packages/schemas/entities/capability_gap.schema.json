@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/capability_gap/1.0.0",
+  "title": "Capability gap",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "observedNeed", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "capability_gap" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "observedNeed": { "type": "string", "minLength": 1 },
+    "existingWorkaround": { "type": "string" },
+    "operationalCost": { "type": "string" },
+    "frequency": { "type": "string" },
+    "affectedAssignmentIds": { "type": "array", "items": { "type": "string" } },
+    "reporterEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+    "reviewerEmployeeId": { "$ref": "../common/entity-id.schema.json" },
+    "proposedSolution": { "type": "string" },
+    "expectedBenefit": { "type": "string" },
+    "priority": { "type": "string", "enum": ["critical", "high", "medium", "low", "someday"] },
+    "status": {
+      "type": "string",
+      "enum": ["identified", "assessed", "proposed", "approved", "deferred", "rejected", "implementing", "implemented", "verified", "closed"]
+    },
+    "relatedGapIds": { "type": "array", "items": { "type": "string" } },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": { "type": "string" },
+          "ref": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "resolutionKind": {
+      "type": "string",
+      "enum": ["no_action", "existing", "configuration", "documentation", "automation", "integration", "extension", "subsystem"]
+    },
+    "resolutionJustification": { "type": "string" },
+    "capabilityId": { "type": "string" },
+    "requiresDevelopment": { "type": "boolean" },
+    "alternatives": { "type": "array", "items": { "type": "string" } },
+    "affectedModules": { "type": "array", "items": { "type": "string" } },
+    "architecturalImpact": { "type": "string" },
+    "securityImplications": { "type": "string" },
+    "migrationNotes": { "type": "string" },
+    "testRequirements": { "type": "array", "items": { "type": "string" } },
+    "acceptanceCriteria": { "type": "array", "items": { "type": "string" } },
+    "rollbackStrategy": { "type": "string" },
+    "estimatedEffort": { "type": "string" },
+    "touchesGovernance": { "type": "boolean" },
+    "governanceApprovedByHuman": { "type": "boolean" },
+    "independentVerification": { "type": "boolean" },
+    "workspaceRoot": { "type": "string" },
+    "releaseCandidate": { "type": "string" },
+    "previousVersion": { "type": "string" },
+    "deploymentEligible": { "type": "boolean" },
+    "rolledBack": { "type": "boolean" },
+    "rollbackReason": { "type": "string" },
+    "startupVerified": { "type": "boolean" },
+    "operationalEvidence": { "type": "string" },
+    "implementationTaskId": { "type": "string" },
+    "correlationKey": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

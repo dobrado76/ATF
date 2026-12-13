@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/campaign/1.0.0",
+  "title": "MMG Campaign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "campaign" },
+    "title": { "type": "string", "minLength": 1 },
+    "slug": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "active", "completed", "cancelled", "archived"]
+    },
+    "ipId": { "$ref": "../common/entity-id.schema.json" },
+    "projectId": { "$ref": "../common/entity-id.schema.json" },
+    "marketingProfileId": { "$ref": "../common/entity-id.schema.json" },
+    "assetIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "../common/entity-id.schema.json" }
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "x",
+          "facebook",
+          "linkedin",
+          "reddit",
+          "newsletter",
+          "youtube",
+          "tiktok",
+          "bluesky",
+          "threads",
+          "pinterest",
+          "mastodon",
+          "google_business",
+          "medium",
+          "substack",
+          "mmg_website",
+          "spotify",
+          "dailymotion",
+          "linkedin_mmg",
+          "linkedin_personal",
+          "other"
+        ]
+      }
+    },
+    "deliverables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "status"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "channel": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["planned", "in_progress", "blocked", "done", "cancelled"]
+          },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "links": {
+            "type": "array",
+            "description": "Optional asset links for this deliverable (same shape as asset.links).",
+            "items": { "$ref": "../common/asset-link.schema.json" }
+          }
+        }
+      }
+    },
+    "approvalState": {
+      "type": "string",
+      "enum": ["draft", "pending_review", "approved", "rejected"]
+    },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "endsAt": { "type": "string", "format": "date-time" },
+    "objective": { "type": "string" },
+    "audience": { "type": "string" },
+    "keyMessage": { "type": "string" },
+    "callToAction": { "type": "string" },
+    "notes": { "type": "string" }
+  }
+}

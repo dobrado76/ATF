@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/agent_intent/1.0.0",
+  "title": "Agent intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "organizationId", "employeeId", "kind", "state", "sortOrder", "text", "createdAt", "updatedAt"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "agent_intent" },
+    "title": { "type": "string", "minLength": 1 },
+    "organizationId": { "$ref": "../common/entity-id.schema.json" },
+    "employeeId": { "$ref": "../common/entity-id.schema.json" },
+    "kind": { "type": "string", "enum": ["intervene", "follow_up", "future_assignment", "amendment"] },
+    "state": { "type": "string", "enum": ["pending", "dispatched", "withdrawn", "delivered", "superseded"] },
+    "sortOrder": { "type": "number" },
+    "text": { "type": "string", "minLength": 1 },
+    "assignmentTaskId": { "$ref": "../common/entity-id.schema.json" },
+    "mode": { "type": "string", "enum": ["agent", "plan", "ask"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "providerReceivedAt": { "type": "string", "format": "date-time" },
+    "note": { "type": "string" }
+  }
+}

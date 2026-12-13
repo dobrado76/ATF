@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/engagement/1.0.0",
+  "title": "MMG Engagement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "providerId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "engagement" },
+    "title": { "type": "string", "minLength": 1 },
+    "jobRequestId": { "$ref": "../common/entity-id.schema.json" },
+    "providerId": { "$ref": "../common/entity-id.schema.json" },
+    "proposalId": { "$ref": "../common/entity-id.schema.json" },
+    "rightsProfileId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "active", "on_hold", "completed", "terminated"]
+    },
+    "startDate": { "type": "string", "format": "date-time" },
+    "endDate": { "type": "string", "format": "date-time" },
+    "contractAmount": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

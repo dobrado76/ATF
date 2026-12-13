@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/submission/1.0.0",
+  "title": "MMG Deliverable Submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status", "engagementId"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "submission" },
+    "title": { "type": "string", "minLength": 1 },
+    "engagementId": { "$ref": "../common/entity-id.schema.json" },
+    "milestoneId": { "$ref": "../common/entity-id.schema.json" },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "in_review", "accepted", "rejected", "revision_requested"]
+    },
+    "version": { "type": "number" },
+    "submittedAt": { "type": "string", "format": "date-time" },
+    "deliverableUrl": { "type": "string" },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "fields": { "type": "object", "additionalProperties": true }
+  }
+}

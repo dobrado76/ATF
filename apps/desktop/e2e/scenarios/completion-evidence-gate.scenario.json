@@ -1,0 +1,16 @@
+{
+  "id": "completion-evidence-gate",
+  "title": "Completion refuses software work without evidence",
+  "tags": ["evidence", "scenario"],
+  "steps": [
+    {
+      "do": { "action": "delegate", "supervisorId": "$cos", "assigneeId": "$eng", "title": "Needs evidence" },
+      "expect": { "ok": true },
+      "capture": { "task": "tasks[title=Needs evidence].id" }
+    },
+    {
+      "do": { "action": "complete", "taskId": "$task" },
+      "expect": { "ok": false, "messageIncludes": "Missing test evidence" }
+    }
+  ]
+}

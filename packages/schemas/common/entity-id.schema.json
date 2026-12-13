@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/common/entity-id",
+  "title": "MMG Entity ID",
+  "type": "string",
+  "pattern": "^MMG-[A-Z]+-[0-9A-HJKMNP-TV-Z]{26}$"
+}

@@ -1,0 +1,2234 @@
+[
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro0.001",
+    "version": "1.0.0",
+    "name": "Mira",
+    "description": "Mira reads as a engineer who wants clear, usable information.",
+    "tags": [
+      "technical",
+      "engineering"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.43,
+      "patience": 0.27,
+      "skepticism": 0.45,
+      "empathy": 0.39,
+      "analyticalDepth": 0.56,
+      "abstractionTolerance": 0.67,
+      "emotionalEngagement": 0.33,
+      "noveltySeeking": 0.46,
+      "needForClarity": 0.56,
+      "detailOrientation": 0.54
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "technical",
+        "engineering"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro1.002",
+    "version": "1.0.0",
+    "name": "Jules",
+    "description": "Jules reads as a manager who wants clear, usable information.",
+    "tags": [
+      "business",
+      "manager"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.56,
+      "patience": 0.64,
+      "skepticism": 0.47,
+      "empathy": 0.7,
+      "analyticalDepth": 0.45,
+      "abstractionTolerance": 0.38,
+      "emotionalEngagement": 0.54,
+      "noveltySeeking": 0.34,
+      "needForClarity": 0.46,
+      "detailOrientation": 0.72
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "business",
+        "manager"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro2.003",
+    "version": "1.0.0",
+    "name": "Ahlam",
+    "description": "Ahlam reads as a educator who wants clear, usable information.",
+    "tags": [
+      "education"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.59,
+      "patience": 0.53,
+      "skepticism": 0.57,
+      "empathy": 0.53,
+      "analyticalDepth": 0.7,
+      "abstractionTolerance": 0.47,
+      "emotionalEngagement": 0.31,
+      "noveltySeeking": 0.5,
+      "needForClarity": 0.51,
+      "detailOrientation": 0.3
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "education"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro3.004",
+    "version": "1.0.0",
+    "name": "Kenji",
+    "description": "Kenji reads as a operator who wants clear, usable information.",
+    "tags": [
+      "operations"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.31,
+      "patience": 0.28,
+      "skepticism": 0.56,
+      "empathy": 0.6,
+      "analyticalDepth": 0.35,
+      "abstractionTolerance": 0.67,
+      "emotionalEngagement": 0.9,
+      "noveltySeeking": 0.3,
+      "needForClarity": 0.48,
+      "detailOrientation": 0.33
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "operations"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro4.005",
+    "version": "1.0.0",
+    "name": "Noor",
+    "description": "Noor reads as a buyer who wants clear, usable information.",
+    "tags": [
+      "buyer",
+      "manufacturing"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.73,
+      "patience": 0.39,
+      "skepticism": 0.42,
+      "empathy": 0.35,
+      "analyticalDepth": 0.4,
+      "abstractionTolerance": 0.57,
+      "emotionalEngagement": 0.71,
+      "noveltySeeking": 0.54,
+      "needForClarity": 0.61,
+      "detailOrientation": 0.67
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "buyer",
+        "manufacturing"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro5.006",
+    "version": "1.0.0",
+    "name": "Soren",
+    "description": "Soren reads as a documentation user who wants clear, usable information.",
+    "tags": [
+      "documentation"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.6,
+      "patience": 0.37,
+      "skepticism": 0.28,
+      "empathy": 0.6,
+      "analyticalDepth": 0.69,
+      "abstractionTolerance": 0.5,
+      "emotionalEngagement": 0.61,
+      "noveltySeeking": 0.52,
+      "needForClarity": 0.6,
+      "detailOrientation": 0.59
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "documentation"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro6.007",
+    "version": "1.0.0",
+    "name": "Priya",
+    "description": "Priya reads as a engineer who wants clear, usable information.",
+    "tags": [
+      "technical",
+      "engineering"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.45,
+      "patience": 0.41,
+      "skepticism": 0.54,
+      "empathy": 0.48,
+      "analyticalDepth": 0.52,
+      "abstractionTolerance": 0.62,
+      "emotionalEngagement": 0.47,
+      "noveltySeeking": 0.69,
+      "needForClarity": 0.88,
+      "detailOrientation": 0.35
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "technical",
+        "engineering"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro7.008",
+    "version": "1.0.0",
+    "name": "Elena",
+    "description": "Elena reads as a manager who wants clear, usable information.",
+    "tags": [
+      "business",
+      "manager"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.54,
+      "patience": 0.36,
+      "skepticism": 0.45,
+      "empathy": 0.35,
+      "analyticalDepth": 0.58,
+      "abstractionTolerance": 0.61,
+      "emotionalEngagement": 0.73,
+      "noveltySeeking": 0.52,
+      "needForClarity": 0.87,
+      "detailOrientation": 0.41
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "business",
+        "manager"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro8.009",
+    "version": "1.0.0",
+    "name": "Mateo",
+    "description": "Mateo reads as a educator who wants clear, usable information.",
+    "tags": [
+      "education"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.37,
+      "patience": 0.58,
+      "skepticism": 0.31,
+      "empathy": 0.38,
+      "analyticalDepth": 0.41,
+      "abstractionTolerance": 0.63,
+      "emotionalEngagement": 0.47,
+      "noveltySeeking": 0.36,
+      "needForClarity": 0.69,
+      "detailOrientation": 0.5
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "education"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro9.010",
+    "version": "1.0.0",
+    "name": "Yara",
+    "description": "Yara reads as a operator who wants clear, usable information.",
+    "tags": [
+      "operations"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.56,
+      "patience": 0.36,
+      "skepticism": 0.6,
+      "empathy": 0.7,
+      "analyticalDepth": 0.62,
+      "abstractionTolerance": 0.71,
+      "emotionalEngagement": 0.54,
+      "noveltySeeking": 0.47,
+      "needForClarity": 0.77,
+      "detailOrientation": 0.57
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "operations"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro10.011",
+    "version": "1.0.0",
+    "name": "Owen",
+    "description": "Owen reads as a buyer who wants clear, usable information.",
+    "tags": [
+      "buyer",
+      "manufacturing"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.55,
+      "patience": 0.25,
+      "skepticism": 0.33,
+      "empathy": 0.49,
+      "analyticalDepth": 0.35,
+      "abstractionTolerance": 0.71,
+      "emotionalEngagement": 0.9,
+      "noveltySeeking": 0.51,
+      "needForClarity": 0.58,
+      "detailOrientation": 0.36
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "buyer",
+        "manufacturing"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro11.012",
+    "version": "1.0.0",
+    "name": "Lina",
+    "description": "Lina reads as a documentation user who wants clear, usable information.",
+    "tags": [
+      "documentation"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.36,
+      "patience": 0.29,
+      "skepticism": 0.7,
+      "empathy": 0.32,
+      "analyticalDepth": 0.74,
+      "abstractionTolerance": 0.51,
+      "emotionalEngagement": 0.34,
+      "noveltySeeking": 0.39,
+      "needForClarity": 0.55,
+      "detailOrientation": 0.54
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "documentation"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro12.013",
+    "version": "1.0.0",
+    "name": "Tariq",
+    "description": "Tariq reads as a engineer who wants clear, usable information.",
+    "tags": [
+      "technical",
+      "engineering"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.35,
+      "patience": 0.39,
+      "skepticism": 0.58,
+      "empathy": 0.41,
+      "analyticalDepth": 0.66,
+      "abstractionTolerance": 0.66,
+      "emotionalEngagement": 0.3,
+      "noveltySeeking": 0.34,
+      "needForClarity": 0.46,
+      "detailOrientation": 0.46
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "technical",
+        "engineering"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro13.014",
+    "version": "1.0.0",
+    "name": "Freya",
+    "description": "Freya reads as a manager who wants clear, usable information.",
+    "tags": [
+      "business",
+      "manager"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.67,
+      "patience": 0.35,
+      "skepticism": 0.35,
+      "empathy": 0.34,
+      "analyticalDepth": 0.83,
+      "abstractionTolerance": 0.39,
+      "emotionalEngagement": 0.45,
+      "noveltySeeking": 0.28,
+      "needForClarity": 0.87,
+      "detailOrientation": 0.43
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "business",
+        "manager"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro14.015",
+    "version": "1.0.0",
+    "name": "Imani",
+    "description": "Imani reads as a educator who wants clear, usable information.",
+    "tags": [
+      "education"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.51,
+      "patience": 0.51,
+      "skepticism": 0.62,
+      "empathy": 0.52,
+      "analyticalDepth": 0.43,
+      "abstractionTolerance": 0.56,
+      "emotionalEngagement": 0.42,
+      "noveltySeeking": 0.6,
+      "needForClarity": 0.61,
+      "detailOrientation": 0.32
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "education"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro15.016",
+    "version": "1.0.0",
+    "name": "Ravi",
+    "description": "Ravi reads as a operator who wants clear, usable information.",
+    "tags": [
+      "operations"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.4,
+      "patience": 0.48,
+      "skepticism": 0.4,
+      "empathy": 0.65,
+      "analyticalDepth": 0.42,
+      "abstractionTolerance": 0.47,
+      "emotionalEngagement": 0.57,
+      "noveltySeeking": 0.54,
+      "needForClarity": 0.79,
+      "detailOrientation": 0.53
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "operations"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro16.017",
+    "version": "1.0.0",
+    "name": "Sofia",
+    "description": "Sofia reads as a buyer who wants clear, usable information.",
+    "tags": [
+      "buyer",
+      "manufacturing"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.34,
+      "patience": 0.39,
+      "skepticism": 0.54,
+      "empathy": 0.74,
+      "analyticalDepth": 0.55,
+      "abstractionTolerance": 0.34,
+      "emotionalEngagement": 0.31,
+      "noveltySeeking": 0.63,
+      "needForClarity": 0.71,
+      "detailOrientation": 0.61
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "buyer",
+        "manufacturing"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro17.018",
+    "version": "1.0.0",
+    "name": "Hugo",
+    "description": "Hugo reads as a documentation user who wants clear, usable information.",
+    "tags": [
+      "documentation"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.3,
+      "patience": 0.51,
+      "skepticism": 0.67,
+      "empathy": 0.57,
+      "analyticalDepth": 0.35,
+      "abstractionTolerance": 0.28,
+      "emotionalEngagement": 0.9,
+      "noveltySeeking": 0.3,
+      "needForClarity": 0.59,
+      "detailOrientation": 0.29
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "documentation"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro18.019",
+    "version": "1.0.0",
+    "name": "Amara",
+    "description": "Amara reads as a engineer who wants clear, usable information.",
+    "tags": [
+      "technical",
+      "engineering"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.73,
+      "patience": 0.43,
+      "skepticism": 0.44,
+      "empathy": 0.35,
+      "analyticalDepth": 0.79,
+      "abstractionTolerance": 0.58,
+      "emotionalEngagement": 0.44,
+      "noveltySeeking": 0.31,
+      "needForClarity": 0.49,
+      "detailOrientation": 0.64
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "technical",
+        "engineering"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro19.020",
+    "version": "1.0.0",
+    "name": "Niko",
+    "description": "Niko reads as a manager who wants clear, usable information.",
+    "tags": [
+      "business",
+      "manager"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.33,
+      "patience": 0.29,
+      "skepticism": 0.46,
+      "empathy": 0.34,
+      "analyticalDepth": 0.46,
+      "abstractionTolerance": 0.55,
+      "emotionalEngagement": 0.41,
+      "noveltySeeking": 0.36,
+      "needForClarity": 0.59,
+      "detailOrientation": 0.7
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "business",
+        "manager"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro20.021",
+    "version": "1.0.0",
+    "name": "Zara",
+    "description": "Zara reads as a educator who wants clear, usable information.",
+    "tags": [
+      "education"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.46,
+      "patience": 0.26,
+      "skepticism": 0.41,
+      "empathy": 0.59,
+      "analyticalDepth": 0.46,
+      "abstractionTolerance": 0.68,
+      "emotionalEngagement": 0.39,
+      "noveltySeeking": 0.45,
+      "needForClarity": 0.45,
+      "detailOrientation": 0.6
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "education"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro21.022",
+    "version": "1.0.0",
+    "name": "Diego",
+    "description": "Diego reads as a operator who wants clear, usable information.",
+    "tags": [
+      "operations"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.58,
+      "patience": 0.4,
+      "skepticism": 0.65,
+      "empathy": 0.66,
+      "analyticalDepth": 0.77,
+      "abstractionTolerance": 0.57,
+      "emotionalEngagement": 0.4,
+      "noveltySeeking": 0.55,
+      "needForClarity": 0.7,
+      "detailOrientation": 0.56
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "operations"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro22.023",
+    "version": "1.0.0",
+    "name": "Anika",
+    "description": "Anika reads as a buyer who wants clear, usable information.",
+    "tags": [
+      "buyer",
+      "manufacturing"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.5,
+      "patience": 0.25,
+      "skepticism": 0.46,
+      "empathy": 0.34,
+      "analyticalDepth": 0.78,
+      "abstractionTolerance": 0.34,
+      "emotionalEngagement": 0.67,
+      "noveltySeeking": 0.48,
+      "needForClarity": 0.85,
+      "detailOrientation": 0.35
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "buyer",
+        "manufacturing"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  },
+  {
+    "schema": "mcc.personality",
+    "schemaVersion": "1.0.0",
+    "id": "pro.pro23.024",
+    "version": "1.0.0",
+    "name": "Leo",
+    "description": "Leo reads as a documentation user who wants clear, usable information.",
+    "tags": [
+      "documentation"
+    ],
+    "collectionId": "professionals",
+    "author": "mcc-catalogue",
+    "status": "active",
+    "profile": {
+      "lifeStage": "adult",
+      "education": "professional",
+      "preferredGenres": [],
+      "dislikedElements": [
+        "vague claims",
+        "missing next steps"
+      ],
+      "motivations": [
+        "usable takeaways",
+        "risk awareness"
+      ],
+      "expectations": [
+        "clarity and actionability"
+      ],
+      "favouriteTopics": [
+        "work",
+        "decisions"
+      ]
+    },
+    "traits": {
+      "curiosity": 0.73,
+      "patience": 0.48,
+      "skepticism": 0.36,
+      "empathy": 0.53,
+      "analyticalDepth": 0.58,
+      "abstractionTolerance": 0.37,
+      "emotionalEngagement": 0.59,
+      "noveltySeeking": 0.61,
+      "needForClarity": 0.6,
+      "detailOrientation": 0.28
+    },
+    "behaviour": {
+      "attentionTriggers": [
+        "concrete examples",
+        "constraints"
+      ],
+      "disengagementTriggers": [
+        "marketing fluff",
+        "unbounded claims"
+      ]
+    },
+    "knowledge": {
+      "baseline": "professional",
+      "subjectFamiliarity": {
+        "science": 0.6,
+        "philosophy": 0.3,
+        "fantasy": 0.2
+      },
+      "spoilerPolicy": "submitted_content_only"
+    },
+    "applicability": {
+      "contentTypes": [
+        "technical_manual",
+        "proposal",
+        "business_communication",
+        "product_description",
+        "web_page",
+        "blog_post"
+      ],
+      "audienceTags": [
+        "documentation"
+      ],
+      "families": [
+        "instructional",
+        "marketing",
+        "general"
+      ]
+    },
+    "reviewGuidance": {
+      "focus": [
+        "clarity",
+        "task_clarity",
+        "trust_risk",
+        "accuracy"
+      ],
+      "instruction": "Say whether you could act on this. Point to where trust or clarity failed."
+    }
+  }
+]

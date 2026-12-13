@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/personalities/collection/1.0.0",
+  "title": "MCC Personality Collection",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "schemaVersion", "id", "version", "name", "status"],
+  "properties": {
+    "schema": { "const": "mcc.personality-collection" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z][a-z0-9-]*$" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "description": { "type": "string", "maxLength": 600 },
+    "status": { "type": "string", "enum": ["active", "disabled", "archived"] },
+    "personalityCount": { "type": "integer", "minimum": 0 },
+    "author": { "type": "string", "maxLength": 120 },
+    "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 24 }
+  }
+}

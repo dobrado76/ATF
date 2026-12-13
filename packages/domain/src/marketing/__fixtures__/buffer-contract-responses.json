@@ -1,0 +1,223 @@
+{
+  "fixtureVersion": 1,
+  "verifiedAt": "2026-09-16",
+  "provider": "buffer",
+  "cases": [
+    {
+      "name": "organizations-success",
+      "httpStatus": 200,
+      "headers": {
+        "rateLimit": [
+          "\"100-in-15min\";r=98;t=642",
+          "\"250-in-1day\";r=241;t=82142",
+          "\"3000-in-30days\";r=2961;t=2512342"
+        ],
+        "rateLimitPolicy": [
+          "\"100-in-15min\";q=100;w=900;pk=:redacted:",
+          "\"250-in-1day\";q=250;w=86400;pk=:redacted:",
+          "\"3000-in-30days\";q=3000;w=2592000;pk=:redacted:"
+        ]
+      },
+      "body": {
+        "data": {
+          "account": {
+            "id": "buf_account_fixture",
+            "organizations": [
+              {
+                "id": "buf_org_mmg",
+                "name": "MMG Test Workspace"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "channels-success",
+      "httpStatus": 200,
+      "body": {
+        "data": {
+          "channels": [
+            {
+              "id": "buf_channel_linkedin_mmg",
+              "organizationId": "buf_org_mmg",
+              "name": "example-page",
+              "displayName": "Example page",
+              "service": "linkedin",
+              "avatar": "https://cdn.example.invalid/redacted-avatar.png",
+              "externalLink": "https://www.linkedin.com/company/example",
+              "isQueuePaused": false,
+              "timezone": "UTC",
+              "allowedActions": [
+                "createPost"
+              ]
+            },
+            {
+              "id": "buf_channel_bluesky_mmg",
+              "organizationId": "buf_org_mmg",
+              "name": "mmg.example",
+              "displayName": "MMG Test Bluesky",
+              "service": "bluesky",
+              "avatar": "",
+              "externalLink": null,
+              "isQueuePaused": true,
+              "timezone": "UTC",
+              "allowedActions": [
+                "createPost"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "create-custom-scheduled-success",
+      "httpStatus": 200,
+      "body": {
+        "data": {
+          "createPost": {
+            "__typename": "PostActionSuccess",
+            "post": {
+              "id": "buf_post_scheduled_fixture",
+              "channelId": "buf_channel_linkedin_mmg",
+              "channelService": "linkedin",
+              "text": "Fixture copy only. No real post was created.",
+              "status": "scheduled",
+              "dueAt": "2026-10-01T02:00:00.000Z",
+              "sentAt": null,
+              "externalLink": null,
+              "createdAt": "2026-09-16T02:10:00.000Z",
+              "updatedAt": "2026-09-16T02:10:00.000Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "create-validation-error",
+      "httpStatus": 200,
+      "body": {
+        "data": {
+          "createPost": {
+            "__typename": "InvalidInputError",
+            "message": "Fixture validation failure"
+          }
+        }
+      }
+    },
+    {
+      "name": "sent-post-with-metrics",
+      "httpStatus": 200,
+      "body": {
+        "data": {
+          "post": {
+            "id": "buf_post_sent_fixture",
+            "channelId": "buf_channel_linkedin_mmg",
+            "channelService": "linkedin",
+            "text": "Fixture published copy.",
+            "status": "sent",
+            "dueAt": "2026-09-14T02:00:00.000Z",
+            "sentAt": "2026-09-14T02:00:07.000Z",
+            "externalLink": "https://www.linkedin.com/feed/update/fixture",
+            "shareMode": "customScheduled",
+            "schedulingType": "automatic",
+            "createdAt": "2026-09-13T08:00:00.000Z",
+            "updatedAt": "2026-09-15T03:00:00.000Z",
+            "error": null,
+            "metrics": [
+              {
+                "type": "impressions",
+                "name": "Impressions",
+                "value": 842,
+                "unit": "count"
+              },
+              {
+                "type": "reactions",
+                "name": "Reactions",
+                "value": 31,
+                "unit": "count"
+              },
+              {
+                "type": "comments",
+                "name": "Comments",
+                "value": 4,
+                "unit": "count"
+              },
+              {
+                "type": "clicks",
+                "name": "Clicks",
+                "value": 19,
+                "unit": "count"
+              }
+            ],
+            "metricsUpdatedAt": "2026-09-15T02:30:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "failed-post-redacted",
+      "httpStatus": 200,
+      "body": {
+        "data": {
+          "post": {
+            "id": "buf_post_failed_fixture",
+            "channelId": "buf_channel_linkedin_mmg",
+            "channelService": "linkedin",
+            "text": "Fixture failed copy.",
+            "status": "error",
+            "dueAt": "2026-09-15T02:00:00.000Z",
+            "sentAt": null,
+            "externalLink": null,
+            "shareMode": "customScheduled",
+            "schedulingType": "automatic",
+            "createdAt": "2026-09-14T08:00:00.000Z",
+            "updatedAt": "2026-09-15T02:01:00.000Z",
+            "error": {
+              "message": "The destination connection needs attention.",
+              "supportUrl": "https://support.buffer.com/example-fixture"
+            },
+            "metrics": null,
+            "metricsUpdatedAt": null
+          }
+        }
+      }
+    },
+    {
+      "name": "rate-limited",
+      "httpStatus": 429,
+      "headers": {
+        "retryAfter": "753",
+        "rateLimit": [
+          "\"100-in-15min\";r=0;t=753"
+        ],
+        "rateLimitPolicy": [
+          "\"100-in-15min\";q=100;w=900;pk=:redacted:"
+        ]
+      },
+      "body": {
+        "errors": [
+          {
+            "message": "Request rate limit exceeded",
+            "extensions": {
+              "code": "RATE_LIMIT_EXCEEDED",
+              "window": "15min"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ambiguous-timeout-after-submit",
+      "httpStatus": null,
+      "transportFailure": {
+        "phase": "after_request_body_written",
+        "kind": "timeout",
+        "safeMessage": "The provider response was not received; the post may have been created.",
+        "retrySafe": false,
+        "expectedLocalOperationState": "indeterminate"
+      },
+      "body": null
+    }
+  ]
+}

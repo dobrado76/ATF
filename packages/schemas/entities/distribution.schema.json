@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/distribution/1.0.0",
+  "title": "MMG Distribution",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "channel"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "distribution" },
+    "title": { "type": "string", "minLength": 1 },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "releaseId": { "$ref": "../common/entity-id.schema.json" },
+    "channel": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["planned", "live", "paused", "retired"] },
+    "url": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

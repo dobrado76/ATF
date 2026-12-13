@@ -1,0 +1,55 @@
+# Private libraries never belong in this repository. They live beside it.
+fixtures/libraries/
+
+# Local working notes for development. Not part of the published application.
+/specs/
+
+node_modules/
+dist/
+/coverage/
+test-results/
+playwright-report/
+out/
+release/
+releases/
+apps/desktop/build-info.json
+apps/desktop/.mmg-update-out/
+.tmp/
+.cache/
+logs/
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+*.json.bak.*
+
+# Secrets and credentials — never commit (tokens live in Electron userData;
+# these patterns also block accidental copies dropped into the workspace)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/github-bindings.json
+**/*-secrets.json
+**/secrets.json
+**/credentials.json
+**/.mmg-local/
+.mmg/
+.mmg-owner/
+mmg-auth-request.json
+mmg-auth-licence.json
+mmg-auth-test-licence.json
+device-capability.dat
+*.pem
+*.key
+*.pkcs8.b64
+id_rsa
+id_ed25519
+
+logs/
+apps/desktop/dist-electron/
+apps/desktop/out/
+apps/desktop/release/
+releases/

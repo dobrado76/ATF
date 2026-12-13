@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mmg://schemas/release/1.0.0",
+  "title": "MMG Release",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "id", "entityType", "title", "status"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "$ref": "../common/entity-id.schema.json" },
+    "entityType": { "const": "release" },
+    "title": { "type": "string", "minLength": 1 },
+    "assetId": { "$ref": "../common/entity-id.schema.json" },
+    "versionId": { "$ref": "../common/entity-id.schema.json" },
+    "status": { "type": "string", "enum": ["planned", "in_progress", "released", "yanked"] },
+    "channel": { "type": "string" },
+    "releasedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
