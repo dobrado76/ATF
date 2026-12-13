@@ -41,6 +41,7 @@ Links written as `docs/...` are files in this repository. When this file is used
     - 3. Repair on an isolated branch
     - 4. Review, merge, and rerun
   - Coverage loop
+  - End-to-end check
   - Limits
 - Configuration — Automated Testing Framework
   - App settings
@@ -66,12 +67,13 @@ Links written as `docs/...` are files in this repository. When this file is used
   - LM Studio is selected and chat does nothing
   - Computer Use never starts
   - Approve is clicked and the browser does not open
-  - The org chart still shows Quality Assurance
+  - The org chart is still one Test Desk, or still shows Quality Assurance
   - Sidebar groups are still visible
   - CLI skipped my visual flow or Windows UIA case
   - Drawing fixture missing before launch
   - NX_SET_SNAP, NX_UNDO, or NX_IMPORT failed
   - The run does not show the failed drawing
+  - Copy Playwright or Promote Trace shows `prompt() is not supported`
   - Record UIA captured nothing
   - There is no Record button for Windows
   - Library Manager still shows Demo libraries
@@ -122,6 +124,7 @@ Links written as `docs/...` are files in this repository. When this file is used
     - 41. What should the Product Librarian refuse to merge?
     - 42. What must an assistant not invent?
     - 43. How does ATF check itself?
+    - 44. What does the QA Engineer do?
 - Architecture overview — Automated Testing Framework
 - Roadmap — Automated Testing Framework
   - This cut
@@ -150,12 +153,14 @@ Use this index to find a section in this knowledge base.
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
+| Copy Playwright or Promote Trace throws | Troubleshooting |
 | Drawing fixture missing before NX starts | Troubleshooting · Configuration |
 | NX snap, undo, or import failed / retry 1 of 1 | Troubleshooting · Roadmap |
 | Cannot find Settings | User guide · FAQ 4 |
 | No library open | Troubleshooting · FAQ 32 |
 | Blank page at localhost:5173 | Troubleshooting · FAQ 31 |
-| New library has the wrong team | User guide · FAQ 8 |
+| New library has the wrong team | User guide · FAQ 8 · FAQ 44 |
+| Org chart is still one Test Desk | Troubleshooting · FAQ 8 |
 | Self-check failed, or a failure should become a fix | Self-test and improvement loop · Troubleshooting · FAQ 43 · User guide · Configuration |
 | Complete refuses a repair | Troubleshooting · FAQ 43 · User guide |
 | Chart says Lm Studio · JEV | Reference · FAQ 14 |
@@ -187,7 +192,7 @@ Answer from this knowledge base. The product is **Automated Testing Framework (A
 ## Facts you should keep
 
 - Sidebar: Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills. Settings is in the top bar.
-- A new library seeds a Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, Product Librarian. All virtual. The Software Engineer homes on Cursor. The others home on LM Studio. Model selection JEV. There is no Demo libraries catalogue. `npm run self-check` is an external gate. The account of the self-test and both loops is the page Self-test and improvement loop. A planted failure that ATF reports correctly passes that gate and does not open a product fix. A disagreement writes a repair task in founder review. Every other distinct failure saved with a run becomes one investigation task; repeats update it. An NX assertion failure is a reproduction for the NX team, not an ATF code change. Do not say the script merged a change, closed a repair before a passing rerun, or opened a second ATF window. Workforce Complete refuses a repair until the latest rerun of that case passes.
+- A new library seeds Management (Test Lead, who supervises the whole workforce), Engineering (Software Engineer and QA Engineer), and Test Desk (Scripted Tester, Computer Use Operator, Product Librarian). All virtual. Engineering homes on Cursor. The Test Lead and the Test Desk home on LM Studio. Model selection JEV. Opening an older library applies that chart. There is no QA Lead and no Quality Assurance department. The QA Engineer does not merge unless Approve engineering QA has been granted. There is no Demo libraries catalogue. `npm run self-check` is an external gate. The account of the self-test and both loops is the page Self-test and improvement loop. A planted failure that ATF reports correctly passes that gate and does not open a product fix. A disagreement writes a repair task in founder review. Every other distinct failure saved with a run becomes one investigation task; repeats update it. An NX assertion failure is a reproduction for the NX team, not an ATF code change. Do not say the script merged a change, closed a repair before a passing rerun, or opened a second ATF window. Dispatch on an approved repair queues one Cursor job. A repeated approval does not start a second job. Workforce Complete refuses a repair until the case passes on the merge commit with the same case revision, fixture, and data row. Do not say a linked case is verified before a run has passed.
 - JEV chooses the model. JEV does not approve input. Computer Use stays `pending_approval` until the person clicks Approve. Emergency Stop is on the same banner.
 - Per-push CI is 100% deterministic (zero LLM calls). 80/15/5 is the planning estimate for overall QA effort. Tests (`/tests`), Flows (`/flows`), and `scripts/atf-run.ts` are shipped. Record UIA and Spy Assert create **draft** flows. New libraries include eight NX examples; **Load NX examples** adds them to an existing library. `--flow --row` is an **NX command sweep**, not a full flow run. A viewport step with click off is projection only. A click or window drag verifies `nx.getSelection` after the gesture. Snap, undo, redo, and import fail clearly when the host has no that command. Suite purpose sweep is scheduled outside ATF. Purpose release writes `testing/releases`. Do not claim a real NX trial unless the person has run IntelliCAD. Do not claim a Windows worker runs the full flow graph. Do not claim ATF probes a licence dongle.
 - The software wiki (`software/overview.md`, `user-manual.md`, `ui-map.md`) describes the product under test, not ATF, unless the page says so. Category packs are genre notes.
@@ -216,7 +221,7 @@ ATF is a desktop-only testing suite with Tests, Flows, Workforce, Jarvis, Wiki, 
 - Define **Test Targets**, **Test Cases** (HTTP API, Playwright, Vitest, CLI, Visual Flows, NX `.scr` / RPC with data rows, Computer Use, Manual), and **Test Suites** in **Tests (`/tests`)**, inspect runs, export JUnit/Markdown, quarantine flaky cases, and inspect Windows controls with the **UIA Element Spy** (**Assert** for checkpoints).
 - Build and run visual test graphs in **Flows (`/flows`)** with Record UIA, UIA checkpoints, subflows, NX framing checks, a drawing matrix, viewport pick, Visual Diff, Accessibility Audit, Perf Budget, and Playwright TypeScript export. **Load NX examples** and **NX framing showcase** draft the NX workflows. IntelliCAD behaviour is **not trialled**.
 - Run deterministic regression suites headlessly in CI via `scripts/atf-run.ts` with zero LLM calls. `npm run self-check` launches that runner and checks the exit code, JUnit file, and evidence from outside ATF. The repair loop and the coverage loop are described in [Self-test and improvement loop](self-test-loop.md).
-- Staff and talk to the Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, and Product Librarian.
+- Staff and talk to the workforce: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and Scripted Tester, Computer Use Operator, and Product Librarian on the Test Desk. The Test Lead supervises everyone.
 - Let JEV choose the model for a pass. The home provider is LM Studio. A harder pass can use a stronger model. That choice does not start Computer Use.
 - Fill the software wiki (overview, user manual, UI map) and optional category packs.
 - Approve or stop a Computer Use session. Nothing clicks, types, or launches Playwright until you approve.
@@ -235,7 +240,7 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 
 - An Android phone shell, Tailscale home server, or `/#/phone` UI as a supported ATF feature.
 - A marketing, news, channel, journal, or IP-catalogue product.
-- A default organisation of a Quality Assurance department with a QA Lead and a QA Engineer.
+- A Quality Assurance department or a QA Lead. The QA Engineer sits in Engineering and does not merge unless Approve engineering QA has been granted.
 - Computer Use that starts by itself.
 
 <!-- END docs/product.md -->
@@ -248,7 +253,7 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 2. `npx playwright install chromium` (browser Computer Use).
 3. Start LM Studio’s local server at `http://127.0.0.1:1234/v1` if you want zero-token chat / basic Computer Use.
 4. `npm run supervisor` (or `npm run dev`).
-5. Create or open a library from Settings → Library Manager. There are no shipped demo organisations. A Test Desk (Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, Product Librarian) and a software wiki are seeded. JEV chooses the model per pass. The Software Engineer homes on Cursor. The other roles home on LM Studio.
+5. Create or open a library from Settings → Library Manager. There are no shipped demo organisations. A new library seeds Management (Test Lead), Engineering (Software Engineer and QA Engineer), Test Desk (Scripted Tester, Computer Use Operator, Product Librarian), and a software wiki. The Test Lead supervises the whole workforce. JEV chooses the model per pass. Engineering homes on Cursor. The Test Lead and the Test Desk home on LM Studio. Opening an older library applies that chart.
 6. Open **Wiki** and fill `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md`. Copy a pack under `categories/` when the product is CAD, a video editor, a web app, or a desktop app.
 7. Open **Tests** to define targets, cases, and suites (NX cases can use a CSV of drawings; a new library already contains NX examples), or **Flows** to draw a workflow, **Record UIA**, **Load NX examples**, or load **NX framing showcase**. Run a model-free suite with `node --import tsx scripts/atf-run.ts --library <path>`. `--flow <id> --row <n>` is an **NX command sweep**, not a full desktop replay. `npm run self-check` checks a candidate of ATF from outside the runner. IntelliCAD behaviour is **not trialled**.
 8. Open **AI** to confirm the LM Studio connection, then **Workforce** to assign work that still needs a person or a model. Agents may create, update, move, and remove wiki pages.
@@ -265,27 +270,24 @@ The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **W
 ## Tests & Flows
 
 - **Tests (`/tests`)** manages Targets (with live health probes), Cases (HTTP API, Playwright, Vitest, CLI, Visual Flows, NX `.scr` / RPC with CSV data rows, Computer Use, Manual), Suites, Runs & Reports (JUnit XML / Markdown copy, failure classification, flake quarantine, visual baselines), and the **Objects / UIA** Element Spy (**Assert** checkpoint, self-healing repository).
-- **Flows (`/flows`)** provides a visual node canvas (`@xyflow/react`) for composing multi-step workflows (HTTP, Browser, CLI, UIA action/checkpoint, Subflow, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, HITL Computer Use, and Flowise/Webhook bridge), **Record UIA**, **Load NX examples**, **Run from this step**, and exporting deterministic Playwright TypeScript.
+- **Flows (`/flows`)** provides a visual node canvas (`@xyflow/react`) for composing multi-step workflows (HTTP, Browser, CLI, UIA action/checkpoint, Subflow, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, HITL Computer Use, and Flowise/Webhook bridge), **Record UIA**, **Load NX examples**, **Run from this step**, **Copy Playwright**, and **Promote Trace**. Copy Playwright puts the generated spec on the clipboard. Promote Trace opens a box in the window for Computer Use step JSON. Record UIA asks for a length in seconds in that same window.
 - **Headless CI (`scripts/atf-run.ts`)** runs deterministic HTTP, CLI/Vitest/Playwright, and `nx_adapter` cases (including data-driven drawing rows) with zero LLM calls and outputs JUnit XML and Markdown PR summaries. `--flow <id> [--row <n>]` is an **NX command sweep**: NX command nodes only, labeled as such in the report. It does not run UIA, viewport picks, branches, or subflows.
 - **Self-check (`npm run self-check`)** launches that runner against a disposable library and reads the exit code, JUnit file, and saved evidence itself. A planted failure, such as a missing joist, makes the self-check pass when ATF reports it. A report that turns that failure green fails the self-check and writes a repair task for the Software Engineer. The task waits for approval. The script does not edit the product or merge. Both loops are described in [Self-test and improvement loop](self-test-loop.md).
 - **Record UIA**, **Assert** (Spy), **NX framing showcase**, and **Load NX examples** produce flows a tester can edit. New libraries already contain the eight NX examples. The NX node can set a known view, an expected diagnostic, save/reopen, unchanged-outside, geometry fields from the model dump, undo/redo, import, and a second drawing. The golden file is the independent check. A UIA step can name an expected dialog and button. A checkpoint can wait until a control is closed. Viewport pick can be a point or a window, with snap, and can store a plot baseline. Edit expected counts before running on NX. IntelliCAD behaviour is **not trialled**.
 
 ## Library
 
-Settings → Library Manager opens, creates, renames, or relocates a library. It lists only libraries you open or create — there is no Demo libraries catalogue. A library folder contains `mmg.json` and the records. Creating a library seeds:
+Settings → Library Manager opens, creates, renames, or relocates a library. It lists only libraries you open or create — there is no Demo libraries catalogue. A library folder contains `mmg.json` and the records. Creating a library seeds three departments:
 
-- A **Test Desk** department.
-- **Test Lead** — plans the pass, splits scripted work from GUI work, and reviews results. Does not drive the product under test.
-- **Scripted Tester** — authors and repairs Playwright or other algorithmic tests. No model runs while that suite executes. JEV is used only to write or fix the script.
-- **Computer Use Operator** — drives a browser or a Windows desktop for cases scripts cannot cover. The session stays pending until you approve it. JEV picks a local model or a stronger one for that pass.
-- **Software Engineer** — after you approve a repair task, adds a regression that fails on the current build and implements the fix on a branch. Does not mark a run passed, and does not change the external harness, baselines, skips, or quarantines unless that repair task names the change.
-- **Product Librarian** — keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true, and keeps category notes separate from this product’s facts. Does not drive the product under test.
+- **Management** — **Test Lead** supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. Does not drive the product under test.
+- **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** independently verifies that branch, reads the diff and the checks, and does not edit the branch. The QA Engineer does not merge unless you grant Approve engineering QA.
+- **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while that suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases scripts cannot cover. The session stays pending until you approve it. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true, and keeps category notes separate from this product’s facts.
 
-The other roles report to the Test Lead. Each employee is virtual and uses model selection **JEV**. The Software Engineer homes on Cursor. The others home on LM Studio (shown on the chart as Lm Studio · JEV).
+Everyone else reports to the Test Lead. Each employee is virtual and uses model selection **JEV**. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio (shown on the chart as Lm Studio · JEV). Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, and sets the same reporting line.
 
 ## Workforce
 
-Pick a person and write to them. Dispatch is what calls a model. A request that asks to drive the UI, click through a screen, or run a GUI test is routed to the Computer Use Operator when that role is active. A software request sent to someone who cannot write code is routed to the Software Engineer. A request you send to the Scripted Tester stays with the Scripted Tester. The Test Lead plans and reviews. Saving a failed run opens one investigation task for that distinct failure, with the build, fixture, rerun command, and evidence. A repeat updates the same task. An ATF defect with a rerun command also opens a repair task for the Software Engineer and leaves it in **founder review** until you approve it. An NX assertion failure stays with the Test Lead as a reproduction for the NX team. A broken fixture goes to the Scripted Tester. A timeout, a worker problem, or a case that both passes and fails stays open for investigation. The Test Lead also gets a task for each specified workflow the suite does not prove yet. Approving a repair is what allows the branch change. Workforce **Complete** on that repair stays refused until the latest rerun of the case passes, and until the assignment has the test and diff evidence a software task already requires. Completing the repair also closes the investigation. Three unsuccessful repair attempts return the investigation to the Test Lead.
+Pick a person and write to them. Dispatch is what calls a model. A request that asks to drive the UI, click through a screen, or run a GUI test is routed to the Computer Use Operator when that role is active. A software request sent to someone who cannot write code is routed to the Software Engineer. A request you send to the Scripted Tester stays with the Scripted Tester. The Test Lead plans and reviews. Saving a failed run opens one investigation task for that distinct failure, with the build, fixture, rerun command, and evidence. A repeat updates the same task. An ATF defect that fails twice on the same build and configuration, and has a rerun command, also opens a repair task for the Software Engineer and leaves it in **founder review** until you approve it. An NX assertion failure stays with the Test Lead as a reproduction for the NX team. A broken fixture goes to the Scripted Tester. A timeout, a worker problem, or a case that passes and fails on the same build stays open for investigation. A pass on an older build and a fail on a new build stays a regression. The Test Lead also gets a task for each specified workflow the suite does not prove yet. A linked case stays open until a run executes it and a passing run verifies it. **Dispatch** on an approved repair queues one Cursor job and does not queue a second while that job is open. Merge stays on the existing approval and leaves the repair open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row, and until the assignment has the test and diff evidence a software task already requires. Completing the repair also closes the investigation. Three failed repair jobs return the investigation to the Test Lead.
 
 Employees with wiki scope can create, update, move, and remove vault pages. They cannot click the sidebar, open Settings, or start Computer Use.
 
@@ -330,7 +332,7 @@ Settings holds the library path, the display name, branding, and web access for 
 
 ATF checks a candidate of itself from outside the runner, then keeps two loops going on the Test Desk.
 
-The **repair loop** turns each distinct saved failure into one investigation. A reproducible ATF defect also becomes a repair for the Software Engineer. The repair waits for the existing approval, is done on an isolated branch, and closes only after a later rerun of that case passes.
+The **repair loop** turns each distinct saved failure into one investigation. A failure that reproduces on the same build and configuration becomes a repair for the Software Engineer. Approving that repair enqueues one Cursor job on an isolated branch. Merge stays on the existing approval. The task closes only after the same case passes on the merge commit, or on a descendant of it, with the same case revision, fixture, and data row.
 
 The **coverage loop** gives the Test Lead a task for each specified workflow the current suite does not prove. A new case that fails then enters the repair loop.
 
@@ -362,7 +364,7 @@ The command does not call a model. There is no in-app scheduler. Put it on the s
 
 The desktop Tests runner and `scripts/atf-run.ts` both save a run through the same store. After `run.json` is written, the store opens or updates the failure tasks and the coverage tasks. A problem writing a task does not hide the run. A library with no `organization.json` is left unchanged.
 
-An existing library gains the Software Engineer on the first capture, and also when you run a review or copy a harness disagreement. The role is virtual, homes on Cursor, and reports to the Test Lead.
+An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, home on Cursor, and report to the Test Lead in Management.
 
 | Command | What it writes |
 |---------|----------------|
@@ -386,7 +388,7 @@ The first suggestion is automatic. The Test Lead confirms or overrides it by set
 
 | Cause | Who holds it | Repair task |
 |-------|----------------|-------------|
-| `atf_defect` | Software Engineer | Yes, when a rerun command was recorded and the case has not both passed and failed |
+| `atf_defect` | Software Engineer | Yes, after the same build and configuration fails twice and a rerun command was recorded. A harness disagreement opens it immediately |
 | `nx_defect` | Test Lead, as a reproduction for the NX team | No. The task says to hand over the reproduction and leave ATF’s assertion alone |
 | `broken_test` | Scripted Tester | No |
 | `worker_problem` | Test Lead | No |
@@ -396,7 +398,7 @@ The first suggestion is automatic. The Test Lead confirms or overrides it by set
 The suggestion is the first match:
 
 - A confirmed cause on the task.
-- The case has both a pass and a fail in saved runs: flaky.
+- The same build and configuration has both a pass and a fail: flaky. A pass on an older build and a fail on today’s build stay a regression.
 - `timeout`: inconclusive.
 - `fixture_error`: broken test.
 - `licence_unavailable` or `aborted`: worker problem.
@@ -410,7 +412,9 @@ A harness disagreement is forced to `atf_defect` even when the case id is plante
 
 ### 3. Repair on an isolated branch
 
-The repair is a child of the investigation. Status is **founder review**. Assignment lifecycle is **awaiting_approval**. Work kind is **software**. The Software Engineer is the assignee and the Test Lead is the supervisor.
+The repair is a child of the investigation. Status is **founder review**. Assignment lifecycle is **awaiting_approval**. Work kind is **software**. The Software Engineer is the assignee and the Test Lead is the supervisor. The rerun command is stored on the reproduction. It is not the evidence that closes the task.
+
+A repair opens after two failures of the same case on the same build and configuration, with a rerun command, when the cause is an ATF defect. A harness disagreement is already a reproduction, so it opens the repair immediately. A pass and a fail on different builds stay a regression investigation until the new build fails twice.
 
 The acceptance criteria on the task are:
 
@@ -419,20 +423,28 @@ The acceptance criteria on the task are:
 3. The independent harness must show the original build failing and the candidate passing for the expected reason, then the relevant suite must pass.
 4. Merge stays on the existing approval.
 5. Changing an expected result, skipping a case, or quarantining it has to be written on this task before it happens.
-6. After merge, rerun the case on the main branch. Close this task only when that rerun passes.
-7. After three unsuccessful repair attempts, the investigation returns to the Test Lead.
+6. After merge, rerun the case on that commit. Close this task only when that run passes for the same case revision, fixture, and data row.
+7. After three unsuccessful repair jobs, the investigation returns to the Test Lead. Repeated runs of one job count once.
 
-The loop records the task. It does not create the branch, call Cursor, or apply the change. Approving the repair is what allows that work to start.
+**Dispatch.** Workforce **Dispatch** on that repair claims one job. The job id and attempt id are stored in `<library>/testing/repair-dispatch.json`. The repair moves to **accepted**, and one Cursor job is queued with the reproduction: case, rerun command, fixture, case revision, data row, and the build that failed. The prompt tells the engineer to run the same harness expectations on the original build and on the branch.
+
+A second Dispatch while that job is **queued**, **running**, or **awaiting merge** returns the same job id and does not start another branch. A failed job can be dispatched again, and that creates a new job id. Three distinct failed job ids set the repair to **revision required** and assign the investigation back to the Test Lead.
+
+`npm run self-check` still only writes the task. It does not dispatch.
 
 ### 4. Review, merge, and rerun
 
-Workforce **Complete** on a repair or its investigation stays refused until the latest saved run of that case is a pass. Completing the repair also closes the investigation. A software assignment still needs test and diff evidence before Complete succeeds. The rerun command is already stored as test evidence. The diff is recorded when the branch work records it.
+The engineer brings the diff and the check results back through the existing review. Merge uses the existing approval. For a repair, that approval records the merge commit and leaves the task open. Marking the review complete without merging does not close it.
 
-A new failing run counts as an unsuccessful attempt when the repair is **executing**, **awaiting review**, or **revision required**, and the run’s commit differs from the commit that opened the repair. The same commit does not count. A repair that is still **awaiting approval** does not count. At three, the repair becomes **revision required**, the investigation is assigned back to the Test Lead, and its priority is **critical**.
+Workforce **Complete** stays refused until a saved run of the case has passed and its commit is the merge commit, or `buildMetadata.ancestorCommits` contains that commit. When the reproduction recorded a case revision, fixture, or data row, the passing result has to carry the same values. The passing run id is stored as evidence on the assignment. A pass of an older build, or of a different fixture, does not close the task. Completing the repair also closes the investigation. A software assignment still needs test and diff evidence before Complete succeeds.
+
+If the repair changes the case file or a golden file named by that case, merge stays refused until `fields.expectationChangeAccepted` is set to true on the repair task. The harness still requires a planted failure to be reported as that failure. A green report of a planted failure remains a self-check failure.
 
 ## Coverage loop
 
-The Test Lead receives one task per gap, status **backlog**, work kind **general**. The title starts with “Add coverage:”. The acceptance criteria ask for a case that fails until the behaviour is true and stays in the suite after it passes. A case file under `testing/cases/` whose text contains the catalogue id counts as covered, and that task is not opened. Running the review again does not duplicate an open task.
+The Test Lead receives one task per gap, status **backlog**, work kind **general**. The title starts with “Add coverage:”. Each gap is tracked as **missing**, **linked**, **executed**, or **verified**. A case file that mentions the catalogue id is **linked** and the task stays open. A saved run of that case is **executed**. A passing run is **verified**, and the task is then completed. Running the review again does not duplicate an open task.
+
+`nx-intellicad` stays short of verified until the passing run’s host version or runner config names IntelliCAD. A mock pass does not verify it.
 
 These items are already proved by the self-check, so they do not open tasks:
 
@@ -444,7 +456,7 @@ These items are already proved by the self-check, so they do not open tasks:
 - Cut-length drift is named.
 - A stale completion nonce is an infrastructure failure.
 
-These items open a Test Lead task until a case covers them:
+These items open a Test Lead task until a passing run verifies them:
 
 | Catalogue id | Workflow |
 |--------------|----------|
@@ -458,9 +470,20 @@ These items open a Test Lead task until a case covers them:
 
 Those coverage tasks are the request to add the cases. The second ATF window, the operator checks, and the IntelliCAD pass are not executed by `npm run self-check`.
 
+## End-to-end check
+
+The check that shows the workforce can carry a detected defect through to a verified fix:
+
+1. Introduce a harmless reporting defect that turns one planted failure green.
+2. `npm run self-check` fails and writes one repair.
+3. Dispatch that repair once. A second Dispatch does not start a second job.
+4. The Cursor job runs on an isolated branch. The independent harness shows the original build failing and the candidate passing for the expected reason.
+5. Merge stays on the existing approval. The task stays open.
+6. The task closes only after the same case passes on the merge commit.
+
 ## Limits
 
-The repair loop assigns the Software Engineer. It does not mark ATF green by itself, and it does not change a baseline, a skip, or a quarantine unless that decision is written on the repair task first.
+The repair loop assigns the Software Engineer and, after approval, queues one Cursor job. It does not merge, and it does not mark ATF green by itself. A baseline, a skip, a quarantine, or an expected result changes only after that change is written on the repair task.
 
 An NX assertion failure is a reproduction for the NX team. There is no virtual NX employee, and the loop does not change ATF so the assertion passes.
 
@@ -480,7 +503,7 @@ Desktop settings are stored under `%APPDATA%\automated-testing-framework`. That 
 
 The library root is chosen in Settings → Library Manager. The folder must be the one that contains `mmg.json` after it has been created. **Update location** records a path you already moved. It does not rewrite the files inside. Library Manager does not install fictional demo organisations.
 
-Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart. Employees are virtual. `modelSelection` of `router` means JEV. `preferredProviderId` of `lm_studio` is the home provider.
+Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. `modelSelection` of `router` means JEV. `preferredProviderId` of `lm_studio` is the home provider for the Test Lead and the Test Desk. Engineering uses `cursor`.
 
 ## LM Studio
 
@@ -505,7 +528,7 @@ From the repo: `node --import tsx scripts/atf-run.ts --library <path>`. Optional
 
 A suite whose purpose is **sweep** is the one to put on a CI schedule. ATF does not run that schedule itself. Example: `node --import tsx scripts/atf-run.ts --library <path> --suite SUITE-NX-SWEEP`. A suite whose purpose is **release** also writes `testing/releases/<runId>.json` (run id, JUnit path, artifact paths). Target profile and template names are printed on the Markdown report. ATF does not probe a Sentinel dongle before launch. A missing drawing fixture fails with `fixture_error` before the process starts.
 
-The two loops are described in [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library, runs a small set of cases through `scripts/atf-run.ts`, and decides from the process exit code, the JUnit file, and the files under `testing/runs`. Put that command on the same CI schedule. It does not call a model. Saving a run also writes the failure tasks into that library. `node --import tsx scripts/atf-self-check.ts --review-library <path>` reads recent runs and refreshes those tasks, including coverage gaps for workflows the suite does not prove. Planted self-check cases are skipped. There is no in-app scheduler. `--proposal-library <path>` copies a self-check disagreement into that library as a repair task and adds the Software Engineer role if the desk does not have one. The repair waits in **founder review**. The script does not create a branch and does not merge.
+The two loops are described in [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library, runs a small set of cases through `scripts/atf-run.ts`, and decides from the process exit code, the JUnit file, and the files under `testing/runs`. Put that command on the same CI schedule. It does not call a model. Saving a run also writes the failure tasks into that library. `node --import tsx scripts/atf-self-check.ts --review-library <path>` reads recent runs and refreshes those tasks, including coverage gaps for workflows the suite does not prove. Planted self-check cases are skipped. There is no in-app scheduler. `--proposal-library <path>` copies a self-check disagreement into that library as a repair task and adds the Software Engineer role if the desk does not have one. The repair waits in **founder review**. The script does not dispatch and does not merge. Workforce Dispatch on that repair queues one Cursor job.
 
 ## What is not configured here
 
@@ -524,8 +547,10 @@ There is no phone home address, Tailscale port, Buffer connection, or mailing-li
 | ATF | Automated Testing Framework, this desktop app |
 | Library | The folder that holds `mmg.json` and the records |
 | JEV | Model Intelligence routing. Chooses a model per pass. Does not approve Computer Use |
-| Test Desk | The seeded department |
-| `lm_studio` | Home provider id for the seeded chat roles. The Software Engineer uses `cursor` |
+| Management | Department of the Test Lead, who supervises the whole workforce |
+| Engineering | Department of the Software Engineer and the QA Engineer |
+| Test Desk | Department of the Scripted Tester, Computer Use Operator, and Product Librarian |
+| `lm_studio` | Home provider id for the Test Lead and the Test Desk. Engineering uses `cursor` |
 | `router` | Stored model selection that the chart shows as JEV |
 
 The window title and product name are Automated Testing Framework (ATF).
@@ -547,13 +572,14 @@ The window title and product name are Automated Testing Framework (ATF).
 
 | Role | Template | Drives the product under test |
 |------|----------|-------------------------------|
-| Test Lead | `test_lead` | No. Plans, splits scripted vs GUI, reviews |
-| Scripted Tester | `scripted_tester` | No, while a suite runs. Authors and repairs scripts |
-| Computer Use Operator | `computer_use_operator` | Yes, after you Approve |
-| Software Engineer | `software_engineer` | No. Fixes ATF on a branch after a proposal is approved |
-| Product Librarian | `knowledge_curator` | No. Maintains the software wiki |
+| Test Lead | `test_lead` | No. Management. Supervises the workforce, plans, splits scripted vs GUI, reviews |
+| Software Engineer | `software_engineer` | No. Engineering. Fixes ATF on a branch after a proposal is approved |
+| QA Engineer | `qa_engineer` | No. Engineering. Verifies that branch. Does not merge unless Approve engineering QA has been granted |
+| Scripted Tester | `scripted_tester` | No, while a suite runs. Test Desk. Authors and repairs scripts |
+| Computer Use Operator | `computer_use_operator` | Yes, after you Approve. Test Desk |
+| Product Librarian | `knowledge_curator` | No. Test Desk. Maintains the software wiki |
 
-Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer homes on Cursor and still uses JEV.
+Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer and the QA Engineer home on Cursor and still use JEV.
 
 ## Wiki paths inside a library
 
@@ -593,7 +619,7 @@ The account of the probes, the repair loop, and the coverage loop is [Self-test 
 
 ## Complete refuses a repair
 
-Workforce **Complete** on a repair says the repair stays open until the latest rerun of that case passes. Run the case again after the merge and save that run. If the latest result still fails, the task stays open. A passing latest result can still be blocked by the usual software check until test and diff evidence are on the assignment. Completing the repair closes the linked investigation.
+Workforce **Complete** on a repair says the repair stays open until the case passes on the merge commit, with the same case revision, fixture, and data row recorded on the reproduction. A pass of an older build does not close it. Run the case on that commit and save the run. A passing run can still be blocked by the usual software check until test and diff evidence are on the assignment. Completing the repair closes the linked investigation.
 
 ## No library open
 
@@ -615,9 +641,9 @@ That is the default. The session stays on `pending_approval` until you click **A
 
 Install Chromium for Playwright: `npx playwright install chromium`. Browser QA is loopback-only. A public URL outside that allowlist is refused.
 
-## The org chart still shows Quality Assurance
+## The org chart is still one Test Desk, or still shows Quality Assurance
 
-That was the previous seed. New libraries get a Test Desk. An existing library keeps `workforce/organization.json` until that file is updated. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id.
+Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id. Engineering homes on Cursor.
 
 ## Sidebar groups are still visible
 
@@ -638,6 +664,10 @@ The step says the host has no such command, or “the snap was not applied.” T
 ## The run does not show the failed drawing
 
 Open the case on the run. The rerun command is on that case. Artifact links open files copied under `testing/runs/<runId>/artifacts/`. A blocked modal also stores a PNG beside the flow step. Approve as golden copies a CSV over the golden file and records who approved it on the run.
+
+## Copy Playwright or Promote Trace shows `prompt() is not supported`
+
+That was the browser prompt, which this desktop window does not provide. Copy Playwright writes the spec through the desktop clipboard. Promote Trace and Record UIA open a box in the window. Restart the app if the console still shows that error.
 
 ## Record UIA captured nothing
 
@@ -691,11 +721,11 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-A Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, and Product Librarian. The other four report to the Test Lead. The Software Engineer homes on Cursor. The others home on LM Studio.
+Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio.
 
 ### 9. What does the Test Lead do?
 
-Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
+Sits in Management and supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
 
 ### 10. What does the Scripted Tester do?
 
@@ -719,7 +749,7 @@ The role’s model selection is the router. With LM Studio as the home provider 
 
 ### 15. Why are the seeded roles virtual?
 
-So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer homes on Cursor because an approved code change is implemented there. The other Test Desk roles home on LM Studio.
+So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer and the QA Engineer home on Cursor because an approved code change is implemented and verified there. The Test Lead and the Test Desk roles home on LM Studio.
 
 ### 16. What is the 80/15/5 split?
 
@@ -795,7 +825,7 @@ Yes. **Tests (`/tests`)** holds targets, cases (including ENDUROCADD NX with dat
 
 ### 33a. Can I record a Windows NX session like TestComplete?
 
-Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected, closed) from Spy. Menu, context menu, tree, grid, and the standard Windows file dialog (`#32770`) are actions you can add on the node. Locators stay `AutomationId=` first. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace still accepts pasted Computer Use JSON. IntelliCAD menus are **not trialled**.
+Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected, closed) from Spy. Menu, context menu, tree, grid, and the standard Windows file dialog (`#32770`) are actions you can add on the node. Locators stay `AutomationId=` first. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace opens a box in the window and accepts pasted Computer Use JSON. Copy Playwright copies the spec through the desktop clipboard. IntelliCAD menus are **not trialled**.
 
 ### 33b. Does the CLI replay Windows UIA against NX?
 
@@ -835,11 +865,15 @@ Category-pack notes presented as facts about ATF, and any page that describes ph
 
 ### 42. What must an assistant not invent?
 
-A default QA Lead / QA Engineer pair, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer is a real role. A repair waits in **founder review** until a person approves it.
+A QA Lead, a Quality Assurance department, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
 
 ### 43. How does ATF check itself?
 
-The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Workforce **Complete** on a repair stays refused until the latest rerun of that case passes. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
+The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Dispatch on that repair queues one Cursor job and will not queue a second while the job is open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row. A case that only mentions a catalogue id is linked, not verified. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
+
+### 44. What does the QA Engineer do?
+
+Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Homes on Cursor and uses JEV.
 
 <!-- END docs/FAQ.md -->
 
@@ -853,11 +887,11 @@ The open library is the canonical store: human-readable JSON and Markdown. Gener
 
 Main-process services open the library and answer IPC. A read for entities, coverage, findings, or tasks returns an empty list when no library is open. Writes still require an open library. Renderer queries should also wait until the library status is open.
 
-Workforce routing is in the domain package. Wording that asks for computer use is assigned to the Computer Use Operator when that employee is active, and the dispatch path is a tool loop because the role has the `computer_use` capability. Wording that asks for a Playwright or algorithmic test is assigned to the Scripted Tester. The Test Lead does not hold standing authority to delegate as a separate product mode.
+A new library’s chart is Management (Test Lead, supervising the whole workforce), Engineering (Software Engineer and QA Engineer), and Test Desk (Scripted Tester, Computer Use Operator, Product Librarian). Opening a library aligns an older chart to that reporting line. Workforce routing is in the domain package. Wording that asks for computer use is assigned to the Computer Use Operator when that employee is active, and the dispatch path is a tool loop because the role has the `computer_use` capability. Wording that asks for a Playwright or algorithmic test is assigned to the Scripted Tester. The Test Lead does not hold standing authority to delegate as a separate product mode.
 
 Computer Use has two engines behind one approval gate: Playwright on loopback, and a native Windows driver. Both stay idle until Approve.
 
-Deterministic tests live under `<library>/testing/` (targets, cases, suites, runs, fixtures, flows, object maps). The desktop **Tests** and **Flows** screens and `scripts/atf-run.ts` share that store. Per-push CI does not call a model. `scripts/atf-self-check.ts` launches that runner and decides from the process exit code, the JUnit file, and the retained files. A saved failure becomes an investigation task. A reproducible ATF defect also becomes a repair task that waits for approval. Workforce Complete on that repair stays refused until the latest rerun of the case passes. Neither one changes the product. The account of both loops is [Self-test and improvement loop](self-test-loop.md).
+Deterministic tests live under `<library>/testing/` (targets, cases, suites, runs, fixtures, flows, object maps). The desktop **Tests** and **Flows** screens and `scripts/atf-run.ts` share that store. Per-push CI does not call a model. `scripts/atf-self-check.ts` launches that runner and decides from the process exit code, the JUnit file, and the retained files. A saved failure becomes an investigation task. A reproduced ATF defect also becomes a repair task that waits for approval. Dispatch queues one Cursor job. Workforce Complete on that repair stays refused until the case passes on the merge commit with the same case revision, fixture, and data row. The self-check command does not merge. The account of both loops is [Self-test and improvement loop](self-test-loop.md).
 
 The in-app product map is Markdown under `scripts/mcc-wiki/`. Filling it into a library writes `projects/ATF/`. The support knowledge base is generated from `docs/` into `AI-SUPPORT.md`.
 
@@ -873,7 +907,7 @@ The in-app product map is Markdown under `scripts/mcc-wiki/`. Filling it into a 
 
 - Desktop shell with Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings.
 - Test Targets, cases, suites, runs, headless CI (`scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, and `nx_adapter`), visual Flows (desktop UIA/NX nodes), Windows UIA Spy, visual baselines, flake quarantine, and NX adapter (`.scr` batch + optional HTTP JSON-RPC). See **Shipped but not NX-trialled** below.
-- Test Desk seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Software Engineer homes on Cursor. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
+- Workforce seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Test Lead is in Management and supervises the workforce. The Software Engineer and the QA Engineer are in Engineering and home on Cursor. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
 
 - Computer Use with a human Approve step and Emergency Stop.
 - Software wiki stubs and category packs.

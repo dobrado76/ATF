@@ -18,6 +18,7 @@ import {
   computeRunDiffFromLastPass,
   applyDataRowToNxCase,
   expandDataRows,
+  stampCaseIdentity,
   evaluateAssertionPack,
   evaluateJsonAssertions,
   executeNxHttpRpc,
@@ -386,7 +387,8 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
     for (const entry of rows) {
       combined.push(await runNxCaseCli(applyDataRowToNxCase(tc, entry.row, entry.label), target));
     }
-    const failed = combined.find((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failedIndex = combined.findIndex((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failed = failedIndex >= 0 ? combined[failedIndex] : undefined;
     const last = combined[combined.length - 1]!;
     return {
       ...last,
@@ -394,6 +396,7 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
       caseTitle: tc.title,
       status: failed ? failed.status : 'passed',
       failureCategory: failed?.failureCategory,
+      ...(failedIndex >= 0 && rows[failedIndex]?.label ? { dataRow: rows[failedIndex].label } : {}),
       summary: combined.map((r, i) => `${rows[i]?.label}: ${r.status}`).join('; '),
       errorMessage: failed?.errorMessage,
       assertions: combined.flatMap((r) => r.assertions),
@@ -617,7 +620,7 @@ async function main() {
   for (const tc of cases) {
     const targetId = tc.targetId ?? suite?.targetId;
     const target = targetId ? getTestTarget(resolvedRoot, targetId) : undefined;
-    const res = await runCase(tc, target);
+    const res = stampCaseIdentity(await runCase(tc, target), tc);
     results.push(res);
     console.log(
       `[${res.status.toUpperCase()}${res.failureCategory ? `:${res.failureCategory}` : ''}] ${tc.title} (${res.durationMs}ms)`,

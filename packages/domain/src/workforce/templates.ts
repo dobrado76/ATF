@@ -31,7 +31,7 @@ const PLACEMENT: Record<string, { defaultUnitTitle: string; defaultProviderId?: 
   operations_assistant: { defaultUnitTitle: 'Operations', defaultProviderId: 'lm_studio' },
   knowledge_curator: { defaultUnitTitle: 'Research' },
   advisor: { defaultUnitTitle: 'Management', defaultProviderId: 'openai' },
-  test_lead: { defaultUnitTitle: 'Test Desk', defaultProviderId: 'lm_studio' },
+  test_lead: { defaultUnitTitle: 'Management', defaultProviderId: 'lm_studio' },
   scripted_tester: { defaultUnitTitle: 'Test Desk', defaultProviderId: 'lm_studio' },
   computer_use_operator: { defaultUnitTitle: 'Test Desk', defaultProviderId: 'lm_studio' },
 };
@@ -202,6 +202,7 @@ const BASE_TEMPLATES: PositionTemplate[] = [
     key: 'test_lead',
     title: 'Test Lead',
     responsibilities: [
+      'Supervise the workforce',
       'Plan what this build must prove, and what a pass looks like',
       'Give deterministic checks to the Scripted Tester and GUI passes to the Computer Use Operator',
       'Keep most coverage in scripts that run with no model',

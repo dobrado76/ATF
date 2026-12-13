@@ -4,7 +4,7 @@
 
 - Desktop shell with Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings.
 - Test Targets, cases, suites, runs, headless CI (`scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, and `nx_adapter`), visual Flows (desktop UIA/NX nodes), Windows UIA Spy, visual baselines, flake quarantine, and NX adapter (`.scr` batch + optional HTTP JSON-RPC). See **Shipped but not NX-trialled** below.
-- Test Desk seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Software Engineer homes on Cursor. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
+- Workforce seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Test Lead is in Management and supervises the workforce. The Software Engineer and the QA Engineer are in Engineering and home on Cursor. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
 
 - Computer Use with a human Approve step and Emergency Stop.
 - Software wiki stubs and category packs.

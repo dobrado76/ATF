@@ -36,6 +36,12 @@ import {
   compactTechnicalEvents,
   completionAllowed,
   confirmRepairReady,
+  ensureWorkforceDepartments,
+  noteRepairJobFailed,
+  noteRepairMerged,
+  prepareRepairDispatch,
+  markRepairJob,
+  repairMergeGate,
   criticalPath,
   departmentalApproveAllowed,
   isDepartmentalOwnerReview,
@@ -2119,6 +2125,8 @@ async function pumpEngineer(): Promise<void> {
       pushWorkforceEvent(current.events, runEvent(org, `The run stopped with an error: ${message}`, 'blocker', task.assignment?.assigneeEmployeeId ?? '', task.id));
     });
     liveRuns.delete(job.taskId);
+    const failedRoot = libraryService.getRoot();
+    if (failedRoot) noteRepairJobFailed(failedRoot, job.taskId);
     void reportToCto(job.taskId, `The run stopped with an error: ${message}`);
   } finally {
     engineerBusy = false;
@@ -2184,6 +2192,8 @@ async function runEngineer(job: EngineerJob): Promise<void> {
   }
 
   liveRuns.set(job.taskId, { stopped: false });
+  const runningRoot = libraryService.getRoot();
+  if (runningRoot) markRepairJob(runningRoot, job.taskId, 'running');
 
   let workspace: RunWorkspace | undefined = readWorkspaces()[job.taskId];
   if (job.fresh && workspace) {
@@ -2504,6 +2514,11 @@ async function runEngineer(job: EngineerJob): Promise<void> {
     ));
   });
   liveRuns.delete(job.taskId);
+  const jobRoot = libraryService.getRoot();
+  if (jobRoot) {
+    if (failed.length) noteRepairJobFailed(jobRoot, job.taskId);
+    else markRepairJob(jobRoot, job.taskId, 'awaiting_merge');
+  }
 
   if (!failed.length && qaSelection) {
     await runQaGate({
@@ -2833,7 +2848,11 @@ async function runQaGate(input: {
     const qaPassItem = makeQaPassEvidence(qaEngineer.id, qaName, verdict.summary);
     let ownerReasons = decision.action === 'owner_review' ? decision.reasons : [];
 
-    if (decision.action === 'auto_merge') {
+    const repairExpectation = libraryService.getRoot();
+    const repairGate = repairExpectation ? repairMergeGate(repairExpectation, input.taskId) : { applies: false as const };
+    if (decision.action === 'auto_merge' && repairGate.applies && !repairGate.ok) {
+      ownerReasons = [repairGate.message];
+    } else if (decision.action === 'auto_merge') {
       // Record QA's pass first so the audit trail and decision record carry the evidence.
       mutate((snapshot) => {
         const task = snapshot.tasks.find((item) => item.id === input.taskId);
@@ -2876,6 +2895,7 @@ async function runQaGate(input: {
               ? `QA-approved & merged by ${qaName}: ${files.length} file(s) into local main. Not pushed.`
               : `QA-approved by ${qaName}. Nothing was left to merge.`,
             restartFiles: files.some((file) => classifyRepoChange(file) === 'restart'),
+            commitSha: landed.ok ? landed.commitSha : undefined,
           });
           return;
         }
@@ -2944,9 +2964,13 @@ async function finishApprovedTask(input: {
   decisionOutcome: string;
   summary: string;
   restartFiles: boolean;
+  commitSha?: string;
 }): Promise<{ ok: true; desk: Desk; message?: string }> {
   const { taskId, task, workspace, repo, engineerId, approver } = input;
   const opts = input;
+  const libraryRoot = libraryService.getRoot();
+  const holdForRerun = Boolean(libraryRoot && repairMergeGate(libraryRoot, taskId).applies);
+  if (holdForRerun && libraryRoot && input.commitSha) noteRepairMerged(libraryRoot, taskId, input.commitSha);
   mutate((current, org) => {
     const item = current.tasks.find((entry) => entry.id === taskId);
     if (!item) return;
@@ -2960,12 +2984,22 @@ async function finishApprovedTask(input: {
     // The approver's click (or QA's independent pass) is the completion gate for engineering Verify; keep a note if evidence was thin.
     setLifecycle(
       item,
-      'completed',
+      holdForRerun ? 'accepted' : 'completed',
       approver.kind === 'qa'
         ? { evidence: withQaLoopEvidence(item.assignment?.evidence, approver.qaLoopEvidence) }
         : undefined,
     );
-    if (!allowed.ok) {
+    if (holdForRerun) {
+      item.status = deriveBoardStatus('accepted');
+      pushWorkforceEvent(current.events, runEvent(
+        org,
+        `Merged. This repair stays open until the case passes on ${input.commitSha ?? 'the merge commit'}.`,
+        'decision',
+        engineerId,
+        taskId,
+      ));
+    }
+    if (!allowed.ok && !holdForRerun) {
       pushWorkforceEvent(current.events, runEvent(org, `Completed with a note: ${allowed.message}`, 'status', engineerId, taskId));
     }
     for (const execution of current.executions) {
@@ -3644,6 +3678,7 @@ function syncOrganizationFile(
     writeOrganizationFile(snapshot, org);
     return { snapshot };
   }
+  if (root) ensureWorkforceDepartments(root);
   let mtime = 0;
   try {
     mtime = fs.statSync(file).mtimeMs;
@@ -4123,6 +4158,22 @@ export const workforceService = {
     }
     const task = snapshot.tasks.find((item) => item.id === taskId);
     const owner = snapshot.employees.find((item) => item.id === task?.assignment?.assigneeEmployeeId);
+    const libraryRoot = libraryService.getRoot();
+    let repairFeedback: string | undefined;
+    if (libraryRoot && task) {
+      const claimed = prepareRepairDispatch(libraryRoot, task.id);
+      if (claimed.applies && !claimed.ok) {
+        return { ok: true, desk: desk(snapshot), message: claimed.message };
+      }
+      if (claimed.applies && claimed.ok) {
+        repairFeedback = claimed.prompt;
+        mutate((current) => {
+          const item = current.tasks.find((entry) => entry.id === task.id);
+          if (item?.assignment?.lifecycle === 'awaiting_approval') setLifecycle(item, 'accepted');
+        });
+        snapshot = loadSnapshot().snapshot;
+      }
+    }
     const cursorAvailable = Boolean(locateAgent());
     const dispatchPath = resolveDispatchExecutionPath({
       toolLoopFlag: input.toolLoop === true,
@@ -4211,7 +4262,14 @@ export const workforceService = {
       });
     }
     const workspace = readWorkspaces()[taskId];
-    const job: EngineerJob = { taskId, ...(workspace?.sessionId ? { feedback: 'Continue the assignment from where you stopped, and finish it.' } : {}) };
+    const job: EngineerJob = {
+      taskId,
+      ...(repairFeedback
+        ? { feedback: repairFeedback }
+        : workspace?.sessionId
+          ? { feedback: 'Continue the assignment from where you stopped, and finish it.' }
+          : {}),
+    };
     if (lifecycle === 'revision_required' || lifecycle === 'failed') {
       enqueueEngineerFront(job);
     } else {
@@ -4280,6 +4338,11 @@ export const workforceService = {
     if (!task) return { ok: false, message: 'That assignment was not found.' };
     if (liveQaRuns.has(taskId)) return { ok: false, message: 'QA verification is in progress. Wait for QA to finish before approving.' };
     if (task.assignment?.lifecycle !== 'awaiting_review') return { ok: false, message: 'Only work whose checks pass can be approved.' };
+    const expectationGate = libraryService.getRoot();
+    if (expectationGate) {
+      const mergeGate = repairMergeGate(expectationGate, taskId);
+      if (mergeGate.applies && !mergeGate.ok) return { ok: false, message: mergeGate.message };
+    }
 
     const branches = Object.fromEntries(
       Object.entries(readWorkspaces()).map(([id, ws]) => [id, ws.branch]),
@@ -4328,6 +4391,10 @@ export const workforceService = {
     // Workspace can already be gone (orphaned awaiting_review) while the task still blocks the queue.
     // Complete-without-apply (phone Approve / Mark completed) must still close it.
     const skipApply = input.completeWithoutApply === true || !workspace;
+    const libraryRoot = libraryService.getRoot();
+    if (skipApply && libraryRoot && repairMergeGate(libraryRoot, taskId).applies) {
+      return { ok: false, message: 'This repair stays open until the branch is merged and the case passes on that commit.' };
+    }
     const repo = repoRoot();
     const engineerId = task.assignment.assigneeEmployeeId ?? '';
 
@@ -4338,6 +4405,7 @@ export const workforceService = {
       decisionOutcome: string;
       summary: string;
       restartFiles: boolean;
+      commitSha?: string;
     }): Promise<{ ok: true; desk: Desk; message?: string }> => finishApprovedTask({
       ...opts,
       taskId,
@@ -4418,6 +4486,7 @@ export const workforceService = {
       decisionOutcome: `Owner approved and merged ${landed.files.length} file(s) into main. ${landed.pushMessage}`,
       summary,
       restartFiles: landed.files.some((file) => classifyRepoChange(file) === 'restart'),
+      commitSha: landed.commitSha,
     });
   },
 
@@ -6527,6 +6596,10 @@ export const workforceService = {
       const allowed = completionAllowed(task, assignee?.actorKind === 'human');
       if (!allowed.ok) return allowed;
       if (repairGate.applies && repairGate.ok) {
+        const currentEvidence = task.assignment.evidence ?? [];
+        if (!currentEvidence.some((item) => item.kind === repairGate.evidence.kind && item.ref === repairGate.evidence.ref)) {
+          task.assignment.evidence = [...currentEvidence, repairGate.evidence];
+        }
         for (const linkedId of repairGate.alsoCompleteIds) {
           const linked = snapshot.tasks.find((item) => item.id === linkedId && item.id !== task.id);
           if (!linked?.assignment) continue;

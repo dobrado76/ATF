@@ -234,6 +234,8 @@ export type BuildMetadata = {
   productVersion?: string;
   hostVersion?: string;
   fixtureRevision?: string;
+  /** Commits contained in this build, including a merge this commit descends from. */
+  ancestorCommits?: string[];
   runnerConfig?: string;
   profileName?: string;
   templateName?: string;
@@ -368,6 +370,12 @@ export type TestCaseResult = {
   failureCategory?: FailureCategory;
   attemptId?: string;
   rerunCommand?: string;
+  /** Case updatedAt at the time this result was produced. */
+  caseRevision?: string;
+  /** Fixture file names used for this result. */
+  fixtureName?: string;
+  /** Data-row label when this result came from one row of a case. */
+  dataRow?: string;
   quarantinedWorkspacePath?: string;
   startedAt: string;
   endedAt: string;

@@ -5,7 +5,7 @@
     { "slug": "Documents", "title": "Documents", "description": "Not a screen in the ATF desktop cut." },
     { "slug": "Journal-coverage-and-tracker", "title": "Journal and coverage", "description": "Not a screen in the ATF desktop cut." },
     { "slug": "Tasks-boards-and-calendar", "title": "Tasks, boards, and calendar", "description": "Not a screen in the ATF desktop cut. Test work is assigned in Workforce." },
-    { "slug": "Workforce", "title": "Workforce", "description": "The Test Desk: Test Lead, Scripted Tester, Computer Use Operator, and Product Librarian." },
+    { "slug": "Workforce", "title": "Workforce", "description": "Management (Test Lead), Engineering (Software Engineer and QA Engineer), and Test Desk." },
     { "slug": "Skills-and-packages", "title": "Skills", "description": "Written procedures assigned by reference. A skill is not permission to drive the UI." },
     { "slug": "Review-Board", "title": "Audience review", "description": "Not a screen in the ATF desktop cut." },
     { "slug": "Creative-Studio", "title": "Creative Studio", "description": "Not a screen in the ATF desktop cut." },

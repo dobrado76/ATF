@@ -88,6 +88,19 @@ describe('self-check proposals', () => {
     };
     expect(findActiveSoftwareEngineer(org)?.title).toBe('Software Engineer');
     expect(org.employees.find((employee) => employee.title === 'Software Engineer')?.reportsToEmployeeId).toBe('lead');
+    const placed = JSON.parse(fs.readFileSync(path.join(root, 'workforce', 'organization.json'), 'utf8')) as {
+      units: Array<{ id: string; title: string }>;
+      positions: Array<{ title: string; unitId: string; templateKey?: string }>;
+      employees: Array<{ title: string; unitId: string; reportsToEmployeeId?: string }>;
+    };
+    const management = placed.units.find((unit) => unit.title === 'Management');
+    const engineering = placed.units.find((unit) => unit.title === 'Engineering');
+    expect(management).toBeTruthy();
+    expect(engineering).toBeTruthy();
+    expect(placed.positions.find((position) => position.templateKey === 'test_lead')?.unitId).toBe(management?.id);
+    expect(placed.positions.find((position) => position.templateKey === 'software_engineer')?.unitId).toBe(engineering?.id);
+    expect(placed.positions.find((position) => position.templateKey === 'qa_engineer')?.unitId).toBe(engineering?.id);
+    expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.reportsToEmployeeId === 'lead')).toBe(true);
   });
 
   it('does not open a fix when ATF reported the planted failure correctly', () => {

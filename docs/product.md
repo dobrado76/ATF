@@ -10,7 +10,7 @@ ATF is a desktop-only testing suite with Tests, Flows, Workforce, Jarvis, Wiki, 
 - Define **Test Targets**, **Test Cases** (HTTP API, Playwright, Vitest, CLI, Visual Flows, NX `.scr` / RPC with data rows, Computer Use, Manual), and **Test Suites** in **Tests (`/tests`)**, inspect runs, export JUnit/Markdown, quarantine flaky cases, and inspect Windows controls with the **UIA Element Spy** (**Assert** for checkpoints).
 - Build and run visual test graphs in **Flows (`/flows`)** with Record UIA, UIA checkpoints, subflows, NX framing checks, a drawing matrix, viewport pick, Visual Diff, Accessibility Audit, Perf Budget, and Playwright TypeScript export. **Load NX examples** and **NX framing showcase** draft the NX workflows. IntelliCAD behaviour is **not trialled**.
 - Run deterministic regression suites headlessly in CI via `scripts/atf-run.ts` with zero LLM calls. `npm run self-check` launches that runner and checks the exit code, JUnit file, and evidence from outside ATF. The repair loop and the coverage loop are described in [Self-test and improvement loop](self-test-loop.md).
-- Staff and talk to the Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, and Product Librarian.
+- Staff and talk to the workforce: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and Scripted Tester, Computer Use Operator, and Product Librarian on the Test Desk. The Test Lead supervises everyone.
 - Let JEV choose the model for a pass. The home provider is LM Studio. A harder pass can use a stronger model. That choice does not start Computer Use.
 - Fill the software wiki (overview, user manual, UI map) and optional category packs.
 - Approve or stop a Computer Use session. Nothing clicks, types, or launches Playwright until you approve.
@@ -29,5 +29,5 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 
 - An Android phone shell, Tailscale home server, or `/#/phone` UI as a supported ATF feature.
 - A marketing, news, channel, journal, or IP-catalogue product.
-- A default organisation of a Quality Assurance department with a QA Lead and a QA Engineer.
+- A Quality Assurance department or a QA Lead. The QA Engineer sits in Engineering and does not merge unless Approve engineering QA has been granted.
 - Computer Use that starts by itself.

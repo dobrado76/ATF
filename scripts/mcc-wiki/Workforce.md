@@ -1,17 +1,16 @@
 # Workforce
 
-**Workforce** is the Test Desk inside Automated Testing Framework. You pick a person and write to them. Nothing on that thread calls a model until you dispatch.
+**Workforce** is the staff inside Automated Testing Framework. You pick a person and write to them. Nothing on that thread calls a model until you dispatch.
 
 ## Who is already here
 
-A new library seeds four virtual employees. Each homes on LM Studio and uses JEV for model choice. The chart line is **Lm Studio · JEV**.
+A new library seeds three departments. Everyone is virtual and uses JEV for model choice.
 
-- **Test Lead** plans the pass, splits scripted work from GUI work, and reviews. The lead does not drive the product under test.
-- **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while the suite executes.
-- **Computer Use Operator** drives a browser or a Windows desktop for cases a script cannot cover. The session waits for Approve. JEV may pick a local model or a stronger one for that pass.
-- **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true. Category notes stay separate from facts about ATF. The librarian does not drive the product.
+- **Management** — **Test Lead** supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews. The lead does not drive the product under test. Homes on LM Studio. The chart line is **Lm Studio · JEV**.
+- **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** verifies that branch, reads the diff and the checks, and does not edit it. The QA Engineer does not merge unless Approve engineering QA has been granted. Both home on Cursor.
+- **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while the suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases a script cannot cover. The session waits for Approve. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true. These three home on LM Studio.
 
-The other three report to the Test Lead. This is not a Quality Assurance department with a QA Lead and a QA Engineer. Older templates may still exist in the repository. They are not the default desk.
+Everyone else reports to the Test Lead. There is no QA Lead and no Quality Assurance department. Opening an older library applies this chart.
 
 ## Dispatch
 

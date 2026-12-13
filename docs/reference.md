@@ -7,8 +7,10 @@
 | ATF | Automated Testing Framework, this desktop app |
 | Library | The folder that holds `mmg.json` and the records |
 | JEV | Model Intelligence routing. Chooses a model per pass. Does not approve Computer Use |
-| Test Desk | The seeded department |
-| `lm_studio` | Home provider id for the seeded chat roles. The Software Engineer uses `cursor` |
+| Management | Department of the Test Lead, who supervises the whole workforce |
+| Engineering | Department of the Software Engineer and the QA Engineer |
+| Test Desk | Department of the Scripted Tester, Computer Use Operator, and Product Librarian |
+| `lm_studio` | Home provider id for the Test Lead and the Test Desk. Engineering uses `cursor` |
 | `router` | Stored model selection that the chart shows as JEV |
 
 The window title and product name are Automated Testing Framework (ATF).
@@ -30,13 +32,14 @@ The window title and product name are Automated Testing Framework (ATF).
 
 | Role | Template | Drives the product under test |
 |------|----------|-------------------------------|
-| Test Lead | `test_lead` | No. Plans, splits scripted vs GUI, reviews |
-| Scripted Tester | `scripted_tester` | No, while a suite runs. Authors and repairs scripts |
-| Computer Use Operator | `computer_use_operator` | Yes, after you Approve |
-| Software Engineer | `software_engineer` | No. Fixes ATF on a branch after a proposal is approved |
-| Product Librarian | `knowledge_curator` | No. Maintains the software wiki |
+| Test Lead | `test_lead` | No. Management. Supervises the workforce, plans, splits scripted vs GUI, reviews |
+| Software Engineer | `software_engineer` | No. Engineering. Fixes ATF on a branch after a proposal is approved |
+| QA Engineer | `qa_engineer` | No. Engineering. Verifies that branch. Does not merge unless Approve engineering QA has been granted |
+| Scripted Tester | `scripted_tester` | No, while a suite runs. Test Desk. Authors and repairs scripts |
+| Computer Use Operator | `computer_use_operator` | Yes, after you Approve. Test Desk |
+| Product Librarian | `knowledge_curator` | No. Test Desk. Maintains the software wiki |
 
-Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer homes on Cursor and still uses JEV.
+Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer and the QA Engineer home on Cursor and still use JEV.
 
 ## Wiki paths inside a library
 

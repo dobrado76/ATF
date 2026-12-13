@@ -60,15 +60,19 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
     'utf8',
   );
 
+  const managementUnitId = generateEntityId('UNIT');
+  const engineeringUnitId = generateEntityId('UNIT');
   const deskUnitId = generateEntityId('UNIT');
   const leadPositionId = generateEntityId('POSITION');
-  const scriptPositionId = generateEntityId('POSITION');
   const engineerPositionId = generateEntityId('POSITION');
+  const qaPositionId = generateEntityId('POSITION');
+  const scriptPositionId = generateEntityId('POSITION');
   const operatorPositionId = generateEntityId('POSITION');
   const librarianPositionId = generateEntityId('POSITION');
   const leadEmployeeId = generateEntityId('EMP');
-  const scriptEmployeeId = generateEntityId('EMP');
   const engineerEmployeeId = generateEntityId('EMP');
+  const qaEmployeeId = generateEntityId('EMP');
+  const scriptEmployeeId = generateEntityId('EMP');
   const operatorEmployeeId = generateEntityId('EMP');
   const librarianEmployeeId = generateEntityId('EMP');
   const routed = {
@@ -85,16 +89,19 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
       schemaVersion: SCHEMA_VERSION,
       organizationId: orgId,
       units: [
-        { id: deskUnitId, title: 'Test Desk', status: 'active', sortOrder: 0 },
+        { id: managementUnitId, title: 'Management', status: 'active', sortOrder: 0 },
+        { id: engineeringUnitId, title: 'Engineering', status: 'active', sortOrder: 1 },
+        { id: deskUnitId, title: 'Test Desk', status: 'active', sortOrder: 2 },
       ],
       positions: [
         {
           id: leadPositionId,
           title: 'Test Lead',
-          unitId: deskUnitId,
+          unitId: managementUnitId,
           templateKey: 'test_lead',
           status: 'active',
           responsibilities: [
+            'Supervise the workforce',
             'Plan what this build must prove, and what a pass looks like',
             'Give deterministic checks to the Scripted Tester and GUI passes to the Computer Use Operator',
             'Keep most coverage in scripts that run with no model',
@@ -103,6 +110,33 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
             'Add cases for workflows the suite does not prove yet. A case ATF correctly reports as failed is a pass of the self-check',
           ],
           requiredCapabilities: ['plan', 'delegate', 'review'],
+        },
+        {
+          id: engineerPositionId,
+          title: 'Software Engineer',
+          unitId: engineeringUnitId,
+          templateKey: 'software_engineer',
+          status: 'active',
+          responsibilities: [
+            'After approval, add a regression that fails on the current build, then implement the fix on a branch',
+            'Do not merge from the proposal',
+            'Do not mark a run passed, and do not change the external harness, baselines, skips, or quarantines unless the approved proposal names that change',
+            'Record the diff and the independent self-check',
+          ],
+          requiredCapabilities: ['code', 'tests'],
+        },
+        {
+          id: qaPositionId,
+          title: 'QA Engineer',
+          unitId: engineeringUnitId,
+          templateKey: 'qa_engineer',
+          status: 'active',
+          responsibilities: [
+            'Independently verify the Software Engineer’s branch',
+            'Read the diff and the checks. Do not edit the branch',
+            'Report findings. Do not merge unless Approve engineering QA has been granted',
+          ],
+          requiredCapabilities: ['review', 'tests'],
         },
         {
           id: scriptPositionId,
@@ -115,20 +149,6 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
             'Those runs use no model',
             'Ask JEV for a model only when authoring or repairing a script',
             'Use selectors from the wiki UI map. Do not start Computer Use',
-          ],
-          requiredCapabilities: ['code', 'tests'],
-        },
-        {
-          id: engineerPositionId,
-          title: 'Software Engineer',
-          unitId: deskUnitId,
-          templateKey: 'software_engineer',
-          status: 'active',
-          responsibilities: [
-            'After approval, add a regression that fails on the current build, then implement the fix on a branch',
-            'Do not merge from the proposal',
-            'Do not mark a run passed, and do not change the external harness, baselines, skips, or quarantines unless the approved proposal names that change',
-            'Record the diff and the independent self-check',
           ],
           requiredCapabilities: ['code', 'tests'],
         },
@@ -166,9 +186,35 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           title: 'Test Lead',
           name: 'Test Lead',
           positionId: leadPositionId,
-          unitId: deskUnitId,
+          unitId: managementUnitId,
           ...routed,
           allowedCapabilities: ['plan', 'delegate', 'review'],
+        },
+        {
+          id: engineerEmployeeId,
+          title: 'Software Engineer',
+          name: 'Software Engineer',
+          positionId: engineerPositionId,
+          unitId: engineeringUnitId,
+          reportsToEmployeeId: leadEmployeeId,
+          actorKind: 'virtual' as const,
+          status: 'active' as const,
+          preferredProviderId: 'cursor',
+          modelSelection: 'router' as const,
+          allowedCapabilities: ['code', 'tests'],
+        },
+        {
+          id: qaEmployeeId,
+          title: 'QA Engineer',
+          name: 'QA Engineer',
+          positionId: qaPositionId,
+          unitId: engineeringUnitId,
+          reportsToEmployeeId: leadEmployeeId,
+          actorKind: 'virtual' as const,
+          status: 'active' as const,
+          preferredProviderId: 'cursor',
+          modelSelection: 'router' as const,
+          allowedCapabilities: ['review', 'tests'],
         },
         {
           id: scriptEmployeeId,
@@ -178,19 +224,6 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           unitId: deskUnitId,
           reportsToEmployeeId: leadEmployeeId,
           ...routed,
-          allowedCapabilities: ['code', 'tests'],
-        },
-        {
-          id: engineerEmployeeId,
-          title: 'Software Engineer',
-          name: 'Software Engineer',
-          positionId: engineerPositionId,
-          unitId: deskUnitId,
-          reportsToEmployeeId: leadEmployeeId,
-          actorKind: 'virtual' as const,
-          status: 'active' as const,
-          preferredProviderId: 'cursor',
-          modelSelection: 'router' as const,
           allowedCapabilities: ['code', 'tests'],
         },
         {

@@ -30,11 +30,11 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-A Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, and Product Librarian. The other four report to the Test Lead. The Software Engineer homes on Cursor. The others home on LM Studio.
+Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio.
 
 ### 9. What does the Test Lead do?
 
-Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
+Sits in Management and supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
 
 ### 10. What does the Scripted Tester do?
 
@@ -58,7 +58,7 @@ The role’s model selection is the router. With LM Studio as the home provider 
 
 ### 15. Why are the seeded roles virtual?
 
-So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer homes on Cursor because an approved code change is implemented there. The other Test Desk roles home on LM Studio.
+So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer and the QA Engineer home on Cursor because an approved code change is implemented and verified there. The Test Lead and the Test Desk roles home on LM Studio.
 
 ### 16. What is the 80/15/5 split?
 
@@ -134,7 +134,7 @@ Yes. **Tests (`/tests`)** holds targets, cases (including ENDUROCADD NX with dat
 
 ### 33a. Can I record a Windows NX session like TestComplete?
 
-Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected, closed) from Spy. Menu, context menu, tree, grid, and the standard Windows file dialog (`#32770`) are actions you can add on the node. Locators stay `AutomationId=` first. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace still accepts pasted Computer Use JSON. IntelliCAD menus are **not trialled**.
+Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected, closed) from Spy. Menu, context menu, tree, grid, and the standard Windows file dialog (`#32770`) are actions you can add on the node. Locators stay `AutomationId=` first. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace opens a box in the window and accepts pasted Computer Use JSON. Copy Playwright copies the spec through the desktop clipboard. IntelliCAD menus are **not trialled**.
 
 ### 33b. Does the CLI replay Windows UIA against NX?
 
@@ -174,8 +174,12 @@ Category-pack notes presented as facts about ATF, and any page that describes ph
 
 ### 42. What must an assistant not invent?
 
-A default QA Lead / QA Engineer pair, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer is a real role. A repair waits in **founder review** until a person approves it.
+A QA Lead, a Quality Assurance department, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
 
 ### 43. How does ATF check itself?
 
-The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Workforce **Complete** on a repair stays refused until the latest rerun of that case passes. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
+The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Dispatch on that repair queues one Cursor job and will not queue a second while the job is open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row. A case that only mentions a catalogue id is linked, not verified. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
+
+### 44. What does the QA Engineer do?
+
+Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Homes on Cursor and uses JEV.

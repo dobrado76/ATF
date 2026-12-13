@@ -1,6 +1,6 @@
 # Keeping the library current
 
-Create the library once from Settings. The Test Desk and the software wiki stubs are seeded. Fill the three software pages before you assign a GUI pass.
+Create the library once from Settings. Management, Engineering, Test Desk, and the software wiki stubs are seeded. The Test Lead supervises the workforce. Fill the three software pages before you assign a GUI pass.
 
 When the product under test changes, update the UI map in the same change as the test that depends on it. The Product Librarian can draft that page. A person accepts the wiki change. That acceptance does not approve Computer Use.
 

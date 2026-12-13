@@ -35,25 +35,29 @@ describe('initLibrary + validateLibrary', () => {
       positions: Array<{ title: string; templateKey: string }>;
       employees: Array<{ title: string; modelSelection: string; preferredProviderId: string; actorKind: string; reportsToEmployeeId?: string; id: string }>;
     };
-    expect(org.units.map((unit) => unit.title)).toEqual(['Test Desk']);
+    expect(org.units.map((unit) => unit.title)).toEqual(['Management', 'Engineering', 'Test Desk']);
     expect(org.positions.map((position) => position.title)).toEqual([
       'Test Lead',
-      'Scripted Tester',
       'Software Engineer',
+      'QA Engineer',
+      'Scripted Tester',
       'Computer Use Operator',
       'Product Librarian',
     ]);
     expect(org.positions.map((position) => position.templateKey)).toEqual([
       'test_lead',
-      'scripted_tester',
       'software_engineer',
+      'qa_engineer',
+      'scripted_tester',
       'computer_use_operator',
       'knowledge_curator',
     ]);
     const engineer = org.employees.find((employee) => employee.title === 'Software Engineer');
+    const qa = org.employees.find((employee) => employee.title === 'QA Engineer');
     expect(engineer?.preferredProviderId).toBe('cursor');
+    expect(qa?.preferredProviderId).toBe('cursor');
     expect(engineer?.modelSelection).toBe('router');
-    expect(org.employees.filter((employee) => employee.title !== 'Software Engineer').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'lm_studio' && employee.actorKind === 'virtual')).toBe(true);
+    expect(org.employees.filter((employee) => employee.title !== 'Software Engineer' && employee.title !== 'QA Engineer').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'lm_studio' && employee.actorKind === 'virtual')).toBe(true);
     expect(engineer?.actorKind).toBe('virtual');
     const lead = org.employees.find((employee) => employee.title === 'Test Lead');
     expect(lead).toBeTruthy();

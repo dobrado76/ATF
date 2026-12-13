@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -3783,9 +3783,12 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     testRunnerService.approvePlot(input as Parameters<typeof testRunnerService.approvePlot>[0]),
   );
   ipcMain.handle(IPC.testingStopFlowRun, (_event, runId: unknown) => flowRunnerService.stopRun(String(runId ?? '')));
-  ipcMain.handle(IPC.testingExportFlowPlaywright, (_event, flowId: unknown) =>
-    flowRunnerService.exportPlaywright(String(flowId ?? '')),
-  );
+  ipcMain.handle(IPC.testingExportFlowPlaywright, (_event, flowId: unknown) => {
+    const code = flowRunnerService.exportPlaywright(String(flowId ?? ''));
+    // The renderer clipboard is refused once save/export have awaited. The desktop clipboard is not.
+    clipboard.writeText(code);
+    return code;
+  });
 
   // ── Object Repository & Windows UIA Spy (Phase 3) ──────────────────────────
   ipcMain.handle(IPC.testingListObjects, () => testRunnerService.listObjects());

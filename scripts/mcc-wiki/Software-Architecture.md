@@ -14,7 +14,7 @@ The title bar shows the open library. **Settings** opens library management, bra
 
 Read these in this order. Labels match the desktop shell.
 
-- [[projects/ATF/Workforce|Workforce]] — Test Desk, assignments, and dispatch.
+- [[projects/ATF/Workforce|Workforce]] — Management, Engineering, Test Desk, assignments, and dispatch.
 - [[projects/ATF/Import-search-and-AI|Jarvis and AI]] — owner dialog, providers, and JEV.
 - [[projects/ATF/Knowledge-wiki|Wiki]] — manuals and UI maps for the software under test, plus this guide.
 - [[projects/ATF/Skills-and-packages|Skills]] — procedures by reference.

@@ -27,6 +27,7 @@ import {
 import {
   createFramingShowcaseFlow,
   createStarterFlow,
+  exportFlowToPlaywright,
   formatDataTable,
   parseDataTable,
   type BrowserActionOp,
@@ -263,6 +264,7 @@ export function FlowsPage() {
   const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [liveRun, setLiveRun] = useState<TestFlowRun | null>(null);
+  const [flowAsk, setFlowAsk] = useState<null | { mode: 'trace' | 'record'; value: string }>(null);
 
   const loadFlowIntoCanvas = useCallback((flow: TestFlow) => {
     setActiveFlowId(flow.id);
@@ -442,11 +444,134 @@ export function FlowsPage() {
   };
 
   const handleExportPlaywright = async () => {
-    const saved = await handleSave();
-    if (!saved) return;
-    const code = await window.mmg.testing.exportFlowPlaywright(saved.id);
-    await navigator.clipboard.writeText(code);
-    flashStatus('Copied Playwright TypeScript test to clipboard.');
+    let parsedVars: Record<string, string> = {};
+    try {
+      const raw = JSON.parse(flowVarsText || '{}') as Record<string, unknown>;
+      for (const [key, value] of Object.entries(raw)) parsedVars[key] = String(value ?? '');
+    } catch {
+      flashStatus('Flow variables must be valid JSON.');
+      return;
+    }
+    const draft: TestFlow = {
+      id: activeFlowId ?? 'unsaved',
+      name: flowName,
+      variables: parsedVars,
+      nodes: rfNodes.map((node) => ({
+        id: node.id,
+        kind: node.data.kind,
+        label: node.data.label,
+        position: { x: Math.round(node.position.x), y: Math.round(node.position.y) },
+        config: node.data.config ?? {},
+      })),
+      edges: rfEdges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: edge.sourceHandle ?? undefined,
+        label: typeof edge.label === 'string' ? edge.label : undefined,
+      })),
+      createdAt: '',
+      updatedAt: '',
+    };
+    const target = targets.find((item) => item.id === flowTargetId);
+    const code = exportFlowToPlaywright(draft, target);
+    // Start the write during this click. A write after save is refused by the page clipboard.
+    let copied = Promise.resolve(false);
+    try {
+      copied = navigator.clipboard.writeText(code).then(() => true, () => false);
+    } catch {
+      copied = Promise.resolve(false);
+    }
+    try {
+      const saved = await handleSave();
+      if (await copied) {
+        flashStatus(saved
+          ? 'Copied Playwright TypeScript test to clipboard.'
+          : 'Copied Playwright TypeScript test to clipboard. The flow was not saved.');
+        return;
+      }
+      if (!saved) {
+        flashStatus('Could not copy Playwright.');
+        return;
+      }
+      await window.mmg.testing.exportFlowPlaywright(saved.id);
+      flashStatus('Copied Playwright TypeScript test to clipboard.');
+    } catch (err) {
+      flashStatus(`Could not copy Playwright: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const promoteTrace = async (raw: string) => {
+    try {
+      const steps = JSON.parse(raw) as import('@mmg/domain/testing').ComputerUseTraceStep[];
+      const res = await window.mmg.testing.compileTraceToFlow({
+        name: `${flowName} Promoted`,
+        targetId: flowTargetId || undefined,
+        steps,
+      });
+      if (res.ok && res.flow) {
+        flashStatus(
+          res.warnings.length > 0
+            ? `Draft flow created (${res.warnings.length} review warning(s)).`
+            : 'Draft deterministic flow created from trace.',
+        );
+        await refresh();
+        loadFlowIntoCanvas(res.flow);
+      } else {
+        flashStatus(res.errors?.join(' ') ?? 'Failed to compile trace.');
+      }
+    } catch (err) {
+      flashStatus(`Invalid trace JSON: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const recordUia = async (raw: string) => {
+    const seconds = Number(raw);
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      flashStatus('Enter a recording length in seconds.');
+      return;
+    }
+    flashStatus(`Recording Windows UIA focus for ${seconds}s…`);
+    const events: import('@mmg/domain/testing').UiaRecordedEvent[] = [];
+    const until = Date.now() + seconds * 1000;
+    let last = '';
+    while (Date.now() < until) {
+      const sample = await window.mmg.testing.sampleFocusedUia();
+      if (sample.ok) {
+        const key = `${sample.uiaSelector}|${sample.value}`;
+        if (key !== last && sample.uiaSelector) {
+          last = key;
+          events.push({
+            at: new Date().toISOString(),
+            kind: sample.value ? 'set_value' : 'invoke',
+            windowTitle: sample.windowTitle,
+            name: sample.name,
+            automationId: sample.automationId,
+            controlType: sample.controlType,
+            className: sample.className,
+            isEnabled: sample.isEnabled,
+            uiaSelector: sample.uiaSelector,
+            value: sample.value || undefined,
+          });
+        }
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    if (events.length === 0) {
+      flashStatus('No UIA focus samples captured. Keep NX focused during recording.');
+      return;
+    }
+    const res = await window.mmg.testing.compileUiaRecording({
+      name: `${flowName} Windows recording`,
+      events,
+    });
+    if (res.ok && res.flow) {
+      flashStatus(`Draft flow from ${events.length} recorded control(s). Review locators.`);
+      await refresh();
+      loadFlowIntoCanvas(res.flow);
+    } else {
+      flashStatus(res.errors?.join(' ') ?? 'Could not compile recording.');
+    }
   };
 
   if (!libraryOpen) {
@@ -498,34 +623,10 @@ export function FlowsPage() {
             type="button"
             className="btn btn-secondary"
             title="Promote an approved Computer Use trace into a draft deterministic flow"
-            onClick={async () => {
-              const raw = window.prompt(
-                'Paste approved Computer Use trace steps JSON (array of { action, selector/uiaLocator, value }):',
-                '[{"action":"goto","url":"http://127.0.0.1:3000"},{"action":"click","selector":"[data-testid=submit]"}]',
-              );
-              if (!raw) return;
-              try {
-                const steps = JSON.parse(raw) as import('@mmg/domain/testing').ComputerUseTraceStep[];
-                const res = await window.mmg.testing.compileTraceToFlow({
-                  name: `${flowName} Promoted`,
-                  targetId: flowTargetId || undefined,
-                  steps,
-                });
-                if (res.ok && res.flow) {
-                  flashStatus(
-                    res.warnings.length > 0
-                      ? `Draft flow created (${res.warnings.length} review warning(s)).`
-                      : 'Draft deterministic flow created from trace.',
-                  );
-                  await refresh();
-                  loadFlowIntoCanvas(res.flow);
-                } else {
-                  flashStatus(res.errors?.join(' ') ?? 'Failed to compile trace.');
-                }
-              } catch (err) {
-                flashStatus(`Invalid trace JSON: ${err instanceof Error ? err.message : String(err)}`);
-              }
-            }}
+            onClick={() => setFlowAsk({
+              mode: 'trace',
+              value: '[{"action":"goto","url":"http://127.0.0.1:3000"},{"action":"click","selector":"[data-testid=submit]"}]',
+            })}
           >
             <Waypoints size={14} /> Promote Trace
           </button>
@@ -533,51 +634,7 @@ export function FlowsPage() {
             type="button"
             className="btn btn-secondary"
             title="Record focused Windows controls into a draft flow (polls UIA focus)"
-            onClick={async () => {
-              const seconds = Number(window.prompt('Record duration in seconds (focus each control you use):', '12') ?? '0');
-              if (!Number.isFinite(seconds) || seconds <= 0) return;
-              flashStatus(`Recording Windows UIA focus for ${seconds}s…`);
-              const events: import('@mmg/domain/testing').UiaRecordedEvent[] = [];
-              const until = Date.now() + seconds * 1000;
-              let last = '';
-              while (Date.now() < until) {
-                const sample = await window.mmg.testing.sampleFocusedUia();
-                if (sample.ok) {
-                  const key = `${sample.uiaSelector}|${sample.value}`;
-                  if (key !== last && sample.uiaSelector) {
-                    last = key;
-                    events.push({
-                      at: new Date().toISOString(),
-                      kind: sample.value ? 'set_value' : 'invoke',
-                      windowTitle: sample.windowTitle,
-                      name: sample.name,
-                      automationId: sample.automationId,
-                      controlType: sample.controlType,
-                      className: sample.className,
-                      isEnabled: sample.isEnabled,
-                      uiaSelector: sample.uiaSelector,
-                      value: sample.value || undefined,
-                    });
-                  }
-                }
-                await new Promise((r) => setTimeout(r, 400));
-              }
-              if (events.length === 0) {
-                flashStatus('No UIA focus samples captured. Keep NX focused during recording.');
-                return;
-              }
-              const res = await window.mmg.testing.compileUiaRecording({
-                name: `${flowName} Windows recording`,
-                events,
-              });
-              if (res.ok && res.flow) {
-                flashStatus(`Draft flow from ${events.length} recorded control(s). Review locators.`);
-                await refresh();
-                loadFlowIntoCanvas(res.flow);
-              } else {
-                flashStatus(res.errors?.join(' ') ?? 'Could not compile recording.');
-              }
-            }}
+            onClick={() => setFlowAsk({ mode: 'record', value: '12' })}
           >
             Record UIA
           </button>
@@ -1613,6 +1670,73 @@ export function FlowsPage() {
           )}
         </div>
       </div>
+      {flowAsk && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => setFlowAsk(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setFlowAsk(null);
+          }}
+        >
+          <div
+            className="modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={flowAsk.mode === 'trace' ? 'Promote trace' : 'Record UIA'}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 style={{ marginTop: 0 }}>
+              {flowAsk.mode === 'trace' ? 'Promote trace' : 'Record UIA'}
+            </h3>
+            <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>
+              {flowAsk.mode === 'trace'
+                ? 'Paste approved Computer Use steps. Each step needs an action and a selector, uiaLocator, or url.'
+                : 'How many seconds to watch the focused Windows control. Keep NX focused while this runs.'}
+            </p>
+            {flowAsk.mode === 'trace' ? (
+              <textarea
+                autoFocus
+                aria-label="Trace steps JSON"
+                value={flowAsk.value}
+                onChange={(event) => setFlowAsk({ mode: 'trace', value: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setFlowAsk(null);
+                }}
+                style={{ width: '100%', minHeight: 140, fontFamily: 'monospace' }}
+              />
+            ) : (
+              <input
+                autoFocus
+                aria-label="Record duration in seconds"
+                value={flowAsk.value}
+                onChange={(event) => setFlowAsk({ mode: 'record', value: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setFlowAsk(null);
+                }}
+                style={{ width: 120 }}
+              />
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setFlowAsk(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const pending = flowAsk;
+                  setFlowAsk(null);
+                  if (pending.mode === 'trace') void promoteTrace(pending.value);
+                  else void recordUia(pending.value);
+                }}
+              >
+                {flowAsk.mode === 'trace' ? 'Create draft' : 'Start recording'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

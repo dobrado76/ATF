@@ -854,7 +854,7 @@ export async function applyToWorkingCopy(
 }
 
 export type LandBranchResult =
-  | { ok: true; files: string[]; pushMessage: string; alreadyOnMain: boolean }
+  | { ok: true; files: string[]; pushMessage: string; alreadyOnMain: boolean; commitSha?: string }
   | { ok: false; message: string };
 
 /**
@@ -873,6 +873,12 @@ export async function landBranchOnMain(
     : undefined;
   const applied = await applyToWorkingCopy(repo, workspace, applyOpts);
   if (!applied.ok) return applied;
+  let commitSha: string | undefined;
+  try {
+    commitSha = (await git(repo, ['rev-parse', 'HEAD'])).trim();
+  } catch {
+    commitSha = undefined;
+  }
 
   let pushOk = false;
   let pushMessage = '';
@@ -891,11 +897,11 @@ export async function landBranchOnMain(
     }
   }
   if (!pushOk) return { ok: false, message: pushMessage };
-  return { ok: true, files: applied.files, alreadyOnMain: applied.alreadyOnMain, pushMessage };
+  return { ok: true, files: applied.files, alreadyOnMain: applied.alreadyOnMain, pushMessage, commitSha };
 }
 
 export type LandLocalResult =
-  | { ok: true; files: string[]; alreadyOnMain: boolean; message: string }
+  | { ok: true; files: string[]; alreadyOnMain: boolean; message: string; commitSha?: string }
   | { ok: false; message: string };
 
 /**
@@ -914,6 +920,12 @@ export async function landBranchOnLocalMain(
     : undefined;
   const applied = await applyToWorkingCopy(repo, workspace, applyOpts);
   if (!applied.ok) return applied;
+  let commitSha: string | undefined;
+  try {
+    commitSha = (await git(repo, ['rev-parse', 'HEAD'])).trim();
+  } catch {
+    commitSha = undefined;
+  }
   let message = applied.files.length
     ? `Merged ${applied.files.length} file(s) into local main. Nothing was pushed.`
     : 'Already on local main. Nothing was pushed.';
@@ -921,7 +933,7 @@ export async function landBranchOnLocalMain(
     const restored = await restoreHeldMain(repo);
     if (!restored.ok) message = `${message} ${restored.message}`.trim();
   }
-  return { ok: true, files: applied.files, alreadyOnMain: applied.alreadyOnMain, message };
+  return { ok: true, files: applied.files, alreadyOnMain: applied.alreadyOnMain, message, commitSha };
 }
 
 export type SyncWithMainResult =

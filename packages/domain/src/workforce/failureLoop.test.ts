@@ -12,8 +12,10 @@ import {
   classifyFailure,
   closeConfirmedRepair,
   confirmRepairReady,
+  noteRepairJobFailed,
   queueCoverageGaps,
 } from './failureLoop.js';
+import { noteRepairMerged, prepareRepairDispatch } from './repairDispatch.js';
 import { employeeByTemplate, readOrg } from './testDesk.js';
 
 const tempDirs: string[] = [];
@@ -126,6 +128,10 @@ describe('failure routing', () => {
         errorMessage: undefined,
       }],
     });
+    expect(confirmRepairReady(root, opened!.id).ok).toBe(false);
+    noteRepairMerged(root, opened!.id, 'older');
+    expect(confirmRepairReady(root, opened!.id).ok).toBe(false);
+    noteRepairMerged(root, opened!.id, 'bbb');
     const ready = confirmRepairReady(root, opened!.id);
     expect(ready).toMatchObject({ applies: true, ok: true, runId: 'RUN-OK' });
     const closed = closeConfirmedRepair(root, opened!.id, 'RUN-OK');
@@ -140,5 +146,46 @@ describe('failure routing', () => {
     expect(first.some((item) => item.title.includes('Unexpected selection') && item.created)).toBe(true);
     expect(first.some((item) => item.title.includes('passing command'))).toBe(false);
     expect(again.filter((item) => item.created)).toHaveLength(0);
+  });
+
+  it('keeps a linked case open until a run verifies it', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    fs.mkdirSync(path.join(root, 'testing', 'cases'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'testing', 'cases', 'TC-SEL.json'), JSON.stringify({ id: 'TC-SEL', title: 'nx-unexpected-selection' }));
+    const linked = queueCoverageGaps(root);
+    const task = readTasks(root).find((item) => String(item.title).includes('Unexpected selection'));
+    expect(linked.some((item) => item.title.includes('Unexpected selection'))).toBe(true);
+    expect((task?.fields as { coverageState?: string }).coverageState).toBe('linked');
+  });
+
+  it('treats a pass on an older build as a regression and waits for a second failure on the new build', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    saveTestRun(root, { ...failingRun('RUN-OLD', 'Runner reports a launcher failure at an unexpected modal', 'old'), status: 'passed', counts: { total: 1, passed: 1, failed: 0, skipped: 0, blocked: 0, error: 0 }, results: [{ ...failingRun('RUN-OLD', 'ok').results[0]!, status: 'passed', failureCategory: undefined, errorMessage: undefined }] });
+    saveTestRun(root, failingRun('RUN-NEW', 'Runner reports a launcher failure at an unexpected modal', 'new'));
+    const tasks = readTasks(root);
+    expect(tasks.some((task) => (task.fields as { loop?: string })?.loop === 'repair')).toBe(false);
+    saveTestRun(root, failingRun('RUN-NEW-2', 'Runner reports a launcher failure at an unexpected modal', 'new'));
+    expect(readTasks(root).some((task) => (task.fields as { loop?: string })?.loop === 'repair')).toBe(true);
+  });
+
+  it('does not start a second repair job from a repeated approval', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    const opened = captureHarnessMiss(root, {
+      id: 'TC-LAUNCH',
+      title: 'Launcher modal',
+      reasons: ['exit 0, expected 1'],
+      rerunCommand: 'node --import tsx scripts/atf-run.ts --library "C:/lib" --case TC-LAUNCH',
+      runId: 'RUN-OPEN',
+    });
+    const first = prepareRepairDispatch(root, opened!.id);
+    const second = prepareRepairDispatch(root, opened!.id);
+    if (!first.applies || !first.ok) throw new Error('expected a repair job');
+    expect(second).toMatchObject({ ok: false, duplicate: true, jobId: first.jobId });
+    noteRepairJobFailed(root, opened!.id);
+    const again = noteRepairJobFailed(root, opened!.id);
+    expect(again).toMatchObject({ counted: false, attempts: 1 });
   });
 });

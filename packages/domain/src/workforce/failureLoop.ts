@@ -11,6 +11,17 @@ import path from 'node:path';
 import { generateEntityId, SCHEMA_VERSION, serializeCanonicalJson } from '@mmg/schemas';
 import { isPlantedSelfCheckCase } from '../testing/selfCheck.js';
 import type { TestCaseResult, TestRun } from '../testing/types.js';
+import {
+  REPRODUCTION_FAILURES,
+  buildKey,
+  configKey,
+  confirmingRun,
+  fingerprintRepairTarget,
+  markRepairJobFailed,
+  observedOnBuild,
+  rememberRepair,
+  type RepairReproduction,
+} from './repairDispatch.js';
 import { employeeByTemplate, ensureSoftwareEngineer, readOrg } from './testDesk.js';
 
 export const REPAIR_ATTEMPT_LIMIT = 3;
@@ -21,8 +32,8 @@ export const REPAIR_CRITERIA = [
   'The independent harness must show the original build failing and the candidate passing for the expected reason, then the relevant suite must pass.',
   'Do not merge. Merge stays on the existing approval.',
   'Changing an expected result, skipping a case, or quarantining it has to be written on this task before it happens.',
-  'After merge, rerun the case on the main branch. Close this task only when that rerun passes.',
-  `After ${REPAIR_ATTEMPT_LIMIT} unsuccessful repair attempts, the investigation returns to the Test Lead.`,
+  'After merge, rerun the case on that commit. Close this task only when that run passes for the same case revision, fixture, and data row.',
+  `After ${REPAIR_ATTEMPT_LIMIT} unsuccessful repair jobs, the investigation returns to the Test Lead. Repeated runs of one job count once.`,
 ].join('\n');
 
 export type FailureCause =
@@ -209,20 +220,7 @@ function readRuns(libraryRoot: string): TestRun[] {
   return runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100);
 }
 
-function caseSawPassAndFail(runs: readonly TestRun[], caseId: string): boolean {
-  let passed = false;
-  let failed = false;
-  for (const run of runs) {
-    for (const result of run.results) {
-      if (result.caseId !== caseId) continue;
-      if (result.status === 'passed') passed = true;
-      if (result.status === 'failed' || result.status === 'error') failed = true;
-    }
-  }
-  return passed && failed;
-}
-
-function caseFile(libraryRoot: string, caseId: string): { folder?: string; tags?: string[]; kind?: string; fixture?: string } {
+function caseFile(libraryRoot: string, caseId: string): { folder?: string; tags?: string[]; kind?: string; fixture?: string; updatedAt?: string } {
   const file = path.join(libraryRoot, 'testing', 'cases', `${caseId.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
   if (!fs.existsSync(file)) return {};
   try {
@@ -230,11 +228,18 @@ function caseFile(libraryRoot: string, caseId: string): { folder?: string; tags?
       folder?: string;
       tags?: string[];
       kind?: string;
+      updatedAt?: string;
       fixtureSpec?: { seedFiles?: string[] };
       nxSpec?: { drawingFile?: string };
     };
     const fixture = [...(tc.fixtureSpec?.seedFiles ?? []), tc.nxSpec?.drawingFile].filter(Boolean).join(', ');
-    return { folder: tc.folder, tags: tc.tags, kind: tc.kind, ...(fixture ? { fixture } : {}) };
+    return {
+      folder: tc.folder,
+      tags: tc.tags,
+      kind: tc.kind,
+      ...(tc.updatedAt ? { updatedAt: tc.updatedAt } : {}),
+      ...(fixture ? { fixture } : {}),
+    };
   } catch {
     return {};
   }
@@ -293,7 +298,7 @@ export function captureRunFailures(libraryRoot: string, run: TestRun): { investi
 
   for (const result of run.results) {
     if (result.status === 'passed') {
-      notePass(libraryRoot, tasks, result.caseId, run.id);
+      notePass(libraryRoot, tasks, run, result);
       continue;
     }
     if (result.status === 'skipped') continue;
@@ -301,14 +306,18 @@ export function captureRunFailures(libraryRoot: string, run: TestRun): { investi
       skippedPlanted += 1;
       continue;
     }
+    const caseInfo = { ...caseFile(libraryRoot, result.caseId), kind: result.kind };
+    const identity = withIdentity(result, caseInfo);
+    const observed = observedOnBuild(history, result.caseId, buildKey(run), configKey(run, identity));
     const saved = upsertFailure(libraryRoot, tasks, {
       run,
-      result,
+      result: identity,
       leadId,
       testerId,
       engineerId,
-      seenPassAndFail: caseSawPassAndFail(history, result.caseId),
-      caseInfo: { ...caseFile(libraryRoot, result.caseId), kind: result.kind },
+      seenPassAndFail: observed.passed && observed.failures > 0,
+      reproduced: observed.failures >= REPRODUCTION_FAILURES,
+      caseInfo,
     });
     investigations.push(saved.investigation);
     if (saved.repair) repairs.push(saved.repair);
@@ -365,6 +374,7 @@ export function captureHarnessMiss(libraryRoot: string, input: {
     testerId: leadId,
     engineerId,
     seenPassAndFail: false,
+    reproduced: true,
     caseInfo: { kind: 'cli', folder: 'ATF self-check', tags: ['atf-defect'] },
     signature,
     causeOverride: 'atf_defect',
@@ -373,17 +383,31 @@ export function captureHarnessMiss(libraryRoot: string, input: {
   return saved.repair ?? saved.investigation;
 }
 
-function notePass(libraryRoot: string, tasks: TaskFile[], caseId: string, runId: string): void {
+function withIdentity(
+  result: TestCaseResult,
+  caseInfo: { fixture?: string; updatedAt?: string },
+): TestCaseResult {
+  return {
+    ...result,
+    ...(result.fixtureName || !caseInfo.fixture ? {} : { fixtureName: caseInfo.fixture }),
+    ...(result.caseRevision || !caseInfo.updatedAt ? {} : { caseRevision: caseInfo.updatedAt }),
+  };
+}
+
+function notePass(libraryRoot: string, tasks: TaskFile[], run: TestRun, result: TestCaseResult): void {
+  const identity = withIdentity(result, caseFile(libraryRoot, result.caseId));
+  const observed = observedOnBuild(readRuns(libraryRoot), result.caseId, buildKey(run), configKey(run, identity));
+  if (!(observed.passed && observed.failures > 0)) return;
   for (const task of tasks) {
-    if (!isOpen(task) || task.fields?.loop !== 'investigation' || task.fields?.caseId !== caseId) continue;
+    if (!isOpen(task) || task.fields?.loop !== 'investigation' || task.fields?.caseId !== result.caseId) continue;
     const runIds = Array.isArray(task.fields.runIds) ? task.fields.runIds.map(String) : [];
-    if (!runIds.includes(runId)) runIds.push(runId);
+    if (!runIds.includes(run.id)) runIds.push(run.id);
     const confirmed = fieldString(task, 'causeConfirmed');
     task.fields = { ...task.fields, runIds, seenPass: true };
     if (!confirmed) {
       task.fields.cause = 'flaky';
       task.fields.route = 'test_lead';
-      task.description = `${task.description ?? ''}\nA later run of this case passed. Treat it as flaky until the cause is confirmed.`.trim();
+      task.description = `${task.description ?? ''}\nThis case passed and failed on the same build and configuration. Treat it as flaky until the cause is confirmed.`.trim();
     }
     writeTask(libraryRoot, task);
   }
@@ -396,7 +420,8 @@ function upsertFailure(libraryRoot: string, tasks: TaskFile[], input: {
   testerId: string;
   engineerId?: string;
   seenPassAndFail: boolean;
-  caseInfo: { folder?: string; tags?: string[]; kind?: string; fixture?: string };
+  reproduced: boolean;
+  caseInfo: { folder?: string; tags?: string[]; kind?: string; fixture?: string; updatedAt?: string };
   signature?: string;
   causeOverride?: FailureCause;
   detail?: string;
@@ -474,11 +499,14 @@ function upsertFailure(libraryRoot: string, tasks: TaskFile[], input: {
   if (!existing) tasks.push(investigation);
 
   let repair: LoopTaskSummary | undefined;
-  const reproducible = Boolean(input.result.rerunCommand) && classified.repair && !input.seenPassAndFail && classified.cause === 'atf_defect';
+  const reproducible = Boolean(input.result.rerunCommand)
+    && classified.repair
+    && !input.seenPassAndFail
+    && classified.cause === 'atf_defect'
+    && input.reproduced;
   if (reproducible && input.engineerId) {
     repair = ensureRepair(libraryRoot, tasks, investigation, input);
   }
-  if (fresh) maybeEscalate(libraryRoot, investigation, input);
   return {
     investigation: { id: investigation.id, title: investigation.title, loop: 'investigation', cause: classified.cause, created },
     ...(repair ? { repair } : {}),
@@ -534,53 +562,65 @@ function ensureRepair(libraryRoot: string, tasks: TaskFile[], investigation: Tas
     acceptanceCriteria: REPAIR_CRITERIA,
     routedReason: 'Reproducible ATF defect. Approval still has to happen before the branch change.',
     inputRefs: [input.run.id, input.result.caseId],
-    evidence: [
-      ...evidenceFor(input.result, input.run),
-      ...(input.result.rerunCommand ? [{ kind: 'test', ref: input.result.rerunCommand, independent: true as const }] : []),
-    ],
+    evidence: evidenceFor(input.result, input.run),
   };
   writeTask(libraryRoot, repair);
   if (!existing) tasks.push(repair);
+  const reproduction: RepairReproduction = {
+    caseId: input.result.caseId,
+    ...(input.result.rerunCommand ? { rerunCommand: input.result.rerunCommand } : {}),
+    ...(input.result.fixtureName ? { fixtureName: input.result.fixtureName } : {}),
+    ...(input.result.caseRevision ? { caseRevision: input.result.caseRevision } : {}),
+    ...(input.result.dataRow ? { dataRow: input.result.dataRow } : {}),
+    ...(input.run.buildMetadata?.commitSha ? { buildCommit: input.run.buildMetadata.commitSha } : {}),
+  };
+  rememberRepair(libraryRoot, repair.id, {
+    reproduction,
+    caseFingerprint: fingerprintRepairTarget(libraryRoot, input.result.caseId),
+  });
   investigation.fields = { ...(investigation.fields ?? {}), repairTaskId: repair.id };
   writeTask(libraryRoot, investigation);
   return { id: repair.id, title: repair.title, loop: 'repair', cause: 'atf_defect', created };
 }
 
-function maybeEscalate(libraryRoot: string, investigation: TaskFile, input: { run: TestRun; leadId: string }): void {
-  const repairId = fieldString(investigation, 'repairTaskId');
-  if (!repairId) return;
-  const repair = readTasks(libraryRoot).find((task) => task.id === repairId);
-  if (!repair?.assignment) return;
-  const lifecycle = repair.assignment.lifecycle;
-  if (lifecycle !== 'executing' && lifecycle !== 'awaiting_review' && lifecycle !== 'revision_required') return;
-  const openedOn = fieldString(repair, 'openedOnCommit');
-  const commit = input.run.buildMetadata?.commitSha;
-  if (!openedOn || !commit || openedOn === commit) return;
-  const attempts = Number(repair.fields?.unsuccessfulAttempts ?? 0) + 1;
-  repair.fields = { ...(repair.fields ?? {}), unsuccessfulAttempts: attempts };
-  if (attempts >= REPAIR_ATTEMPT_LIMIT && !repair.fields.escalated) {
-    repair.fields.escalated = true;
-    repair.assignment.lifecycle = 'revision_required';
-    repair.assignment.blockedReason = `${attempts} repair attempts still fail. The Test Lead has the investigation back.`;
-    repair.status = 'in_progress';
-    investigation.assignee = input.leadId;
+export function noteRepairJobFailed(libraryRoot: string, taskId: string): { applies: false } | { applies: true; counted: boolean; attempts: number; escalated: boolean } {
+  const marked = markRepairJobFailed(libraryRoot, taskId);
+  if (!marked.applies) return { applies: false };
+  const tasks = readTasks(libraryRoot);
+  const repairTask = tasks.find((item) => item.id === taskId && item.fields?.loop === 'repair');
+  if (!repairTask) return { applies: true, counted: marked.counted, attempts: marked.attempts, escalated: false };
+  const investigation = tasks.find((item) => item.id === repairTask.parentTaskId);
+  repairTask.fields = { ...(repairTask.fields ?? {}), unsuccessfulAttempts: marked.attempts };
+  let escalated = false;
+  if (marked.counted && marked.attempts >= REPAIR_ATTEMPT_LIMIT && !repairTask.fields.escalated && investigation) {
+    escalated = true;
+    const leadId = investigation.assignment?.supervisorEmployeeId ?? investigation.assignee ?? '';
+    repairTask.fields.escalated = true;
+    repairTask.assignment = {
+      ...(repairTask.assignment ?? {}),
+      lifecycle: 'revision_required',
+      blockedReason: `${marked.attempts} repair jobs still fail. The Test Lead has the investigation back.`,
+    };
+    repairTask.status = 'in_progress';
+    investigation.assignee = leadId;
     investigation.priority = 'critical';
     investigation.assignment = {
       ...(investigation.assignment ?? {}),
-      assigneeEmployeeId: input.leadId,
-      blockedReason: repair.assignment.blockedReason,
+      assigneeEmployeeId: leadId,
+      blockedReason: repairTask.assignment.blockedReason,
     };
-    investigation.description = `${repair.assignment.blockedReason}\n${investigation.description ?? ''}`;
+    investigation.description = `${repairTask.assignment.blockedReason}\n${investigation.description ?? ''}`;
     investigation.fields = { ...(investigation.fields ?? {}), escalated: true };
     writeTask(libraryRoot, investigation);
   }
-  writeTask(libraryRoot, repair);
+  writeTask(libraryRoot, repairTask);
+  return { applies: true, counted: marked.counted, attempts: marked.attempts, escalated };
 }
 
 export function confirmRepairReady(libraryRoot: string, taskId: string):
   | { applies: false }
   | { applies: true; ok: false; message: string }
-  | { applies: true; ok: true; runId: string; alsoCompleteIds: string[] } {
+  | { applies: true; ok: true; runId: string; alsoCompleteIds: string[]; evidence: { kind: 'run'; ref: string; note: string; independent: true } } {
   const tasks = readTasks(libraryRoot);
   const task = tasks.find((item) => item.id === taskId);
   if (!task) return { applies: false };
@@ -591,24 +631,24 @@ export function confirmRepairReady(libraryRoot: string, taskId: string):
       ? tasks.find((item) => item.id === fieldString(task, 'repairTaskId'))
       : undefined;
   if (!repair) return { applies: false };
-  const caseId = fieldString(repair, 'caseId');
-  if (!caseId) return { applies: true, ok: false, message: 'The repair has no case to confirm.' };
-  const latest = latestCaseResult(readRuns(libraryRoot), caseId);
-  if (!latest || latest.result.status !== 'passed') {
-    return { applies: true, ok: false, message: 'The repair stays open until the latest rerun of this case passes.' };
+  const matched = confirmingRun(libraryRoot, readRuns(libraryRoot), repair.id);
+  if (!matched.applies) return { applies: true, ok: false, message: 'The repair has no saved reproduction.' };
+  if (!matched.ok) return matched;
+  const evidence = {
+    kind: 'run' as const,
+    ref: matched.run.id,
+    note: `Passed on ${matched.run.buildMetadata?.commitSha ?? matched.run.id}.`,
+    independent: true as const,
+  };
+  const current = repair.assignment?.evidence ?? [];
+  if (!current.some((item) => item.kind === 'run' && item.ref === matched.run.id)) {
+    repair.assignment = { ...(repair.assignment ?? {}), evidence: [...current, evidence] };
+    writeTask(libraryRoot, repair);
   }
   const alsoCompleteIds = task.id === repair.id
     ? [repair.parentTaskId, fieldString(repair, 'investigationTaskId')].filter((id): id is string => Boolean(id))
     : [];
-  return { applies: true, ok: true, runId: latest.run.id, alsoCompleteIds };
-}
-
-function latestCaseResult(runs: readonly TestRun[], caseId: string): { run: TestRun; result: TestRun['results'][number] } | undefined {
-  for (const run of runs) {
-    const result = run.results.find((item) => item.caseId === caseId);
-    if (result) return { run, result };
-  }
-  return undefined;
+  return { applies: true, ok: true, runId: matched.run.id, alsoCompleteIds, evidence };
 }
 
 export function closeConfirmedRepair(libraryRoot: string, taskId: string, confirmingRunId: string): { ok: true } | { ok: false; message: string } {
@@ -618,11 +658,12 @@ export function closeConfirmedRepair(libraryRoot: string, taskId: string, confir
   const repair = task.fields?.loop === 'repair' ? task : tasks.find((item) => item.id === fieldString(task, 'repairTaskId'));
   const investigation = task.fields?.loop === 'investigation' ? task : tasks.find((item) => item.id === repair?.parentTaskId);
   if (!repair) return { ok: false, message: 'This task has no repair to close.' };
-  const caseId = fieldString(repair, 'caseId');
-  const run = readRuns(libraryRoot).find((item) => item.id === confirmingRunId);
-  const result = run?.results.find((item) => item.caseId === caseId);
-  if (!result || result.status !== 'passed') {
-    return { ok: false, message: 'The confirming run does not show this case passing. The repair stays open.' };
+  const matched = confirmingRun(libraryRoot, readRuns(libraryRoot), repair.id);
+  if (!matched.applies || !matched.ok) {
+    return { ok: false, message: matched.applies ? matched.message : 'The repair stays open until it is merged and the case passes on that commit.' };
+  }
+  if (matched.run.id !== confirmingRunId) {
+    return { ok: false, message: 'That run is not the passing rerun on the merge commit. The repair stays open.' };
   }
   const now = new Date().toISOString();
   for (const item of [repair, investigation]) {
@@ -645,10 +686,29 @@ export function queueCoverageGaps(libraryRoot: string): LoopTaskSummary[] {
   const summaries: LoopTaskSummary[] = [];
   for (const item of ATF_PROOF_CATALOGUE) {
     if (item.shippedIn === 'self-check') continue;
-    if (caseText.includes(item.id)) continue;
+    const progress = coverageProgress(libraryRoot, item.id, caseText);
     const signature = `coverage|${item.id}`;
     const existing = openBySignature(tasks, 'coverage', signature);
+    if (progress.state === 'verified') {
+      if (existing) {
+        existing.status = 'completed';
+        existing.completedAt = new Date().toISOString();
+        if (existing.assignment) existing.assignment.lifecycle = 'completed';
+        existing.fields = { ...(existing.fields ?? {}), coverageState: 'verified', ...(progress.runId ? { verifiedRunId: progress.runId } : {}) };
+        existing.description = `${item.detail}\nVerified by run ${progress.runId ?? 'a saved pass'}.`;
+        writeTask(libraryRoot, existing);
+      }
+      continue;
+    }
+    const stateLine = progress.state === 'linked'
+      ? 'A case is linked. It has not been executed.'
+      : progress.state === 'executed'
+        ? 'A case has been executed. A passing run on the required host is still missing.'
+        : 'No case is linked yet.';
     if (existing) {
+      existing.fields = { ...(existing.fields ?? {}), coverageState: progress.state };
+      existing.description = `${item.detail}\n${stateLine}\nAdd a case the suite can run. When that case fails, it enters the repair loop. This task does not change product code.`;
+      writeTask(libraryRoot, existing);
       summaries.push({ id: existing.id, title: existing.title, loop: 'coverage', created: false });
       continue;
     }
@@ -656,22 +716,55 @@ export function queueCoverageGaps(libraryRoot: string): LoopTaskSummary[] {
     task.priority = 'medium';
     task.assignee = leadId;
     task.tags = ['coverage-loop', item.id];
-    task.description = `${item.detail}\nAdd a case the suite can run. When that case fails, it enters the repair loop. This task does not change product code.`;
-    task.fields = { loop: 'coverage', signature, catalogueId: item.id, caseId: item.id };
+    task.description = `${item.detail}\n${stateLine}\nAdd a case the suite can run. When that case fails, it enters the repair loop. This task does not change product code.`;
+    task.fields = { loop: 'coverage', signature, catalogueId: item.id, caseId: item.id, coverageState: progress.state };
     task.assignment = {
       lifecycle: 'accepted',
       workKind: 'general',
       requesterEmployeeId: leadId,
       assigneeEmployeeId: leadId,
-      acceptanceCriteria: 'A case exists that fails until the behaviour is true, and the case stays in the suite after it passes.',
+      acceptanceCriteria: 'The case is linked, then executed, then verified by a passing run. A linked case that has not run stays open.',
       routedReason: 'The current suite does not prove this workflow.',
-      evidence: [{ kind: 'note', ref: item.id, note: 'The current suite does not prove this workflow.', independent: true }],
+      evidence: [{ kind: 'note', ref: item.id, note: stateLine, independent: true }],
     };
     writeTask(libraryRoot, task);
     tasks.push(task);
     summaries.push({ id: task.id, title: task.title, loop: 'coverage', created: true });
   }
   return summaries;
+}
+
+function coverageProgress(libraryRoot: string, catalogueId: string, caseText: string): { state: 'missing' | 'linked' | 'executed' | 'verified'; runId?: string } {
+  const linked = new Set<string>();
+  const dir = path.join(libraryRoot, 'testing', 'cases');
+  if (fs.existsSync(dir)) {
+    for (const name of fs.readdirSync(dir)) {
+      if (!name.endsWith('.json')) continue;
+      const text = fs.readFileSync(path.join(dir, name), 'utf8');
+      if (!text.includes(catalogueId)) continue;
+      try {
+        const parsed = JSON.parse(text) as { id?: string };
+        if (parsed.id) linked.add(parsed.id);
+      } catch {
+        linked.add(name.replace(/\.json$/, ''));
+      }
+    }
+  }
+  if (linked.size === 0 && !caseText.includes(catalogueId)) return { state: 'missing' };
+  let executed = false;
+  let verifiedRunId: string | undefined;
+  for (const run of readRuns(libraryRoot)) {
+    for (const result of run.results) {
+      if (result.caseId !== catalogueId && !linked.has(result.caseId)) continue;
+      executed = true;
+      const host = `${run.buildMetadata?.hostVersion ?? ''} ${run.buildMetadata?.runnerConfig ?? ''}`;
+      const intellicadOk = catalogueId !== 'nx-intellicad' || /intellicad/i.test(host);
+      if (result.status === 'passed' && intellicadOk) verifiedRunId = run.id;
+    }
+  }
+  if (verifiedRunId) return { state: 'verified', runId: verifiedRunId };
+  if (executed) return { state: 'executed' };
+  return { state: 'linked' };
 }
 
 function readCaseText(libraryRoot: string): string {

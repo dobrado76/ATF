@@ -45,6 +45,7 @@ import {
   saveTestTarget,
   saveUiObject,
   saveVisualBaselineMeta,
+  stampCaseIdentity,
   summarizeResults,
   toJUnitXml,
   toMarkdownReport,
@@ -423,7 +424,8 @@ async function executeSingleCase(
     for (const entry of rows) {
       combined.push(await runNxAdapterCase(root, runId, applyDataRowToNxCase(tc, entry.row, entry.label), target));
     }
-    const failed = combined.find((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failedIndex = combined.findIndex((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failed = failedIndex >= 0 ? combined[failedIndex] : undefined;
     const last = combined[combined.length - 1]!;
     return {
       ...last,
@@ -431,6 +433,7 @@ async function executeSingleCase(
       caseTitle: tc.title,
       status: failed ? failed.status : 'passed',
       failureCategory: failed?.failureCategory,
+      ...(failedIndex >= 0 && rows[failedIndex]?.label ? { dataRow: rows[failedIndex].label } : {}),
       summary: combined.map((r, i) => `${rows[i]?.label}: ${r.status}`).join('; '),
       errorMessage: failed?.errorMessage,
       assertions: combined.flatMap((r) => r.assertions),
@@ -819,7 +822,7 @@ export const testRunnerService = {
 
         const targetId = tc.targetId ?? suite?.targetId ?? input.targetId;
         const target = targetId ? getTestTarget(root, targetId) : undefined;
-        const result = await executeSingleCase(root, run.id, tc, target, active);
+        const result = stampCaseIdentity(await executeSingleCase(root, run.id, tc, target, active), tc);
         if (!result.rerunCommand) {
           result.rerunCommand = buildRerunCommand(root, { caseId: tc.id });
         }

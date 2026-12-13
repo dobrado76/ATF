@@ -108,8 +108,8 @@ export const NX_COMMAND_CATALOG: NxCommandCatalogEntry[] = [
     command: 'NX_IMPORT',
     category: 'file',
     summary: 'Import a drawing and keep the model available for the same golden compare used by the cut list.',
-    args: [{ name: 'file', type: 'string', required: true, description: 'Fixture-relative file to import' }],
-    example: 'NX_IMPORT file="import/floor.dwg"',
+    args: [{ name: 'file', type: 'string', required: true, description: 'Fixture-relative drawing path' }],
+    example: 'NX_IMPORT file="drawings/floor.dwg"',
   },
 ];
 

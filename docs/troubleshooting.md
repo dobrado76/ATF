@@ -6,7 +6,7 @@ The account of the probes, the repair loop, and the coverage loop is [Self-test 
 
 ## Complete refuses a repair
 
-Workforce **Complete** on a repair says the repair stays open until the latest rerun of that case passes. Run the case again after the merge and save that run. If the latest result still fails, the task stays open. A passing latest result can still be blocked by the usual software check until test and diff evidence are on the assignment. Completing the repair closes the linked investigation.
+Workforce **Complete** on a repair says the repair stays open until the case passes on the merge commit, with the same case revision, fixture, and data row recorded on the reproduction. A pass of an older build does not close it. Run the case on that commit and save the run. A passing run can still be blocked by the usual software check until test and diff evidence are on the assignment. Completing the repair closes the linked investigation.
 
 ## No library open
 
@@ -28,9 +28,9 @@ That is the default. The session stays on `pending_approval` until you click **A
 
 Install Chromium for Playwright: `npx playwright install chromium`. Browser QA is loopback-only. A public URL outside that allowlist is refused.
 
-## The org chart still shows Quality Assurance
+## The org chart is still one Test Desk, or still shows Quality Assurance
 
-That was the previous seed. New libraries get a Test Desk. An existing library keeps `workforce/organization.json` until that file is updated. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id.
+Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id. Engineering homes on Cursor.
 
 ## Sidebar groups are still visible
 
@@ -51,6 +51,10 @@ The step says the host has no such command, or “the snap was not applied.” T
 ## The run does not show the failed drawing
 
 Open the case on the run. The rerun command is on that case. Artifact links open files copied under `testing/runs/<runId>/artifacts/`. A blocked modal also stores a PNG beside the flow step. Approve as golden copies a CSV over the golden file and records who approved it on the run.
+
+## Copy Playwright or Promote Trace shows `prompt() is not supported`
+
+That was the browser prompt, which this desktop window does not provide. Copy Playwright writes the spec through the desktop clipboard. Promote Trace and Record UIA open a box in the window. Restart the app if the console still shows that error.
 
 ## Record UIA captured nothing
 

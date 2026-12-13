@@ -2,7 +2,7 @@
 
 ATF checks a candidate of itself from outside the runner, then keeps two loops going on the Test Desk.
 
-The **repair loop** turns each distinct saved failure into one investigation. A reproducible ATF defect also becomes a repair for the Software Engineer. The repair waits for the existing approval, is done on an isolated branch, and closes only after a later rerun of that case passes.
+The **repair loop** turns each distinct saved failure into one investigation. A failure that reproduces on the same build and configuration becomes a repair for the Software Engineer. Approving that repair enqueues one Cursor job on an isolated branch. Merge stays on the existing approval. The task closes only after the same case passes on the merge commit, or on a descendant of it, with the same case revision, fixture, and data row.
 
 The **coverage loop** gives the Test Lead a task for each specified workflow the current suite does not prove. A new case that fails then enters the repair loop.
 
@@ -34,7 +34,7 @@ The command does not call a model. There is no in-app scheduler. Put it on the s
 
 The desktop Tests runner and `scripts/atf-run.ts` both save a run through the same store. After `run.json` is written, the store opens or updates the failure tasks and the coverage tasks. A problem writing a task does not hide the run. A library with no `organization.json` is left unchanged.
 
-An existing library gains the Software Engineer on the first capture, and also when you run a review or copy a harness disagreement. The role is virtual, homes on Cursor, and reports to the Test Lead.
+An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, home on Cursor, and report to the Test Lead in Management.
 
 | Command | What it writes |
 |---------|----------------|
@@ -58,7 +58,7 @@ The first suggestion is automatic. The Test Lead confirms or overrides it by set
 
 | Cause | Who holds it | Repair task |
 |-------|----------------|-------------|
-| `atf_defect` | Software Engineer | Yes, when a rerun command was recorded and the case has not both passed and failed |
+| `atf_defect` | Software Engineer | Yes, after the same build and configuration fails twice and a rerun command was recorded. A harness disagreement opens it immediately |
 | `nx_defect` | Test Lead, as a reproduction for the NX team | No. The task says to hand over the reproduction and leave ATF’s assertion alone |
 | `broken_test` | Scripted Tester | No |
 | `worker_problem` | Test Lead | No |
@@ -68,7 +68,7 @@ The first suggestion is automatic. The Test Lead confirms or overrides it by set
 The suggestion is the first match:
 
 - A confirmed cause on the task.
-- The case has both a pass and a fail in saved runs: flaky.
+- The same build and configuration has both a pass and a fail: flaky. A pass on an older build and a fail on today’s build stay a regression.
 - `timeout`: inconclusive.
 - `fixture_error`: broken test.
 - `licence_unavailable` or `aborted`: worker problem.
@@ -82,7 +82,9 @@ A harness disagreement is forced to `atf_defect` even when the case id is plante
 
 ### 3. Repair on an isolated branch
 
-The repair is a child of the investigation. Status is **founder review**. Assignment lifecycle is **awaiting_approval**. Work kind is **software**. The Software Engineer is the assignee and the Test Lead is the supervisor.
+The repair is a child of the investigation. Status is **founder review**. Assignment lifecycle is **awaiting_approval**. Work kind is **software**. The Software Engineer is the assignee and the Test Lead is the supervisor. The rerun command is stored on the reproduction. It is not the evidence that closes the task.
+
+A repair opens after two failures of the same case on the same build and configuration, with a rerun command, when the cause is an ATF defect. A harness disagreement is already a reproduction, so it opens the repair immediately. A pass and a fail on different builds stay a regression investigation until the new build fails twice.
 
 The acceptance criteria on the task are:
 
@@ -91,20 +93,28 @@ The acceptance criteria on the task are:
 3. The independent harness must show the original build failing and the candidate passing for the expected reason, then the relevant suite must pass.
 4. Merge stays on the existing approval.
 5. Changing an expected result, skipping a case, or quarantining it has to be written on this task before it happens.
-6. After merge, rerun the case on the main branch. Close this task only when that rerun passes.
-7. After three unsuccessful repair attempts, the investigation returns to the Test Lead.
+6. After merge, rerun the case on that commit. Close this task only when that run passes for the same case revision, fixture, and data row.
+7. After three unsuccessful repair jobs, the investigation returns to the Test Lead. Repeated runs of one job count once.
 
-The loop records the task. It does not create the branch, call Cursor, or apply the change. Approving the repair is what allows that work to start.
+**Dispatch.** Workforce **Dispatch** on that repair claims one job. The job id and attempt id are stored in `<library>/testing/repair-dispatch.json`. The repair moves to **accepted**, and one Cursor job is queued with the reproduction: case, rerun command, fixture, case revision, data row, and the build that failed. The prompt tells the engineer to run the same harness expectations on the original build and on the branch.
+
+A second Dispatch while that job is **queued**, **running**, or **awaiting merge** returns the same job id and does not start another branch. A failed job can be dispatched again, and that creates a new job id. Three distinct failed job ids set the repair to **revision required** and assign the investigation back to the Test Lead.
+
+`npm run self-check` still only writes the task. It does not dispatch.
 
 ### 4. Review, merge, and rerun
 
-Workforce **Complete** on a repair or its investigation stays refused until the latest saved run of that case is a pass. Completing the repair also closes the investigation. A software assignment still needs test and diff evidence before Complete succeeds. The rerun command is already stored as test evidence. The diff is recorded when the branch work records it.
+The engineer brings the diff and the check results back through the existing review. Merge uses the existing approval. For a repair, that approval records the merge commit and leaves the task open. Marking the review complete without merging does not close it.
 
-A new failing run counts as an unsuccessful attempt when the repair is **executing**, **awaiting review**, or **revision required**, and the run’s commit differs from the commit that opened the repair. The same commit does not count. A repair that is still **awaiting approval** does not count. At three, the repair becomes **revision required**, the investigation is assigned back to the Test Lead, and its priority is **critical**.
+Workforce **Complete** stays refused until a saved run of the case has passed and its commit is the merge commit, or `buildMetadata.ancestorCommits` contains that commit. When the reproduction recorded a case revision, fixture, or data row, the passing result has to carry the same values. The passing run id is stored as evidence on the assignment. A pass of an older build, or of a different fixture, does not close the task. Completing the repair also closes the investigation. A software assignment still needs test and diff evidence before Complete succeeds.
+
+If the repair changes the case file or a golden file named by that case, merge stays refused until `fields.expectationChangeAccepted` is set to true on the repair task. The harness still requires a planted failure to be reported as that failure. A green report of a planted failure remains a self-check failure.
 
 ## Coverage loop
 
-The Test Lead receives one task per gap, status **backlog**, work kind **general**. The title starts with “Add coverage:”. The acceptance criteria ask for a case that fails until the behaviour is true and stays in the suite after it passes. A case file under `testing/cases/` whose text contains the catalogue id counts as covered, and that task is not opened. Running the review again does not duplicate an open task.
+The Test Lead receives one task per gap, status **backlog**, work kind **general**. The title starts with “Add coverage:”. Each gap is tracked as **missing**, **linked**, **executed**, or **verified**. A case file that mentions the catalogue id is **linked** and the task stays open. A saved run of that case is **executed**. A passing run is **verified**, and the task is then completed. Running the review again does not duplicate an open task.
+
+`nx-intellicad` stays short of verified until the passing run’s host version or runner config names IntelliCAD. A mock pass does not verify it.
 
 These items are already proved by the self-check, so they do not open tasks:
 
@@ -116,7 +126,7 @@ These items are already proved by the self-check, so they do not open tasks:
 - Cut-length drift is named.
 - A stale completion nonce is an infrastructure failure.
 
-These items open a Test Lead task until a case covers them:
+These items open a Test Lead task until a passing run verifies them:
 
 | Catalogue id | Workflow |
 |--------------|----------|
@@ -130,9 +140,20 @@ These items open a Test Lead task until a case covers them:
 
 Those coverage tasks are the request to add the cases. The second ATF window, the operator checks, and the IntelliCAD pass are not executed by `npm run self-check`.
 
+## End-to-end check
+
+The check that shows the workforce can carry a detected defect through to a verified fix:
+
+1. Introduce a harmless reporting defect that turns one planted failure green.
+2. `npm run self-check` fails and writes one repair.
+3. Dispatch that repair once. A second Dispatch does not start a second job.
+4. The Cursor job runs on an isolated branch. The independent harness shows the original build failing and the candidate passing for the expected reason.
+5. Merge stays on the existing approval. The task stays open.
+6. The task closes only after the same case passes on the merge commit.
+
 ## Limits
 
-The repair loop assigns the Software Engineer. It does not mark ATF green by itself, and it does not change a baseline, a skip, or a quarantine unless that decision is written on the repair task first.
+The repair loop assigns the Software Engineer and, after approval, queues one Cursor job. It does not merge, and it does not mark ATF green by itself. A baseline, a skip, a quarantine, or an expected result changes only after that change is written on the repair task.
 
 An NX assertion failure is a reproduction for the NX team. There is no virtual NX employee, and the loop does not change ATF so the assertion passes.
 
