@@ -29,7 +29,11 @@ Browser automation uses Playwright Chromium, installed with `npx playwright inst
 
 ## Headless CI
 
-From the repo: `node --import tsx scripts/atf-run.ts --library <path>`. Optional `--suite`, `--case`, `--tag`, `--flow <id> --row <index>`, `--junit`, and `--markdown`. `--flow` replays NX command nodes for that flow’s data rows. It does not click the NX window. Library fixtures live under `<library>/testing/fixtures/`.
+From the repo: `node --import tsx scripts/atf-run.ts --library <path>`. Optional `--suite`, `--case`, `--tag`, `--flow <id> --row <index>`, `--junit`, and `--markdown`. `--flow` is an **NX command sweep** (NX command nodes only; the report is labeled that way). It does not run the flow graph. Library fixtures live under `<library>/testing/fixtures/`. An actual viewport pick reads selection from the target’s NX JSON-RPC URL (`nx.getSelection`).
+
+A suite whose purpose is **sweep** is the one to put on a CI schedule. ATF does not run that schedule itself. Example: `node --import tsx scripts/atf-run.ts --library <path> --suite SUITE-NX-SWEEP`. A suite whose purpose is **release** also writes `testing/releases/<runId>.json` (run id, JUnit path, artifact paths). Target profile and template names are printed on the Markdown report. ATF does not probe a Sentinel dongle before launch. A missing drawing fixture fails with `fixture_error` before the process starts.
+
+The two loops are described in [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library, runs a small set of cases through `scripts/atf-run.ts`, and decides from the process exit code, the JUnit file, and the files under `testing/runs`. Put that command on the same CI schedule. It does not call a model. Saving a run also writes the failure tasks into that library. `node --import tsx scripts/atf-self-check.ts --review-library <path>` reads recent runs and refreshes those tasks, including coverage gaps for workflows the suite does not prove. Planted self-check cases are skipped. There is no in-app scheduler. `--proposal-library <path>` copies a self-check disagreement into that library as a repair task and adds the Software Engineer role if the desk does not have one. The repair waits in **founder review**. The script does not create a branch and does not merge.
 
 ## What is not configured here
 

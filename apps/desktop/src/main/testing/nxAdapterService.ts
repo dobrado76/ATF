@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
   buildRerunCommand,
   classifyNxProcessFailure,
+  flippedAssertionLabels,
   cleanupDisposableWorkspace,
   evaluateAssertionPack,
   executeNxHttpRpc,
@@ -28,7 +29,7 @@ import {
   type TestTarget,
 } from '@mmg/domain/testing';
 
-export async function runNxAdapterCase(
+async function executeNxAdapterCase(
   libraryRoot: string,
   runId: string,
   tc: TestCase,
@@ -352,4 +353,40 @@ export async function runNxAdapterCase(
       artifacts,
     };
   }
+}
+
+function withRetryLabel(result: TestCaseResult): TestCaseResult {
+  return {
+    ...result,
+    summary: `retry 1 of 1. ${result.summary ?? ''}`.trim(),
+    errorMessage: result.errorMessage ? `retry 1 of 1. ${result.errorMessage}` : result.errorMessage,
+  };
+}
+
+/** One retry after a hung command, then an optional second executable. */
+export async function runNxAdapterCase(
+  libraryRoot: string,
+  runId: string,
+  tc: TestCase,
+  target: TestTarget | undefined,
+): Promise<TestCaseResult> {
+  let result = await executeNxAdapterCase(libraryRoot, runId, tc, target);
+  if (result.failureCategory === 'timeout') {
+    const second = await executeNxAdapterCase(libraryRoot, runId, tc, target);
+    result = withRetryLabel(second);
+    if (result.failureCategory === 'timeout') return result;
+  }
+  const alternate = target?.alternateExecutablePath?.trim();
+  if (!target || !alternate || !tc.nxSpec || alternate === (tc.nxSpec.executablePath || target.executablePath)) return result;
+  const altTarget: TestTarget = { ...target, executablePath: alternate, alternateExecutablePath: undefined };
+  const altCase: TestCase = {
+    ...tc,
+    nxSpec: { ...tc.nxSpec, executablePath: alternate },
+  };
+  const compared = await runNxAdapterCase(libraryRoot, runId, altCase, altTarget);
+  const flipped = flippedAssertionLabels(result.assertions, compared.assertions);
+  return {
+    ...result,
+    summary: `${result.summary ?? ''} Two builds. Flipped assertions: ${flipped.length ? flipped.join(', ') : 'none'}.`.trim(),
+  };
 }

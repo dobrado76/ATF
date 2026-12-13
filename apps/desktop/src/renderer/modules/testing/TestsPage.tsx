@@ -91,6 +91,7 @@ function statusBadgeStyle(status: string): React.CSSProperties {
 
 export function TestsPage() {
   const libraryOpen = useAppStore((s) => Boolean(s.status?.open));
+  const libraryRoot = useAppStore((s) => s.status?.root ?? '');
   const appReady = useAppStore((s) => s.ready);
 
   const [tab, setTab] = useState<TabKey>('cases');
@@ -120,6 +121,9 @@ export function TestsPage() {
   const [tWorkDir, setTWorkDir] = useState('');
   const [tWindowTitle, setTWindowTitle] = useState('');
   const [tHealthUrl, setTHealthUrl] = useState('');
+  const [tProfileName, setTProfileName] = useState('');
+  const [tTemplateName, setTTemplateName] = useState('');
+  const [tAlternateExe, setTAlternateExe] = useState('');
   const [healthStatus, setHealthStatus] = useState<Record<string, { ok: boolean; message: string }>>({});
 
   // Case form state
@@ -129,6 +133,8 @@ export function TestsPage() {
   const [cKind, setCKind] = useState<TestCaseKind>('http_api');
   const [cTier, setCTier] = useState<TestExecutionTier>('algorithmic');
   const [cPriority, setCPriority] = useState<TestCasePriority>('high');
+  const [cRisk, setCRisk] = useState<TestCase['risk']>('medium');
+  const [cJiraKey, setCJiraKey] = useState('');
   const [cTargetId, setCTargetId] = useState('');
   const [cCommand, setCCommand] = useState('');
   const [cWorkDir, setCWorkDir] = useState('');
@@ -156,6 +162,9 @@ export function TestsPage() {
   const [sTargetId, setSTargetId] = useState('');
   const [sCaseIds, setSCaseIds] = useState<string[]>([]);
   const [sStopOnFailure, setSStopOnFailure] = useState(false);
+  const [sPurpose, setSPurpose] = useState<TestSuite['purpose']>('smoke');
+  const [approvedBy, setApprovedBy] = useState('tester');
+  const [goldenPath, setGoldenPath] = useState('golden/opening-cut-list.csv');
 
   // Selected run & active run
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
@@ -249,6 +258,9 @@ export function TestsPage() {
     setTWorkDir('');
     setTWindowTitle('');
     setTHealthUrl('');
+    setTProfileName('');
+    setTTemplateName('');
+    setTAlternateExe('');
   };
 
   const handleSaveTarget = async (e: React.FormEvent) => {
@@ -262,6 +274,9 @@ export function TestsPage() {
       workingDirectory: tWorkDir.trim() || undefined,
       windowTitlePattern: tWindowTitle.trim() || undefined,
       healthCheckUrl: tHealthUrl.trim() || undefined,
+      profileName: tProfileName.trim() || undefined,
+      templateName: tTemplateName.trim() || undefined,
+      alternateExecutablePath: tAlternateExe.trim() || undefined,
     });
     if (!res.ok) {
       flashStatus(res.errors.join(' '));
@@ -286,6 +301,8 @@ export function TestsPage() {
     setCKind('http_api');
     setCTier('algorithmic');
     setCPriority('high');
+    setCRisk('medium');
+    setCJiraKey('');
     setCTargetId(targets[0]?.id ?? '');
     setCCommand('');
     setCWorkDir('');
@@ -312,6 +329,8 @@ export function TestsPage() {
     setCKind(tc.kind);
     setCTier(tc.tier);
     setCPriority(tc.priority);
+    setCRisk(tc.risk ?? 'medium');
+    setCJiraKey(tc.requirementLinks?.find((link) => link.system === 'jira')?.key ?? '');
     setCTargetId(tc.targetId ?? '');
     setCCommand(tc.command ?? '');
     setCWorkDir(tc.workingDirectory ?? '');
@@ -344,13 +363,20 @@ export function TestsPage() {
     const jsonAssertions: HttpJsonAssertion[] = cJsonPath.trim()
       ? [{ path: cJsonPath.trim(), op: cJsonExpected.trim() ? 'equals' : 'exists', expected: cJsonExpected.trim() || undefined }]
       : [];
+    const existing = editingCaseId ? cases.find((item) => item.id === editingCaseId) : undefined;
+    const { id: _existingId, createdAt: _createdAt, updatedAt: _updatedAt, ...kept } = existing ?? {};
+    const jira = cJiraKey.trim();
+    const otherLinks = (existing?.requirementLinks ?? []).filter((link) => link.system !== 'jira');
     const res = await window.mmg.testing.saveCase({
+      ...kept,
       id: editingCaseId ?? undefined,
       title: cTitle,
       folder: cFolder,
       kind: cKind,
       tier: cKind === 'computer_use' ? (cTier === 'algorithmic' ? 'computer_use_local' : cTier) : 'algorithmic',
       priority: cPriority,
+      risk: cRisk,
+      requirementLinks: jira ? [...otherLinks, { key: jira, system: 'jira' as const }] : otherLinks,
       targetId: cTargetId || undefined,
       command: cKind === 'cli' || cKind === 'vitest' || cKind === 'playwright' ? cCommand : undefined,
       workingDirectory: cWorkDir.trim() || undefined,
@@ -417,6 +443,7 @@ export function TestsPage() {
     setSTargetId('');
     setSCaseIds([]);
     setSStopOnFailure(false);
+    setSPurpose('smoke');
   };
 
   const handleSaveSuite = async (e: React.FormEvent) => {
@@ -428,6 +455,7 @@ export function TestsPage() {
       targetId: sTargetId || undefined,
       caseIds: sCaseIds,
       stopOnFailure: sStopOnFailure,
+      purpose: sPurpose,
     });
     if (!res.ok) {
       flashStatus(res.errors.join(' '));
@@ -577,6 +605,18 @@ export function TestsPage() {
               </>
             )}
             <label style={{ fontSize: 12 }}>
+              Profile name
+              <input value={tProfileName} onChange={(e) => setTProfileName(e.target.value)} placeholder="NX production" style={{ width: '100%', marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              Template name
+              <input value={tTemplateName} onChange={(e) => setTTemplateName(e.target.value)} placeholder="Floor template" style={{ width: '100%', marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              Second executable (two-build compare)
+              <input value={tAlternateExe} onChange={(e) => setTAlternateExe(e.target.value)} placeholder="C:\Builds\previous\App.exe" style={{ width: '100%', marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12 }}>
               Working directory (optional)
               <input value={tWorkDir} onChange={(e) => setTWorkDir(e.target.value)} placeholder="F:\Sites\MyApp" style={{ width: '100%', marginTop: 4 }} />
             </label>
@@ -631,6 +671,9 @@ export function TestsPage() {
                         setTWorkDir(t.workingDirectory ?? '');
                         setTWindowTitle(t.windowTitlePattern ?? '');
                         setTHealthUrl(t.healthCheckUrl ?? '');
+                        setTProfileName(t.profileName ?? '');
+                        setTTemplateName(t.templateName ?? '');
+                        setTAlternateExe(t.alternateExecutablePath ?? '');
                       }}
                     >
                       Edit
@@ -666,6 +709,19 @@ export function TestsPage() {
               <label style={{ fontSize: 12 }}>
                 Folder / Section
                 <input value={cFolder} onChange={(e) => setCFolder(e.target.value)} placeholder="API / Smoke" style={{ width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Risk
+                <select value={cRisk ?? 'medium'} onChange={(e) => setCRisk(e.target.value as TestCase['risk'])} style={{ width: '100%', marginTop: 4 }}>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Jira key
+                <input value={cJiraKey} onChange={(e) => setCJiraKey(e.target.value)} placeholder="NX-123" style={{ width: '100%', marginTop: 4 }} />
               </label>
               <label style={{ fontSize: 12 }}>
                 Priority
@@ -913,6 +969,23 @@ export function TestsPage() {
                           <button
                             type="button"
                             className="btn btn-secondary"
+                            onClick={() => {
+                              void (async () => {
+                                const { id: _id, createdAt: _created, updatedAt: _updated, ...copy } = tc;
+                                const saved = await window.mmg.testing.saveCase({
+                                  ...copy,
+                                  title: `${tc.title} (copy)`,
+                                });
+                                flashStatus(saved.ok ? `Cloned "${saved.testCase.title}".` : saved.errors.join(' '));
+                                void loadAll();
+                              })();
+                            }}
+                          >
+                            Clone
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
                             onClick={async () => {
                               await window.mmg.testing.deleteCase(tc.id);
                               void loadAll();
@@ -953,6 +1026,17 @@ export function TestsPage() {
                 ))}
               </select>
             </label>
+            <label style={{ fontSize: 12 }}>
+              Purpose
+              <select value={sPurpose ?? 'smoke'} onChange={(e) => setSPurpose(e.target.value as TestSuite['purpose'])} style={{ width: '100%', marginTop: 4 }}>
+                <option value="smoke">Smoke</option>
+                <option value="sweep">Sweep (CI schedule)</option>
+                <option value="release">Release</option>
+              </select>
+            </label>
+            <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
+              Sweep is what CI runs on a schedule. There is no in-app scheduler. Release writes a note under testing/releases.
+            </p>
             <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="checkbox" checked={sStopOnFailure} onChange={(e) => setSStopOnFailure(e.target.checked)} />
               Stop suite on first failure
@@ -1022,6 +1106,7 @@ export function TestsPage() {
                         setEditingSuiteId(s.id);
                         setSName(s.name);
                         setSDesc(s.description ?? '');
+                        setSPurpose(s.purpose ?? 'smoke');
                         setSTargetId(s.targetId ?? '');
                         setSCaseIds(s.caseIds);
                         setSStopOnFailure(Boolean(s.stopOnFailure));
@@ -1241,6 +1326,67 @@ export function TestsPage() {
                     )}
                     {res.errorMessage && (
                       <div style={{ fontSize: 12, color: '#f87171', marginTop: 4 }}>{res.errorMessage}</div>
+                    )}
+                    {res.rerunCommand && (
+                      <div style={{ fontSize: 12, marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <code style={{ fontSize: 11 }}>{res.rerunCommand}</code>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(res.rerunCommand!);
+                            flashStatus('Copied case rerun command');
+                          }}
+                        >
+                          Copy rerun
+                        </button>
+                      </div>
+                    )}
+                    {res.artifacts.length > 0 && (
+                      <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {res.artifacts.map((artifact) => (
+                          <div key={artifact.relativePath} style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              onClick={() => {
+                                const abs = `${libraryRoot.replace(/[\\/]+$/, '')}\\${artifact.relativePath.replace(/\//g, '\\')}`;
+                                void window.mmg.shell.openPath(abs);
+                              }}
+                            >
+                              Open {artifact.label}
+                            </button>
+                            <span style={{ color: 'var(--text-muted)' }}>{artifact.relativePath}</span>
+                            {(artifact.kind === 'export' || artifact.relativePath.toLowerCase().endsWith('.csv')) && (
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                onClick={() => {
+                                  void window.mmg.testing.approveGolden({
+                                    runId: selectedRun.id,
+                                    artifactRelativePath: artifact.relativePath,
+                                    goldenRelativePath: goldenPath,
+                                    approvedBy,
+                                  }).then(() => {
+                                    flashStatus(`Approved golden as ${approvedBy}.`);
+                                    void loadAll();
+                                  });
+                                }}
+                              >
+                                Approve as golden
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        <label style={{ fontSize: 11 }}>
+                          Approved by
+                          <input value={approvedBy} onChange={(e) => setApprovedBy(e.target.value)} style={{ marginLeft: 6 }} />
+                        </label>
+                        <label style={{ fontSize: 11 }}>
+                          Golden path
+                          <input value={goldenPath} onChange={(e) => setGoldenPath(e.target.value)} style={{ marginLeft: 6, width: 220 }} />
+                        </label>
+                      </div>
                     )}
 
                     {res.assertions.length > 0 && (

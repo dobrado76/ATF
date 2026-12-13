@@ -56,7 +56,12 @@ const BASE_TEMPLATES: PositionTemplate[] = [
   {
     key: 'software_engineer',
     title: 'Software Engineer',
-    responsibilities: ['Implement scoped changes', 'Record diffs and test results'],
+    responsibilities: [
+      'After approval, add a regression that fails on the current build, then implement the fix on a branch',
+      'Do not merge from the proposal',
+      'Do not mark a run passed, and do not change the external harness, baselines, skips, or quarantines unless the approved proposal names that change',
+      'Record the diff and the independent self-check',
+    ],
     requiredCapabilities: ['code', 'tests'],
   },
   {
@@ -201,6 +206,8 @@ const BASE_TEMPLATES: PositionTemplate[] = [
       'Give deterministic checks to the Scripted Tester and GUI passes to the Computer Use Operator',
       'Keep most coverage in scripts that run with no model',
       'Read the evidence. Do not drive the product',
+      'Every distinct test failure becomes one investigation. A reproducible ATF defect becomes a repair for the Software Engineer and waits for approval',
+      'Add cases for workflows the suite does not prove yet. A case ATF correctly reports as failed is a pass of the self-check',
     ],
     requiredCapabilities: ['plan', 'delegate', 'review'],
   },

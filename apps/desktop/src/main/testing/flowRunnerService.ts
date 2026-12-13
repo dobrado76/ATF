@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import {
@@ -22,9 +23,14 @@ import {
   buildFlowRowRerunCommand,
   nxCaseFromFlowNode,
   planViewportPick,
-  verifyViewportSelection,
+  planWindowSelection,
+  reportViewportPick,
+  queryNxActiveSelection,
+  executeNxHttpRpc,
+  NX_COMMAND_CATALOG,
   saveTestFlow,
   saveVisualBaselineMeta,
+  seedNxLaunchExamples,
   type TestFlow,
   type TestFlowNode,
   type TestFlowNodeResult,
@@ -35,7 +41,9 @@ import { libraryService } from '../libraryService.js';
 import { computerUseService } from '../workforce/computerUseService.js';
 import { runNxAdapterCase } from './nxAdapterService.js';
 import {
+  capturePrimaryScreenPng,
   checkUnexpectedWindowsModal,
+  dragScreenPoints,
   executeWindowsUiaAction,
   clickScreenPoint,
   readWindowsUiaProperties,
@@ -368,6 +376,10 @@ export const flowRunnerService = {
     return deleteTestFlow(requireRoot(), id);
   },
 
+  seedNxExamples(): { written: string[] } {
+    return seedNxLaunchExamples(requireRoot());
+  },
+
   exportPlaywright(flowId: string): string {
     const root = requireRoot();
     const flow = getTestFlow(root, flowId);
@@ -384,7 +396,12 @@ export const flowRunnerService = {
     return true;
   },
 
-  async runFlow(flowId: string, rowIndex?: number): Promise<TestFlowRun> {
+  async runFlow(
+    flowId: string,
+    rowIndex?: number,
+    startNodeId?: string,
+    inputVars?: Record<string, string>,
+  ): Promise<TestFlowRun> {
     const root = requireRoot();
     const flow = getTestFlow(root, flowId);
     if (!flow) throw new Error(`Unknown flow ${flowId}`);
@@ -394,7 +411,7 @@ export const flowRunnerService = {
       const rowResults: import('@mmg/domain/testing').TestFlowRowResult[] = [];
       let last!: TestFlowRun;
       for (const entry of expanded) {
-        last = await flowRunnerService.runFlow(flowId, entry.index);
+        last = await flowRunnerService.runFlow(flowId, entry.index, startNodeId, inputVars);
         const failedNode = Object.values(last.nodeResults).find(
           (r) => r.status === 'failed' || r.status === 'error' || r.status === 'blocked',
         );
@@ -427,6 +444,7 @@ export const flowRunnerService = {
     const vars: Record<string, unknown> = {
       ...(target?.baseUrl ? { baseUrl: target.baseUrl } : {}),
       ...flow.variables,
+      ...(inputVars ?? {}),
       ...(activeRow?.row ?? {}),
     };
 
@@ -458,7 +476,10 @@ export const flowRunnerService = {
     };
 
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
-    const queue: string[] = [start.id];
+    if (startNodeId && !byId.has(startNodeId)) {
+      throw new Error(`Flow "${flow.name}" has no step ${startNodeId}.`);
+    }
+    const queue: string[] = [startNodeId && byId.has(startNodeId) ? startNodeId : start.id];
     const maxVisits = Math.max(50, flow.nodes.length * 4);
     let visits = 0;
 
@@ -678,18 +699,9 @@ export const flowRunnerService = {
             errorMessage: passed ? undefined : `Exceeded perf budget: ${elapsed}ms > ${budgetMs}ms`,
           };
         } else if (node.kind === 'windows_uia_action') {
-          const modal = await checkUnexpectedWindowsModal({});
-          if (modal.blocked) {
-            result = {
-              nodeId: node.id,
-              nodeLabel: node.label,
-              kind: node.kind,
-              status: 'error',
-              startedAt: nodeStartIso,
-              endedAt: new Date().toISOString(),
-              durationMs: Date.now() - nodeT0,
-              errorMessage: `Blocked by unexpected modal "${modal.dialogTitle ?? 'Dialog'}": ${modal.dialogText ?? ''}`,
-            };
+          const modalWatch = await watchFlowModal(root, run.id, node, vars);
+          if (modalWatch.blocked) {
+            result = modalWatch.blocked;
           } else {
             const actRes = await executeWindowsUiaAction({
               windowTitlePattern: interpolateTemplate(node.config.windowTitlePattern ?? '', vars),
@@ -705,12 +717,17 @@ export const flowRunnerService = {
               startedAt: nodeStartIso,
               endedAt: new Date().toISOString(),
               durationMs: Date.now() - nodeT0,
-              summary: actRes.message,
+              summary: [modalWatch.note, actRes.message].filter(Boolean).join(' '),
               errorMessage: actRes.ok ? undefined : actRes.message,
               matchedControl: actRes.matchedControl,
+              actual: modalWatch.dialogText,
             };
           }
         } else if (node.kind === 'windows_uia_checkpoint') {
+          const modalWatch = await watchFlowModal(root, run.id, node, vars);
+          if (modalWatch.blocked) {
+            result = modalWatch.blocked;
+          } else {
           const props = await readWindowsUiaProperties({
             windowTitlePattern: interpolateTemplate(node.config.windowTitlePattern ?? '', vars),
             locator: interpolateTemplate(node.config.uiaLocator ?? '', vars),
@@ -740,21 +757,26 @@ export const flowRunnerService = {
           } else if (ck === 'selected') {
             passed = props.exists && props.isSelected === true;
             actual = props.isSelected ? 'selected' : 'not selected';
+          } else if (ck === 'closed') {
+            passed = !props.exists;
+            actual = props.exists ? 'still open' : 'closed';
           }
+          const checkpointPassed = ck === 'closed' ? passed : props.ok && passed;
           result = {
             nodeId: node.id,
             nodeLabel: node.label,
             kind: node.kind,
-            status: props.ok && passed ? 'passed' : 'failed',
+            status: checkpointPassed ? 'passed' : 'failed',
             startedAt: nodeStartIso,
             endedAt: new Date().toISOString(),
             durationMs: Date.now() - nodeT0,
             summary: `${ck}: expected ${expected || ck}, actual ${actual}`,
-            errorMessage: props.ok && passed ? undefined : props.message ?? `${ck} failed`,
+            errorMessage: checkpointPassed ? undefined : props.message ?? `${ck} failed`,
             matchedControl: props.matchedControl,
             expected: expected || ck,
             actual,
           };
+          }
         } else if (node.kind === 'subflow') {
           const childId = node.config.subflowId?.trim();
           if (!childId) {
@@ -780,7 +802,12 @@ export const flowRunnerService = {
               errorMessage: 'A flow cannot invoke itself as a subflow.',
             };
           } else {
-            const childRun = await flowRunnerService.runFlow(childId);
+            const childRun = await flowRunnerService.runFlow(
+              childId,
+              undefined,
+              undefined,
+              readSubflowInputs(node.config.subflowInputsText, vars),
+            );
             result = {
               nodeId: node.id,
               nodeLabel: node.label,
@@ -804,6 +831,9 @@ export const flowRunnerService = {
           const nxCase = nxCaseFromFlowNode(flow, node, vars);
           const nxRes = await runNxAdapterCase(root, run.id, nxCase, target);
           if (nxRes.modelSnapshot) vars.nxModel = nxRes.modelSnapshot;
+          if (node.config.nxMode === 'http_rpc' && node.config.nxRpcUrl) {
+            vars.nxRpcUrl = interpolateTemplate(node.config.nxRpcUrl, vars);
+          }
           if (node.config.outputVar) vars[node.config.outputVar] = nxRes;
           const failedAssertion = nxRes.assertions.find((a) => !a.passed);
           result = {
@@ -835,26 +865,39 @@ export const flowRunnerService = {
           } else {
             const num = (value: number | undefined, fallback: number) =>
               typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-            const plan = planViewportPick({
-              model,
-              entityId: interpolateTemplate(node.config.nxEntityId ?? '', vars) || undefined,
-              filter: {
-                memberType: interpolateTemplate(node.config.nxMemberType ?? '', vars) || undefined,
-                openingId: interpolateTemplate(node.config.nxOpeningId ?? '', vars) || undefined,
-                section: interpolateTemplate(node.config.nxSection ?? '', vars) || undefined,
-              },
-              point: { x: num(node.config.nxWorldX, 0), y: num(node.config.nxWorldY, 0) },
-              transform: {
-                worldMinX: num(node.config.nxWorldMinX, 0),
-                worldMinY: num(node.config.nxWorldMinY, 0),
-                worldMaxX: num(node.config.nxWorldMaxX, 1000),
-                worldMaxY: num(node.config.nxWorldMaxY, 1000),
-                viewportX: num(node.config.nxViewportX, 0),
-                viewportY: num(node.config.nxViewportY, 0),
-                viewportWidth: num(node.config.nxViewportWidth, 800),
-                viewportHeight: num(node.config.nxViewportHeight, 600),
-              },
-            });
+            const pickFilter = {
+              memberType: interpolateTemplate(node.config.nxMemberType ?? '', vars) || undefined,
+              openingId: interpolateTemplate(node.config.nxOpeningId ?? '', vars) || undefined,
+              section: interpolateTemplate(node.config.nxSection ?? '', vars) || undefined,
+            };
+            const entityId = interpolateTemplate(node.config.nxEntityId ?? '', vars) || undefined;
+            const transform = {
+              worldMinX: num(node.config.nxWorldMinX, 0),
+              worldMinY: num(node.config.nxWorldMinY, 0),
+              worldMaxX: num(node.config.nxWorldMaxX, 1000),
+              worldMaxY: num(node.config.nxWorldMaxY, 1000),
+              viewportX: num(node.config.nxViewportX, 0),
+              viewportY: num(node.config.nxViewportY, 0),
+              viewportWidth: num(node.config.nxViewportWidth, 800),
+              viewportHeight: num(node.config.nxViewportHeight, 600),
+            };
+            const windowMode = node.config.nxPickMode === 'window';
+            const plan = windowMode
+              ? planWindowSelection({
+                  model,
+                  entityId,
+                  filter: pickFilter,
+                  cornerA: { x: num(node.config.nxWorldX, 0), y: num(node.config.nxWorldY, 0) },
+                  cornerB: { x: num(node.config.nxWorldX2, 0), y: num(node.config.nxWorldY2, 0) },
+                  transform,
+                })
+              : planViewportPick({
+                  model,
+                  entityId,
+                  filter: pickFilter,
+                  point: { x: num(node.config.nxWorldX, 0), y: num(node.config.nxWorldY, 0) },
+                  transform,
+                });
             if (!plan.ok) {
               result = {
                 nodeId: node.id,
@@ -866,13 +909,37 @@ export const flowRunnerService = {
                 durationMs: Date.now() - nodeT0,
                 errorMessage: plan.message,
               };
+            } else if (!node.config.nxPerformClick) {
+              const report = reportViewportPick({
+                performClick: false,
+                expectedEntityId: plan.entityId,
+                screenX: plan.screenX,
+                screenY: plan.screenY,
+              });
+              const windowNote =
+                windowMode && 'screenX2' in plan
+                  ? ` Window corners project to (${plan.screenX}, ${plan.screenY}) and (${plan.screenX2}, ${plan.screenY2}).`
+                  : '';
+              result = {
+                nodeId: node.id,
+                nodeLabel: node.label,
+                kind: node.kind,
+                status: report.status,
+                startedAt: nodeStartIso,
+                endedAt: new Date().toISOString(),
+                durationMs: Date.now() - nodeT0,
+                summary: `${report.summary ?? ''}${windowNote}`,
+                expected: report.expected,
+                actual: report.actual,
+              };
             } else {
-              let clickError: string | undefined;
-              if (node.config.nxPerformClick) {
-                const click = await clickScreenPoint(plan.screenX, plan.screenY);
-                if (!click.ok) clickError = click.message;
-              }
-              if (clickError) {
+              const snapError = await sendNxSnap(node, vars, run.id);
+              const gesture = snapError
+                ? { ok: false as const, message: snapError }
+                : windowMode && 'screenX2' in plan
+                  ? await dragScreenPoints(plan.screenX, plan.screenY, plan.screenX2, plan.screenY2)
+                  : await clickScreenPoint(plan.screenX, plan.screenY);
+              if (!gesture.ok) {
                 result = {
                   nodeId: node.id,
                   nodeLabel: node.label,
@@ -881,41 +948,53 @@ export const flowRunnerService = {
                   startedAt: nodeStartIso,
                   endedAt: new Date().toISOString(),
                   durationMs: Date.now() - nodeT0,
-                  errorMessage: clickError,
+                  errorMessage: gesture.message,
                   expected: plan.entityId,
                 };
               } else {
-                const selection = Array.isArray(vars.nxSelection) ? vars.nxSelection.map(String) : [];
-                if (selection.length === 0 && node.config.nxRequireReadback !== true) {
-                  result = {
-                    nodeId: node.id,
-                    nodeLabel: node.label,
-                    kind: node.kind,
-                    status: 'passed',
-                    startedAt: nodeStartIso,
-                    endedAt: new Date().toISOString(),
-                    durationMs: Date.now() - nodeT0,
-                    summary: `Resolved ${plan.entityId} at screen (${plan.screenX}, ${plan.screenY}). Turn on selection readback after NX_GET_SELECTION.`,
-                    expected: plan.entityId,
-                    actual: 'selection not read back',
-                  };
-                } else {
-                  const check = verifyViewportSelection(plan.entityId, selection);
-                  result = {
-                    nodeId: node.id,
-                    nodeLabel: node.label,
-                    kind: node.kind,
-                    status: check.passed ? 'passed' : 'failed',
-                    startedAt: nodeStartIso,
-                    endedAt: new Date().toISOString(),
-                    durationMs: Date.now() - nodeT0,
-                    summary: `${check.label} @ (${plan.screenX}, ${plan.screenY})`,
-                    errorMessage: check.passed ? undefined : `${check.expected} vs ${check.actual}`,
-                    expected: check.expected,
-                    actual: check.actual,
-                  };
-                }
+                const rpcUrl =
+                  interpolateTemplate(node.config.nxRpcUrl ?? '', vars) ||
+                  (typeof vars.nxRpcUrl === 'string' ? vars.nxRpcUrl : '');
+                const queried = rpcUrl
+                  ? await queryNxActiveSelection(rpcUrl)
+                  : {
+                      ok: false as const,
+                      error:
+                        'Actual pick needs an NX JSON-RPC endpoint (nxRpcUrl) to read the active drawing selection after the click.',
+                    };
+                if (queried.ok) vars.nxSelection = queried.entityIds;
+                const report = reportViewportPick({
+                  performClick: true,
+                  expectedEntityId: plan.entityId,
+                  screenX: plan.screenX,
+                  screenY: plan.screenY,
+                  freshSelectionIds: queried.ok ? queried.entityIds : undefined,
+                  queryError: queried.ok ? undefined : queried.error,
+                });
+                result = {
+                  nodeId: node.id,
+                  nodeLabel: node.label,
+                  kind: node.kind,
+                  status: report.status,
+                  startedAt: nodeStartIso,
+                  endedAt: new Date().toISOString(),
+                  durationMs: Date.now() - nodeT0,
+                  summary: report.summary,
+                  errorMessage: report.errorMessage,
+                  expected: report.expected,
+                  actual: report.actual,
+                };
               }
+            }
+            if (result && node.config.nxCapturePlot && (result.status === 'passed' || result.status === 'failed')) {
+              const plot = await capturePlotBaseline(root, flow, node, run.id);
+              result = {
+                ...result,
+                status: result.status === 'passed' && plot.status === 'failed' ? 'failed' : result.status,
+                summary: [result.summary, plot.summary].filter(Boolean).join(' '),
+                errorMessage: result.errorMessage ?? plot.errorMessage,
+                screenshotRelativePath: plot.screenshotRelativePath ?? result.screenshotRelativePath,
+              };
             }
           }
         } else if (node.kind === 'flowise_bridge') {
@@ -1048,3 +1127,143 @@ export const flowRunnerService = {
     };
   },
 };
+
+function readSubflowInputs(text: string | undefined, vars: Record<string, unknown>): Record<string, string> {
+  const inputs: Record<string, string> = {};
+  for (const line of (text ?? '').split('\n')) {
+    const idx = line.indexOf('=');
+    if (idx <= 0) continue;
+    const key = line.slice(0, idx).trim();
+    if (!key) continue;
+    inputs[key] = interpolateTemplate(line.slice(idx + 1).trim(), vars);
+  }
+  return inputs;
+}
+
+async function saveStepPng(libraryRoot: string, runId: string, nodeId: string, suffix: string): Promise<string | undefined> {
+  const shot = await capturePrimaryScreenPng();
+  if (!shot.ok) return undefined;
+  const relative = `testing/runs/${runId}/artifacts/${nodeId}-${suffix}.png`;
+  const abs = path.join(libraryRoot, 'testing', 'runs', runId, 'artifacts', `${nodeId}-${suffix}.png`);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, shot.png);
+  return relative;
+}
+
+async function watchFlowModal(
+  libraryRoot: string,
+  runId: string,
+  node: TestFlowNode,
+  vars: Record<string, unknown>,
+): Promise<{ blocked?: TestFlowNodeResult; note?: string; dialogText?: string }> {
+  const title = interpolateTemplate(node.config.expectedDialogTitle ?? '', vars).trim();
+  const button = interpolateTemplate(node.config.expectedDialogButton ?? '', vars).trim();
+  const modal = await checkUnexpectedWindowsModal({
+    expectedDialog: title && button ? { titlePattern: title, clickButton: button } : undefined,
+  });
+  if (modal.blocked) {
+    const screenshotRelativePath = await saveStepPng(libraryRoot, runId, node.id, 'modal');
+    const now = new Date().toISOString();
+    return {
+      blocked: {
+        nodeId: node.id,
+        nodeLabel: node.label,
+        kind: node.kind,
+        status: 'error',
+        startedAt: now,
+        endedAt: now,
+        durationMs: 0,
+        errorMessage: `Blocked by unexpected modal "${modal.dialogTitle ?? 'Dialog'}": ${modal.dialogText ?? ''}`,
+        actual: modal.dialogText,
+        screenshotRelativePath,
+      },
+      dialogText: modal.dialogText,
+    };
+  }
+  if (modal.handledExpected) {
+    return {
+      note: `Dismissed "${modal.dialogTitle ?? title}".`,
+      dialogText: modal.dialogText,
+    };
+  }
+  return {};
+}
+
+async function sendNxSnap(node: TestFlowNode, vars: Record<string, unknown>, runId: string): Promise<string | undefined> {
+  const snap = node.config.nxSnap;
+  if (!snap || snap === 'none') return undefined;
+  if (!NX_COMMAND_CATALOG.some((entry) => entry.command === 'NX_SET_SNAP')) {
+    return 'NX has no NX_SET_SNAP command; the snap was not applied.';
+  }
+  const rpcUrl =
+    interpolateTemplate(node.config.nxRpcUrl ?? '', vars) || (typeof vars.nxRpcUrl === 'string' ? vars.nxRpcUrl : '');
+  if (!rpcUrl) {
+    return 'NX has no NX_SET_SNAP command; the snap was not applied.';
+  }
+  const sent = await executeNxHttpRpc(
+    rpcUrl,
+    {
+      mode: 'http_rpc',
+      rpcUrl,
+      drawingFile: 'active',
+      actions: [{ op: 'set_snap', command: 'NX_SET_SNAP', args: { mode: snap } }],
+    },
+    { runId, caseId: node.id, attemptId: node.id, workDir: os.tmpdir() },
+  );
+  if (!sent.ok) {
+    return sent.error.includes('NX_SET_SNAP') ? sent.error : `NX has no NX_SET_SNAP command; the snap was not applied. ${sent.error}`;
+  }
+  return undefined;
+}
+
+async function capturePlotBaseline(
+  libraryRoot: string,
+  flow: TestFlow,
+  node: TestFlowNode,
+  runId: string,
+): Promise<{ status: 'passed' | 'failed'; summary: string; errorMessage?: string; screenshotRelativePath?: string }> {
+  const shot = await capturePrimaryScreenPng();
+  if (!shot.ok) {
+    return { status: 'failed', summary: shot.message, errorMessage: shot.message };
+  }
+  const screenshotRelativePath = `testing/runs/${runId}/artifacts/${node.id}-plot.png`;
+  const shotAbs = path.join(libraryRoot, 'testing', 'runs', runId, 'artifacts', `${node.id}-plot.png`);
+  fs.mkdirSync(path.dirname(shotAbs), { recursive: true });
+  fs.writeFileSync(shotAbs, shot.png);
+  const baselineId = `nx-plot-${flow.id}-${node.id}`.replace(/[^a-zA-Z0-9_-]/g, '');
+  const baselinePngPath = path.join(libraryRoot, 'testing', 'baselines', `${baselineId}.png`);
+  const existing = getVisualBaseline(libraryRoot, baselineId);
+  if (!existing || !fs.existsSync(baselinePngPath)) {
+    fs.mkdirSync(path.dirname(baselinePngPath), { recursive: true });
+    fs.writeFileSync(baselinePngPath, shot.png);
+    const meta = await sharp(shot.png).metadata();
+    saveVisualBaselineMeta(libraryRoot, {
+      id: baselineId,
+      name: node.label,
+      screen: flow.name,
+      imageRelativePath: `testing/baselines/${baselineId}.png`,
+      width: meta.width ?? 1280,
+      height: meta.height ?? 720,
+      masks: [],
+      approvedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    return {
+      status: 'passed',
+      summary: `Saved plot baseline "${baselineId}". Approve overwrites it.`,
+      screenshotRelativePath,
+    };
+  }
+  const baseImg = await sharp(baselinePngPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const actImg = await sharp(shot.png).resize(baseImg.info.width, baseImg.info.height).ensureAlpha().raw().toBuffer();
+  const cmp = compareRgbaBuffers(baseImg.data, actImg, baseImg.info.width, baseImg.info.height, {
+    thresholdPct: 0.5,
+    masks: existing.masks,
+  });
+  return {
+    status: cmp.passed ? 'passed' : 'failed',
+    summary: `Plot diff: ${cmp.diffPct}% (budget <= ${cmp.thresholdPct}%).`,
+    errorMessage: cmp.passed ? undefined : `Plot diff ${cmp.diffPct}% exceeded ${cmp.thresholdPct}%`,
+    screenshotRelativePath,
+  };
+}

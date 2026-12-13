@@ -30,7 +30,7 @@ Write the outcome in the name: who does what, under which condition, and what th
 | Some | Computer Use for a path a script cannot reach | JEV picks local first |
 | Rare | Computer Use on a stronger model | Still waits for Approve |
 
-The Test Lead plans that split. The Scripted Tester authors and repairs scripts. The Computer Use Operator drives only the remainder, after a person clicks Approve. See topics/testing/computer-use.md.
+The Test Lead plans that split. The Scripted Tester authors and repairs scripts. The Computer Use Operator drives only the remainder, after a person clicks Approve. The Software Engineer changes ATF itself, on a branch, after a person approves a reproduced failure. See topics/testing/computer-use.md.
 
 ## Read next
 

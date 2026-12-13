@@ -136,4 +136,63 @@ describe('Domain Assertions & Canonicalised Golden Diff', () => {
     });
     expect(ambiguous.ok).toBe(false);
   });
+
+  it('fails a missing geometry field and checks members outside the filter', () => {
+    const length = evaluateDomainAssertions(sampleModel, [
+      {
+        id: 'len',
+        label: 'Joist length',
+        kind: 'numeric_tolerance',
+        filter: { memberType: 'joist', openingId: 'O-03' },
+        field: 'lengthMm',
+        expected: 3600,
+        tolerance: 1,
+        unit: 'mm',
+      },
+    ]);
+    expect(length[0]?.passed).toBe(false);
+    expect(length[0]?.actual).toContain('model dump has no lengthMm');
+
+    const outside = evaluateDomainAssertions(
+      {
+        entities: sampleModel.entities,
+        reopenedEntities: sampleModel.entities.map((entity) =>
+          entity.id === 'J-03A' ? { ...entity, section: 'changed' } : entity,
+        ),
+      },
+      [
+        {
+          id: 'out',
+          label: 'Unchanged outside this filter',
+          kind: 'unchanged_outside',
+          filter: { memberType: 'joist', openingId: 'O-03' },
+        },
+      ],
+    );
+    expect(outside[0]?.passed).toBe(true);
+
+    const absent = evaluateDomainAssertions(sampleModel, [
+      { id: 'abs', label: 'Drawing B excludes drawing A ids', kind: 'ids_absent', ids: ['J-03A'] },
+    ]);
+    expect(absent[0]?.passed).toBe(false);
+    expect(absent[0]?.actual).toContain('J-03A');
+  });
+
+  it('puts save/reopen, the view, and the golden independent check on the NX case', () => {
+    const flow = createFramingShowcaseFlow();
+    const nx = flow.nodes.find((n) => n.kind === 'nx_command')!;
+    nx.config.nxCheckPersistence = true;
+    nx.config.nxUnchangedOutside = true;
+    nx.config.nxViewName = 'PLAN_L2';
+    nx.config.nxLengthMm = 3600;
+    nx.config.nxUndo = true;
+    nx.config.nxGoldenRelativePath = 'golden/opening-cut-list.csv';
+    const tc = nxCaseFromFlowNode({ id: 'FLW-1', name: flow.name }, nx, flow.dataRows![0]!);
+    expect(tc.nxSpec?.actions.some((action) => action.op === 'set_view')).toBe(true);
+    expect(tc.nxSpec?.actions.some((action) => action.op === 'undo' && action.command === 'NX_UNDO')).toBe(true);
+    expect(tc.nxSpec?.actions.some((action) => action.op === 'save_reopen')).toBe(true);
+    expect(tc.assertionPack?.domainRules?.some((rule) => rule.kind === 'unchanged_outside')).toBe(true);
+    expect(tc.assertionPack?.domainRules?.some((rule) => rule.kind === 'numeric_tolerance' && rule.kind === 'numeric_tolerance' && 'field' in rule && rule.field === 'lengthMm')).toBe(true);
+    expect(tc.assertionPack?.goldenCheckpoints?.[0]?.label).toBe('Exported cut list');
+  });
 });

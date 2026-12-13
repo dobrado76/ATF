@@ -37,6 +37,7 @@ import {
   summarizeResults,
   toJUnitXml,
   toMarkdownReport,
+  writeReleaseNote,
   validateCompletionManifest,
   type FailureCategory,
   type StructuredModelSnapshot,
@@ -568,27 +569,28 @@ async function runFlowEngineeringCli(flowId: string, rowText: string | undefined
     results.push({
       ...last,
       caseId: `${flow.id}#${entry.index}`,
-      caseTitle: `${flow.name} [${entry.label}]`,
+      caseTitle: `NX command sweep: ${flow.name} [${entry.label}]`,
       status: failed ? failed.status : 'passed',
       failureCategory: failed?.failureCategory,
       rerunCommand,
       summary: [
+        'NX command sweep: NX command nodes only. Does not run UIA, viewport picks, branches, or subflows.',
         nodeResults.map((r) => r.summary || r.status).join('; '),
-        uiSkipped ? `${uiSkipped} UI/viewport step(s) skipped in model-free CLI` : '',
-      ].filter(Boolean).join('. '),
+        uiSkipped ? `${uiSkipped} desktop step(s) not included` : '',
+      ].filter(Boolean).join(' '),
       errorMessage: failed?.errorMessage,
       assertions: nodeResults.flatMap((r) => r.assertions),
       artifacts: nodeResults.flatMap((r) => r.artifacts),
     });
-    console.log(`[${(failed ?? last).status.toUpperCase()}] ${flow.name} [${entry.label}]`);
+    console.log(`[NX command sweep ${(failed ?? last).status.toUpperCase()}] ${flow.name} [${entry.label}]`);
   }
   const { counts, tierBreakdown } = summarizeResults(results);
   const hasInfraError = results.some((r) => r.failureCategory && r.failureCategory !== 'product_failure');
   const run: TestRun = {
     id: runId,
-    suiteName: `${flow.name} rows`,
+    suiteName: `NX command sweep: ${flow.name}`,
     status: counts.error > 0 ? 'error' : counts.failed > 0 ? 'failed' : 'passed',
-    buildMetadata: { runnerConfig: 'headless-flow-nx-rows' },
+    buildMetadata: { runnerConfig: 'nx-command-sweep' },
     rerunCommand: buildFlowRowRerunCommand(resolvedRoot, flow.id, selected[0]?.index ?? 0),
     startedAt,
     endedAt: new Date().toISOString(),
@@ -640,6 +642,8 @@ async function main() {
       productVersion: process.env.ATF_PRODUCT_VERSION,
       hostVersion: process.env.ATF_HOST_VERSION,
       runnerConfig: 'headless-deterministic-ci',
+      profileName: (suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined)?.profileName,
+      templateName: (suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined)?.templateName,
     },
     rerunCommand: buildRerunCommand(resolvedRoot, { suiteId, caseId: caseIdArg, tag: tagArg }),
     startedAt,
@@ -653,6 +657,10 @@ async function main() {
   run.diffFromLastPass = computeRunDiffFromLastPass(run, previousRuns);
 
   saveTestRun(resolvedRoot, run);
+  if (suite?.purpose === 'release') {
+    const note = writeReleaseNote(resolvedRoot, run);
+    console.log(`Wrote release note to ${note}`);
+  }
   const md = toMarkdownReport(run);
   console.log('\n' + md);
   if (junitPath) {

@@ -627,6 +627,7 @@ export * from './workLogMilestones.js';
 export * from './workLogMilestonesStore.js';
 export * from './statusBubbleAggregation.js';
 export * from './systemBubblePresentation.js';
+export { confirmRepairReady } from './failureLoop.js';
 export * from './amendAssignment.js';
 export * from './taskBriefEdit.js';
 export * from './ctoAssignmentBlocks.js';

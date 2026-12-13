@@ -601,6 +601,20 @@ export function FlowsPage() {
           >
             NX framing showcase
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            title="Write the eight NX examples into this library if they are not already there"
+            onClick={() => {
+              void window.mmg.testing.seedNxExamples().then(async (result) => {
+                const flws = await window.mmg.testing.listFlows();
+                setFlows(flws);
+                flashStatus(result.written.length ? `Loaded ${result.written.length} NX example file(s).` : 'NX examples are already in this library.');
+              });
+            }}
+          >
+            Load NX examples
+          </button>
           {activeFlowId && (
             <button
               type="button"
@@ -758,6 +772,23 @@ export function FlowsPage() {
                   style={{ width: '100%', marginTop: 3 }}
                 />
               </label>
+              {selectedNode.data.kind !== 'start' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    void (async () => {
+                      const saved = await handleSave();
+                      if (!saved || !selectedNode) return;
+                      const run = await window.mmg.testing.runFlow(saved.id, undefined, selectedNode.id);
+                      setLiveRun(run);
+                      flashStatus(`Ran from "${selectedNode.data.label}": ${run.status.toUpperCase()}.`);
+                    })();
+                  }}
+                >
+                  Run from this step
+                </button>
+              )}
 
               {selectedNode.data.kind === 'http_request' && (
                 <>
@@ -997,7 +1028,7 @@ export function FlowsPage() {
                       value={selectedNode.data.config.uiaAction ?? 'invoke'}
                       onChange={(e) =>
                         updateSelectedNode({
-                          config: { uiaAction: e.target.value as 'invoke' | 'set_value' | 'select_item' | 'send_keys' | 'wait_control' },
+                          config: { uiaAction: e.target.value as TestFlowNodeConfig['uiaAction'] },
                         })
                       }
                       style={{ width: '100%', marginTop: 3 }}
@@ -1007,7 +1038,27 @@ export function FlowsPage() {
                       <option value="select_item">select_item</option>
                       <option value="send_keys">send_keys</option>
                       <option value="wait_control">wait_control</option>
+                      <option value="menu">menu</option>
+                      <option value="context_menu">context menu</option>
+                      <option value="tree_select">tree</option>
+                      <option value="grid_select">grid</option>
+                      <option value="file_picker">file picker (#32770)</option>
                     </select>
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Expected dialog title / button
+                    <input
+                      value={selectedNode.data.config.expectedDialogTitle ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { expectedDialogTitle: e.target.value } })}
+                      placeholder="Overwrite"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.expectedDialogButton ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { expectedDialogButton: e.target.value } })}
+                      placeholder="Yes"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
                   </label>
                   <label style={{ fontSize: 12 }}>
                     Value / Keys (optional)
@@ -1045,14 +1096,7 @@ export function FlowsPage() {
                       onChange={(e) =>
                         updateSelectedNode({
                           config: {
-                            uiaCheckpointKind: e.target.value as
-                              | 'exists'
-                              | 'enabled'
-                              | 'disabled'
-                              | 'name_equals'
-                              | 'name_contains'
-                              | 'value_equals'
-                              | 'selected',
+                            uiaCheckpointKind: e.target.value as TestFlowNodeConfig['uiaCheckpointKind'],
                           },
                         })
                       }
@@ -1065,6 +1109,7 @@ export function FlowsPage() {
                       <option value="name_contains">name contains</option>
                       <option value="value_equals">value equals</option>
                       <option value="selected">selected</option>
+                      <option value="closed">closed</option>
                     </select>
                   </label>
                   <label style={{ fontSize: 12 }}>
@@ -1079,6 +1124,7 @@ export function FlowsPage() {
               )}
 
               {selectedNode.data.kind === 'subflow' && (
+                <>
                 <label style={{ fontSize: 12 }}>
                   Subflow ID
                   <select
@@ -1092,6 +1138,17 @@ export function FlowsPage() {
                     ))}
                   </select>
                 </label>
+                <label style={{ fontSize: 12 }}>
+                  Inputs passed into the child (name={'{{value}}'} per line)
+                  <textarea
+                    rows={3}
+                    value={selectedNode.data.config.subflowInputsText ?? ''}
+                    onChange={(e) => updateSelectedNode({ config: { subflowInputsText: e.target.value } })}
+                    placeholder={'drawing={{drawing}}'}
+                    style={{ width: '100%', marginTop: 3, fontFamily: 'monospace' }}
+                  />
+                </label>
+                </>
               )}
 
               {selectedNode.data.kind === 'nx_command' && (
@@ -1177,7 +1234,108 @@ export function FlowsPage() {
                     <input
                       value={selectedNode.data.config.nxGoldenRelativePath ?? ''}
                       onChange={(e) => updateSelectedNode({ config: { nxGoldenRelativePath: e.target.value } })}
-                      placeholder="golden/cut-list.csv"
+                      placeholder="golden/cut-list.csv — independent check"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                  </label>
+                  <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
+                    The golden file is the independent check. ATF does not calculate framing a second time.
+                  </p>
+                  <label style={{ fontSize: 12 }}>
+                    Known view (NX_SET_VIEW)
+                    <input
+                      value={selectedNode.data.config.nxViewName ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxViewName: e.target.value } })}
+                      placeholder="PLAN_L2"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Expected diagnostic
+                    <input
+                      value={selectedNode.data.config.nxDiagnosticText ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxDiagnosticText: e.target.value } })}
+                      placeholder="NX-W204"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    lengthMm / angleDeg / point X Y
+                    <input
+                      value={selectedNode.data.config.nxLengthMm ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxLengthMm: e.target.value === '' ? undefined : Number(e.target.value) } })}
+                      placeholder="lengthMm"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.nxAngleDeg ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxAngleDeg: e.target.value === '' ? undefined : Number(e.target.value) } })}
+                      placeholder="angleDeg"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.nxPointX ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxPointX: e.target.value === '' ? undefined : Number(e.target.value) } })}
+                      placeholder="point X"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.nxPointY ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxPointY: e.target.value === '' ? undefined : Number(e.target.value) } })}
+                      placeholder="point Y"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedNode.data.config.nxCheckPersistence === true}
+                      onChange={(e) => updateSelectedNode({ config: { nxCheckPersistence: e.target.checked } })}
+                    />
+                    Save and reopen
+                  </label>
+                  <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedNode.data.config.nxUnchangedOutside === true}
+                      onChange={(e) => updateSelectedNode({ config: { nxUnchangedOutside: e.target.checked } })}
+                    />
+                    Unchanged outside this filter
+                  </label>
+                  <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedNode.data.config.nxUndo === true}
+                      onChange={(e) => updateSelectedNode({ config: { nxUndo: e.target.checked } })}
+                    />
+                    Undo (NX_UNDO)
+                  </label>
+                  <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedNode.data.config.nxRedo === true}
+                      onChange={(e) => updateSelectedNode({ config: { nxRedo: e.target.checked } })}
+                    />
+                    Redo (NX_REDO)
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Import file / second drawing / absent ids
+                    <input
+                      value={selectedNode.data.config.nxImportFile ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxImportFile: e.target.value } })}
+                      placeholder="import/floor-roundtrip.dwg"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.nxSecondDrawing ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxSecondDrawing: e.target.value } })}
+                      placeholder="drawings/other.dwg"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={selectedNode.data.config.nxAbsentIds ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxAbsentIds: e.target.value } })}
+                      placeholder="J-03A,B-01"
                       style={{ width: '100%', marginTop: 3 }}
                     />
                   </label>
@@ -1219,6 +1377,29 @@ export function FlowsPage() {
                     />
                   </label>
                   <label style={{ fontSize: 12 }}>
+                    Pick mode
+                    <select
+                      value={selectedNode.data.config.nxPickMode ?? 'point'}
+                      onChange={(e) => updateSelectedNode({ config: { nxPickMode: e.target.value as 'point' | 'window' } })}
+                      style={{ width: '100%', marginTop: 3 }}
+                    >
+                      <option value="point">Point</option>
+                      <option value="window">Window</option>
+                    </select>
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Snap
+                    <select
+                      value={selectedNode.data.config.nxSnap ?? 'none'}
+                      onChange={(e) => updateSelectedNode({ config: { nxSnap: e.target.value as 'none' | 'endpoint' | 'midpoint' } })}
+                      style={{ width: '100%', marginTop: 3 }}
+                    >
+                      <option value="none">none</option>
+                      <option value="endpoint">endpoint</option>
+                      <option value="midpoint">midpoint</option>
+                    </select>
+                  </label>
+                  <label style={{ fontSize: 12 }}>
                     World point X / Y
                     <input
                       value={String(selectedNode.data.config.nxWorldX ?? 0)}
@@ -1230,6 +1411,27 @@ export function FlowsPage() {
                       onChange={(e) => updateSelectedNode({ config: { nxWorldY: Number(e.target.value) } })}
                       style={{ width: '100%', marginTop: 3 }}
                     />
+                    <input
+                      value={String(selectedNode.data.config.nxWorldX2 ?? 0)}
+                      onChange={(e) => updateSelectedNode({ config: { nxWorldX2: Number(e.target.value) } })}
+                      placeholder="Window corner X"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                    <input
+                      value={String(selectedNode.data.config.nxWorldY2 ?? 0)}
+                      onChange={(e) => updateSelectedNode({ config: { nxWorldY2: Number(e.target.value) } })}
+                      placeholder="Window corner Y"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    NX JSON-RPC URL (required when click is on)
+                    <input
+                      value={selectedNode.data.config.nxRpcUrl ?? ''}
+                      onChange={(e) => updateSelectedNode({ config: { nxRpcUrl: e.target.value } })}
+                      placeholder="http://127.0.0.1:47890/rpc"
+                      style={{ width: '100%', marginTop: 3 }}
+                    />
                   </label>
                   <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                     <input
@@ -1237,16 +1439,19 @@ export function FlowsPage() {
                       checked={selectedNode.data.config.nxPerformClick === true}
                       onChange={(e) => updateSelectedNode({ config: { nxPerformClick: e.target.checked } })}
                     />
-                    Click the projected point
+                    Click and verify the NX selection
                   </label>
                   <label style={{ fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                     <input
                       type="checkbox"
-                      checked={selectedNode.data.config.nxRequireReadback === true}
-                      onChange={(e) => updateSelectedNode({ config: { nxRequireReadback: e.target.checked } })}
+                      checked={selectedNode.data.config.nxCapturePlot === true}
+                      onChange={(e) => updateSelectedNode({ config: { nxCapturePlot: e.target.checked } })}
                     />
-                    Require NX selection readback
+                    Capture plot baseline
                   </label>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Off means projection only. On clicks or drags, then reads the active drawing selection. An ambiguous filter lists the member ids. Snap is sent as NX_SET_SNAP and fails if NX has no such command.
+                  </div>
                 </>
               )}
 
@@ -1357,6 +1562,24 @@ export function FlowsPage() {
                         </div>
                       )}
                       {r.errorMessage && <div style={{ color: '#f87171' }}>{r.errorMessage}</div>}
+                      {r.screenshotRelativePath && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ marginTop: 4 }}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            const baselineId = `nx-plot-${liveRun.flowId}-${r.nodeId}`.replace(/[^a-zA-Z0-9_-]/g, '');
+                            void window.mmg.testing.approvePlot({
+                              baselineId,
+                              sourceRelativePath: r.screenshotRelativePath!,
+                              approvedBy: 'tester',
+                            }).then(() => flashStatus(`Approved plot baseline ${baselineId}.`));
+                          }}
+                        >
+                          Approve plot
+                        </button>
+                      )}
                     </div>
                   );
                 })}

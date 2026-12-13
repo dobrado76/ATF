@@ -24,6 +24,12 @@ export type TestTarget = {
   healthCheckUrl?: string;
   /** Non-secret environment variables for test execution. */
   env?: Record<string, string>;
+  /** Profile name printed on the run report. ATF does not probe a licence dongle. */
+  profileName?: string;
+  /** Drawing template name printed on the run report. */
+  templateName?: string;
+  /** Second executable for a two-build comparison of the same case. */
+  alternateExecutablePath?: string;
   tags?: string[];
   createdAt: string;
   updatedAt: string;
@@ -133,6 +139,30 @@ export type DomainAssertionRule =
       label: string;
       kind: 'expected_diagnostic';
       codeOrSubstring: string;
+    }
+  | {
+      id: string;
+      label: string;
+      kind: 'unchanged_outside';
+      /** Members that match this filter may change. Everyone else must match the reopened snapshot. */
+      filter: DomainEntityFilter;
+    }
+  | {
+      id: string;
+      label: string;
+      kind: 'point_distance';
+      filter: DomainEntityFilter;
+      expectedX: number;
+      expectedY: number;
+      tolerance: number;
+      unit: string;
+    }
+  | {
+      id: string;
+      label: string;
+      kind: 'ids_absent';
+      /** Entity ids from another drawing that must not appear in this dump. */
+      ids: string[];
     };
 
 export type GoldenCheckpointSpec = {
@@ -168,7 +198,12 @@ export type NxTestAction = {
     | 'query_entities'
     | 'save_reopen'
     | 'export_schedule'
-    | 'close_drawing';
+    | 'close_drawing'
+    | 'set_view'
+    | 'set_snap'
+    | 'undo'
+    | 'redo'
+    | 'import_file';
   command?: string;
   args?: Record<string, string | number | boolean>;
   optionName?: string;
@@ -200,6 +235,8 @@ export type BuildMetadata = {
   hostVersion?: string;
   fixtureRevision?: string;
   runnerConfig?: string;
+  profileName?: string;
+  templateName?: string;
 };
 
 export type TestExecutionTier =
@@ -272,6 +309,8 @@ export type TestCase = {
   dataColumns?: string[];
   dataRows?: Array<Record<string, string>>;
   requirementLinks?: RequirementLink[];
+  /** Tester risk label. Folder stays the subsystem. */
+  risk?: 'low' | 'medium' | 'high' | 'critical';
   quarantineMeta?: QuarantineMeta;
   requirements?: string[];
   tags?: string[];
@@ -288,10 +327,21 @@ export type TestSuite = {
   caseIds: string[];
   flowIds?: string[];
   tags?: string[];
+  /** smoke is a short check, sweep is what CI runs on a schedule, release writes a note under testing/releases. */
+  purpose?: 'smoke' | 'sweep' | 'release';
   stopOnFailure?: boolean;
   timeoutMs?: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type TestRunApproval = {
+  at: string;
+  by: string;
+  kind: 'golden' | 'plot';
+  goldenRelativePath?: string;
+  artifactRelativePath?: string;
+  baselineId?: string;
 };
 
 export type TestAssertionResult = {
@@ -378,6 +428,7 @@ export type TestRun = {
   tierBreakdown: TestRunTierBreakdown;
   estimatedTokens: number;
   results: TestCaseResult[];
+  approvals?: TestRunApproval[];
 };
 
 export type CaseFlakeSummary = {

@@ -6,9 +6,9 @@ If it is in the sidebar or the top bar, a person at the keyboard can use it.
 
 - Open, create, rename, and relocate a library. No Demo libraries catalogue.
 - Tests: targets, cases, suites, runs, UIA object spy, flake quarantine, visual baselines.
-- Flows: visual test graphs (Windows UIA action/checkpoint, subflow, NX command, viewport pick), Record UIA, NX framing showcase, flow data rows, and Playwright export.
-- Headless CI: `scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, NX adapter, and `--flow --row` (NX nodes only). UIA clicks stay in the desktop Flows runner.
-- Workforce: Test Desk, chat, and dispatch.
+- Flows: visual test graphs (Windows UIA action/checkpoint, including menu, tree, grid, file dialog, and closed; subflow inputs; NX command; viewport point or window pick), Record UIA, Load NX examples, Run from this step, NX framing showcase, flow data rows, and Playwright export. IntelliCAD is not trialled.
+- Headless CI: `scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, NX adapter, and `--flow --row` (**NX command sweep**, labeled in the report). UIA and viewport clicks stay in the desktop Flows runner.
+- Workforce: Test Desk (including a Software Engineer on Cursor), chat, and dispatch. `npm run self-check` is the external gate for a candidate build. The support page Self-test and improvement loop is the account of the repair loop and the coverage loop. A distinct failure becomes an investigation task. An ATF defect becomes a repair task that waits for approval. Complete on that repair stays refused until the latest rerun of the case passes. The command does not merge.
 - Wiki: software manuals, UI maps, category packs, and this map under `projects/ATF`.
 - Jarvis: owner dialog.
 - Skills: procedures by reference.

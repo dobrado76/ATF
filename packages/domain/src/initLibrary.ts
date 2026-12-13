@@ -3,6 +3,7 @@ import path from 'node:path';
 import { generateEntityId, serializeCanonicalJson, SCHEMA_VERSION } from '@mmg/schemas';
 import type { LibraryRecord } from '@mmg/schemas';
 import { seedAtfSoftwareWiki } from './wiki/atfSoftwareWiki.js';
+import { seedNxLaunchExamples } from './testing/nxLaunchExamples.js';
 
 export interface InitLibraryOptions {
   root: string;
@@ -62,10 +63,12 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
   const deskUnitId = generateEntityId('UNIT');
   const leadPositionId = generateEntityId('POSITION');
   const scriptPositionId = generateEntityId('POSITION');
+  const engineerPositionId = generateEntityId('POSITION');
   const operatorPositionId = generateEntityId('POSITION');
   const librarianPositionId = generateEntityId('POSITION');
   const leadEmployeeId = generateEntityId('EMP');
   const scriptEmployeeId = generateEntityId('EMP');
+  const engineerEmployeeId = generateEntityId('EMP');
   const operatorEmployeeId = generateEntityId('EMP');
   const librarianEmployeeId = generateEntityId('EMP');
   const routed = {
@@ -96,6 +99,8 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
             'Give deterministic checks to the Scripted Tester and GUI passes to the Computer Use Operator',
             'Keep most coverage in scripts that run with no model',
             'Read the evidence. Do not drive the product',
+            'Every distinct test failure becomes one investigation. A reproducible ATF defect becomes a repair for the Software Engineer and waits for approval',
+            'Add cases for workflows the suite does not prove yet. A case ATF correctly reports as failed is a pass of the self-check',
           ],
           requiredCapabilities: ['plan', 'delegate', 'review'],
         },
@@ -110,6 +115,20 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
             'Those runs use no model',
             'Ask JEV for a model only when authoring or repairing a script',
             'Use selectors from the wiki UI map. Do not start Computer Use',
+          ],
+          requiredCapabilities: ['code', 'tests'],
+        },
+        {
+          id: engineerPositionId,
+          title: 'Software Engineer',
+          unitId: deskUnitId,
+          templateKey: 'software_engineer',
+          status: 'active',
+          responsibilities: [
+            'After approval, add a regression that fails on the current build, then implement the fix on a branch',
+            'Do not merge from the proposal',
+            'Do not mark a run passed, and do not change the external harness, baselines, skips, or quarantines unless the approved proposal names that change',
+            'Record the diff and the independent self-check',
           ],
           requiredCapabilities: ['code', 'tests'],
         },
@@ -162,6 +181,19 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           allowedCapabilities: ['code', 'tests'],
         },
         {
+          id: engineerEmployeeId,
+          title: 'Software Engineer',
+          name: 'Software Engineer',
+          positionId: engineerPositionId,
+          unitId: deskUnitId,
+          reportsToEmployeeId: leadEmployeeId,
+          actorKind: 'virtual' as const,
+          status: 'active' as const,
+          preferredProviderId: 'cursor',
+          modelSelection: 'router' as const,
+          allowedCapabilities: ['code', 'tests'],
+        },
+        {
           id: operatorEmployeeId,
           title: 'Computer Use Operator',
           name: 'Computer Use Operator',
@@ -187,6 +219,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
   );
 
   seedAtfSoftwareWiki(root);
+  seedNxLaunchExamples(root);
 
   return { root, libraryId };
 }

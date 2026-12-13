@@ -147,6 +147,61 @@ describe('resolveDispatchExecutionPath', () => {
     if (scripted.outcome === 'routed') expect(scripted.targetEmployee.id).toBe('script');
   });
 
+  it('sends a software fix to the Software Engineer when that role is on the desk', () => {
+    const positions: Position[] = [
+      { id: 'pos-lead', title: 'Test Lead', organizationId: 'org', unitId: 'unit', status: 'active', templateKey: 'test_lead' },
+      { id: 'pos-script', title: 'Scripted Tester', organizationId: 'org', unitId: 'unit', status: 'active', templateKey: 'scripted_tester' },
+      { id: 'pos-eng', title: 'Software Engineer', organizationId: 'org', unitId: 'unit', status: 'active', templateKey: 'software_engineer' },
+    ];
+    const lead: Employee = {
+      id: 'lead',
+      title: 'Test Lead',
+      organizationId: 'org',
+      positionId: 'pos-lead',
+      unitId: 'unit',
+      actorKind: 'virtual',
+      status: 'active',
+      allowedCapabilities: ['plan', 'delegate', 'review'],
+    };
+    const script: Employee = {
+      id: 'script',
+      title: 'Scripted Tester',
+      organizationId: 'org',
+      positionId: 'pos-script',
+      unitId: 'unit',
+      actorKind: 'virtual',
+      status: 'active',
+      allowedCapabilities: ['code', 'tests'],
+    };
+    const engineer: Employee = {
+      id: 'eng',
+      title: 'Software Engineer',
+      organizationId: 'org',
+      positionId: 'pos-eng',
+      unitId: 'unit',
+      actorKind: 'virtual',
+      status: 'active',
+      preferredProviderId: 'cursor',
+      allowedCapabilities: ['code', 'tests'],
+    };
+    const snapshot = { employees: [lead, script, engineer], positions };
+    const fix = resolveAssignmentRouting({
+      snapshot,
+      requestedEmployee: lead,
+      requestText: 'Fix the runner so an unexpected modal is not reported as a launcher failure',
+    });
+    expect(fix.outcome).toBe('routed');
+    if (fix.outcome === 'routed') expect(fix.targetEmployee.id).toBe('eng');
+
+    const authored = resolveAssignmentRouting({
+      snapshot,
+      requestedEmployee: script,
+      requestText: 'Add a Playwright test for the save guard',
+    });
+    expect(authored.outcome).toBe('accepted');
+    if (authored.outcome === 'accepted') expect(authored.targetEmployee.id).toBe('script');
+  });
+
   it('keeps Softeng on software_engineer when Cursor is available', () => {
     expect(
       resolveDispatchExecutionPath({

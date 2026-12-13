@@ -35,6 +35,7 @@ import {
   assembleContext,
   compactTechnicalEvents,
   completionAllowed,
+  confirmRepairReady,
   criticalPath,
   departmentalApproveAllowed,
   isDepartmentalOwnerReview,
@@ -6519,9 +6520,20 @@ export const workforceService = {
     } else if (action === 'complete') {
       const task = snapshot.tasks.find((item) => item.id === input.taskId);
       if (!task?.assignment) return { ok: false, message: 'Assignment not found.' };
+      const libraryRoot = libraryService.getRoot();
+      const repairGate = libraryRoot ? confirmRepairReady(libraryRoot, task.id) : { applies: false as const };
+      if (repairGate.applies && !repairGate.ok) return { ok: false, message: repairGate.message };
       const assignee = snapshot.employees.find((item) => item.id === task.assignment?.assigneeEmployeeId);
       const allowed = completionAllowed(task, assignee?.actorKind === 'human');
       if (!allowed.ok) return allowed;
+      if (repairGate.applies && repairGate.ok) {
+        for (const linkedId of repairGate.alsoCompleteIds) {
+          const linked = snapshot.tasks.find((item) => item.id === linkedId && item.id !== task.id);
+          if (!linked?.assignment) continue;
+          linked.assignment.lifecycle = 'completed';
+          linked.status = deriveBoardStatus('completed');
+        }
+      }
       task.assignment.lifecycle = 'completed';
       task.status = deriveBoardStatus('completed');
       for (const execution of snapshot.executions) {
@@ -6533,7 +6545,6 @@ export const workforceService = {
       pushWorkforceEvent(snapshot.events, event(org, `Completed ${task.title}`, 'completion', assignee?.id));
       message = 'Completed from recorded evidence.';
       const changedPaths = Array.isArray(input.changedPaths) ? input.changedPaths.map(String) : [];
-      const libraryRoot = libraryService.getRoot();
       const vaultRoot = libraryRoot ? resolveVault(libraryRoot) : '';
       if (changedPaths.length && libraryRoot && fs.existsSync(path.join(vaultRoot, 'AGENTS.md'))) {
         const citing = maintenanceTargets(scanRepository(process.cwd()), loadVaultPages(libraryRoot, vaultRoot), changedPaths);

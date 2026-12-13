@@ -3768,8 +3768,19 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     flowRunnerService.saveFlow(input as Parameters<typeof flowRunnerService.saveFlow>[0]),
   );
   ipcMain.handle(IPC.testingDeleteFlow, (_event, id: unknown) => flowRunnerService.deleteFlow(String(id ?? '')));
-  ipcMain.handle(IPC.testingRunFlow, (_event, flowId: unknown, rowIndex: unknown) =>
-    flowRunnerService.runFlow(String(flowId ?? ''), typeof rowIndex === 'number' ? rowIndex : undefined),
+  ipcMain.handle(IPC.testingRunFlow, (_event, flowId: unknown, rowIndex: unknown, startNodeId: unknown) =>
+    flowRunnerService.runFlow(
+      String(flowId ?? ''),
+      typeof rowIndex === 'number' ? rowIndex : undefined,
+      typeof startNodeId === 'string' && startNodeId ? startNodeId : undefined,
+    ),
+  );
+  ipcMain.handle(IPC.testingSeedNxExamples, () => flowRunnerService.seedNxExamples());
+  ipcMain.handle(IPC.testingApproveGolden, (_event, input: unknown) =>
+    testRunnerService.approveGolden(input as Parameters<typeof testRunnerService.approveGolden>[0]),
+  );
+  ipcMain.handle(IPC.testingApprovePlot, (_event, input: unknown) =>
+    testRunnerService.approvePlot(input as Parameters<typeof testRunnerService.approvePlot>[0]),
   );
   ipcMain.handle(IPC.testingStopFlowRun, (_event, runId: unknown) => flowRunnerService.stopRun(String(runId ?? '')));
   ipcMain.handle(IPC.testingExportFlowPlaywright, (_event, flowId: unknown) =>

@@ -10,9 +10,9 @@
 | Windows UIA **replay** + unexpected-modal poll | Yes in **Flows** desktop runner | **Not** in `scripts/atf-run.ts` (flow cases skipped). Worker trial required |
 | Live Windows action recorder | **Partial** — Flows **Record UIA** polls focused control; compiles draft flow + object aliases. Not a Win32 hook | Needs NX ribbon trial |
 | Spy → checkpoint | **Yes** — Spy **Assert** writes a draft `windows_uia_checkpoint` flow | Needs NX trial |
-| Data-driven tables / subflows | **Yes** — flow CSV and `nx_adapter` rows; `--flow --row` replays NX nodes; `subflow` node | Needs NX matrix trial |
+| Data-driven tables / subflows | **Yes** — flow CSV on the desktop graph; `--flow --row` is an **NX command sweep** (NX nodes only, labeled in the report); `subflow` runs in the desktop runner | Needs NX matrix trial |
 | Framing assertions (count, section, length, supports, save/reopen, cut list) | **Yes** — failure names the member and value | Needs NX trial |
-| Viewport pick from model properties | **Yes** — `nx_viewport_pick`; click and selection readback are opt-in | Needs NX trial |
+| Viewport pick from model properties | **Yes** — projection-only is labeled. A click then calls `nx.getSelection` and compares that fresh set to the expected member | Needs NX trial |
 
 Do not treat this spec as a certificate that TestComplete NX cases have been ported.
 
@@ -68,12 +68,12 @@ A reusable `AssertionPack` (`packages/domain/src/testing/domainDiff.ts`) support
 
 1. **Command & Model (`nx_scr` / Mode B, plus optional `nx_rpc` / Mode A):**
    - **Mode B (CLI `.scr` Batch):** Generates a deterministic `.scr` script for IntelliCAD/NX against a disposable `.dwg` copy, executes with timeout watchdog, validates the run-specific completion manifest, and runs the shared `AssertionPack`.
-   - **Mode A (Local HTTP JSON-RPC Bridge):** Connects to an in-process NX plugin on `127.0.0.1:<port>` for interactive mid-run queries; includes a built-in Mock NX JSON-RPC server (`nxMockServer.ts`) for ATF self-testing in CI without IntelliCAD installed.
+   - **Mode A (Local HTTP JSON-RPC Bridge):** Connects to an in-process NX plugin on `127.0.0.1:<port>` for interactive mid-run queries; includes a built-in Mock NX JSON-RPC server (`nxMockServer.ts`) for ATF self-testing in CI without IntelliCAD installed. `npm run self-check` uses that mock for a missing joist, a cut-length drift, and a stale completion nonce. The harness, not ATF’s summary, decides those probes.
 2. **Real Desktop UI (`windows_uia_action` + Modal Watchdog):**
    - Zero-install PowerShell + `.NET UIAutomationClient` replay (`invoke`, `set_value`, `select_item`, `send_keys`, `wait_control`) resolving ranked `UiObject` locators (`AutomationId` + accessible control patterns first).
    - **Unexpected Modal Watchdog (`onUnexpectedWindow` parity):** Detects blocking `#32770` / MFC Assert / host Error dialogs owned by the target process, captures title, static text, and screenshot, handles explicitly expected dialogs, or fails with `modal_blocked`.
 3. **Real Viewport Picking (`nx_viewport_pick`):**
-   - Sets a reproducible view/camera, resolves the **expected target entity independently** from model state (never from the hit-test), projects model coordinates into viewport screen coordinates inside the NX adapter, performs pointer input (covering overlap, snapping, and ambiguous picks), and reads the actual selection set back from NX.
+   - Sets a reproducible view/camera, resolves the **expected target entity independently** from model state (never from the hit-test), projects model coordinates into viewport screen coordinates inside the NX adapter, performs a point click or a two-corner window drag, sends `NX_SET_SNAP` when the node asks for endpoint or midpoint (and fails if the host has no such command), lists ambiguous member ids, and reads the actual selection set back from NX. IntelliCAD is **not trialled**.
 
 ---
 

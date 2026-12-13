@@ -15,7 +15,7 @@ The renderer hot-reloads. Domain and main-process changes often need a restart b
 
 ## Documentation
 
-Support pages live in `docs/`. `AI-SUPPORT.md` is generated.
+Support pages live in `docs/`. `AI-SUPPORT.md` is generated. The self-test and the two improvement loops are [Self-test and improvement loop](self-test-loop.md).
 
 ```powershell
 npm run docs:support

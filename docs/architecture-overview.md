@@ -10,7 +10,7 @@ Workforce routing is in the domain package. Wording that asks for computer use i
 
 Computer Use has two engines behind one approval gate: Playwright on loopback, and a native Windows driver. Both stay idle until Approve.
 
-Deterministic tests live under `<library>/testing/` (targets, cases, suites, runs, fixtures, flows, object maps). The desktop **Tests** and **Flows** screens and `scripts/atf-run.ts` share that store. Per-push CI does not call a model.
+Deterministic tests live under `<library>/testing/` (targets, cases, suites, runs, fixtures, flows, object maps). The desktop **Tests** and **Flows** screens and `scripts/atf-run.ts` share that store. Per-push CI does not call a model. `scripts/atf-self-check.ts` launches that runner and decides from the process exit code, the JUnit file, and the retained files. A saved failure becomes an investigation task. A reproducible ATF defect also becomes a repair task that waits for approval. Workforce Complete on that repair stays refused until the latest rerun of the case passes. Neither one changes the product. The account of both loops is [Self-test and improvement loop](self-test-loop.md).
 
 The in-app product map is Markdown under `scripts/mcc-wiki/`. Filling it into a library writes `projects/ATF/`. The support knowledge base is generated from `docs/` into `AI-SUPPORT.md`.
 

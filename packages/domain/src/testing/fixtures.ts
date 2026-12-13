@@ -44,7 +44,10 @@ export function prepareDisposableWorkspace(
     }
     const src = path.join(fixturesRoot, cleanRel);
     if (!fs.existsSync(src)) {
-      return { ok: false, error: `Seed fixture not found: ${src}` };
+      return {
+        ok: false,
+        error: `Drawing fixture missing before launch: ${cleanRel}. The NX process was not started.`,
+      };
     }
     const dst = path.join(baseTemp, cleanRel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });

@@ -39,16 +39,22 @@ describe('initLibrary + validateLibrary', () => {
     expect(org.positions.map((position) => position.title)).toEqual([
       'Test Lead',
       'Scripted Tester',
+      'Software Engineer',
       'Computer Use Operator',
       'Product Librarian',
     ]);
     expect(org.positions.map((position) => position.templateKey)).toEqual([
       'test_lead',
       'scripted_tester',
+      'software_engineer',
       'computer_use_operator',
       'knowledge_curator',
     ]);
-    expect(org.employees.every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'lm_studio' && employee.actorKind === 'virtual')).toBe(true);
+    const engineer = org.employees.find((employee) => employee.title === 'Software Engineer');
+    expect(engineer?.preferredProviderId).toBe('cursor');
+    expect(engineer?.modelSelection).toBe('router');
+    expect(org.employees.filter((employee) => employee.title !== 'Software Engineer').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'lm_studio' && employee.actorKind === 'virtual')).toBe(true);
+    expect(engineer?.actorKind).toBe('virtual');
     const lead = org.employees.find((employee) => employee.title === 'Test Lead');
     expect(lead).toBeTruthy();
     expect(org.employees.filter((employee) => employee.id !== lead!.id).every((employee) => employee.reportsToEmployeeId === lead!.id)).toBe(true);

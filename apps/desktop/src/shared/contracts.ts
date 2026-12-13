@@ -899,6 +899,9 @@ export const IPC = {
   testingSaveFlow: 'mmg:testing:flows:save',
   testingDeleteFlow: 'mmg:testing:flows:delete',
   testingRunFlow: 'mmg:testing:flows:run',
+  testingSeedNxExamples: 'mmg:testing:flows:seedNx',
+  testingApproveGolden: 'mmg:testing:runs:approveGolden',
+  testingApprovePlot: 'mmg:testing:runs:approvePlot',
   testingStopFlowRun: 'mmg:testing:flows:stop',
   testingExportFlowPlaywright: 'mmg:testing:flows:exportPlaywright',
   eventsTestingFlowProgress: 'mmg:events:testingFlowProgress',
@@ -5468,7 +5471,24 @@ export type MmgDesktopApi = {
       input: Omit<import('@mmg/domain/testing').TestFlow, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
     ): Promise<{ ok: true; flow: import('@mmg/domain/testing').TestFlow } | { ok: false; errors: string[] }>;
     deleteFlow(id: string): Promise<boolean>;
-    runFlow(flowId: string, rowIndex?: number): Promise<import('@mmg/domain/testing').TestFlowRun>;
+    runFlow(
+      flowId: string,
+      rowIndex?: number,
+      startNodeId?: string,
+    ): Promise<import('@mmg/domain/testing').TestFlowRun>;
+    seedNxExamples(): Promise<{ written: string[] }>;
+    approveGolden(input: {
+      runId: string;
+      artifactRelativePath: string;
+      goldenRelativePath: string;
+      approvedBy: string;
+    }): Promise<import('@mmg/domain/testing').TestRun>;
+    approvePlot(input: {
+      baselineId: string;
+      sourceRelativePath: string;
+      approvedBy: string;
+      runId?: string;
+    }): Promise<{ ok: true }>;
     stopFlowRun(runId: string): Promise<boolean>;
     exportFlowPlaywright(flowId: string): Promise<string>;
     onFlowProgress(callback: (run: import('@mmg/domain/testing').TestFlowRun) => void): () => void;

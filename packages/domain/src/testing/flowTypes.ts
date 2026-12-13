@@ -89,16 +89,39 @@ export type TestFlowNodeConfig = {
   // windows_uia_action
   windowTitlePattern?: string;
   uiaLocator?: string;
-  uiaAction?: 'invoke' | 'set_value' | 'select_item' | 'send_keys' | 'wait_control';
+  uiaAction?:
+    | 'invoke'
+    | 'set_value'
+    | 'select_item'
+    | 'send_keys'
+    | 'wait_control'
+    | 'menu'
+    | 'context_menu'
+    | 'tree_select'
+    | 'grid_select'
+    | 'file_picker';
   uiaValue?: string;
   objectId?: string;
+  /** Known dialog title. With a button name, the watchdog clicks it instead of failing the step. */
+  expectedDialogTitle?: string;
+  expectedDialogButton?: string;
 
   // windows_uia_checkpoint
-  uiaCheckpointKind?: 'exists' | 'enabled' | 'disabled' | 'name_equals' | 'name_contains' | 'value_equals' | 'selected';
+  uiaCheckpointKind?:
+    | 'exists'
+    | 'enabled'
+    | 'disabled'
+    | 'name_equals'
+    | 'name_contains'
+    | 'value_equals'
+    | 'selected'
+    | 'closed';
   uiaExpected?: string;
 
   // subflow
   subflowId?: string;
+  /** Lines of parentVar=template passed into the child. Child {{names}} resolve from this map. */
+  subflowInputsText?: string;
 
   // nx_command
   nxMode?: 'scr_batch' | 'http_rpc';
@@ -118,6 +141,23 @@ export type TestFlowNodeConfig = {
   nxCheckPersistence?: boolean;
   nxGoldenRelativePath?: string;
   nxCutListFile?: string;
+  /** Named view sent as NX_SET_VIEW before the command. */
+  nxViewName?: string;
+  /** Diagnostic code or message the model dump must contain. */
+  nxDiagnosticText?: string;
+  /** Compare members that do not match the opening or member type. */
+  nxUnchangedOutside?: boolean;
+  nxLengthMm?: number;
+  nxAngleDeg?: number;
+  nxPointX?: number;
+  nxPointY?: number;
+  nxPointTolerance?: number;
+  nxUndo?: boolean;
+  nxRedo?: boolean;
+  nxImportFile?: string;
+  nxSecondDrawing?: string;
+  /** Entity ids from drawing A that must be absent from drawing B. */
+  nxAbsentIds?: string;
 
   // nx_viewport_pick — expected member comes from drawing properties, not the hit-test
   nxWorldX?: number;
@@ -132,6 +172,12 @@ export type TestFlowNodeConfig = {
   nxViewportHeight?: number;
   nxPerformClick?: boolean;
   nxRequireReadback?: boolean;
+  nxPickMode?: 'point' | 'window';
+  nxWorldX2?: number;
+  nxWorldY2?: number;
+  nxSnap?: 'none' | 'endpoint' | 'midpoint';
+  /** Capture a PNG baseline after the view, the same way a browser visual diff does. */
+  nxCapturePlot?: boolean;
 };
 
 export type TestFlowNode = {

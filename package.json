@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "init-library": "tsx scripts/init-library.ts",
+    "self-check": "node --import tsx scripts/atf-self-check.ts",
     "docs:support": "node scripts/build-ai-support.mjs",
     "docs:support:check": "node scripts/check-ai-support.mjs",
     "check": "npm run docs:support:check && npm run typecheck"

@@ -1,5 +1,13 @@
 # Troubleshooting — Automated Testing Framework
 
+## The self-check failed
+
+The account of the probes, the repair loop, and the coverage loop is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` disagreed with what ATF reported. Read the FAIL lines. The disposable library path is printed and kept. A repair task for the Software Engineer is under `tasks/` in that library, status **founder review**. It has not changed product code. A planted failure that ATF reported correctly is a pass of the self-check and does not open a task. In a library you use for ordinary runs, each distinct failure is an investigation task. A repeat updates that task instead of opening another one.
+
+## Complete refuses a repair
+
+Workforce **Complete** on a repair says the repair stays open until the latest rerun of that case passes. Run the case again after the merge and save that run. If the latest result still fails, the task stays open. A passing latest result can still be blocked by the usual software check until test and diff evidence are on the assignment. Completing the repair closes the linked investigation.
+
 ## No library open
 
 The shell asked for entities, coverage, findings, or tasks before a library was open. Closed-library reads return an empty list. Mutations still require an open library. Open or create one in Settings → Library Manager. If the main process was started before that fix, restart the desktop app once so the main bundle matches the source.
@@ -30,7 +38,19 @@ Restart the Electron app after pulling the flat sidebar. The list is Tests, Flow
 
 ## CLI skipped my visual flow or Windows UIA case
 
-`scripts/atf-run.ts` is model-free. A `flow` or `computer_use` **case** is skipped. To rerun the engineering half of a flow, use `--flow <id> --row <n>`. That path runs NX command nodes only. UIA, viewport clicks, and Computer Use still run from **Flows** in the desktop app.
+`scripts/atf-run.ts` is model-free. A `flow` or `computer_use` **case** is skipped. `--flow <id> --row <n>` is an **NX command sweep**: the result title says so, and a pass covers NX command nodes only. Run UIA and viewport clicks from **Flows**. A viewport click needs `nxRpcUrl` so ATF can read the selection after the click. Projection-only steps say the selection was not queried.
+
+## Drawing fixture missing before launch
+
+The NX step failed with `fixture_error` and the message says the drawing was missing before launch. Put the DWG under `<library>/testing/fixtures/` at the path on the node (for example `drawings/TwoStorey_OffsetGrid.dwg` or `legacy/legacy-floor.dwg`). The seeded files are placeholders. NX was not started. A licence or modal failure still happens only after the process starts. ATF does not probe a Sentinel dongle.
+
+## NX_SET_SNAP, NX_UNDO, or NX_IMPORT failed
+
+The step says the host has no such command, or “the snap was not applied.” That is a real failure. ATF does not pretend the snap, undo, or import happened. A hung command is retried once; the result says **retry 1 of 1**, then it stops.
+
+## The run does not show the failed drawing
+
+Open the case on the run. The rerun command is on that case. Artifact links open files copied under `testing/runs/<runId>/artifacts/`. A blocked modal also stores a PNG beside the flow step. Approve as golden copies a CSV over the golden file and records who approved it on the run.
 
 ## Record UIA captured nothing
 

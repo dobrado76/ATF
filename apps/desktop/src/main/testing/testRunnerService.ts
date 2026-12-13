@@ -1,6 +1,16 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+function libraryFile(libraryRoot: string, relativePath: string): string {
+  const clean = relativePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!clean || clean.includes('..')) throw new Error('Invalid library path.');
+  const abs = path.resolve(libraryRoot, clean);
+  const root = path.resolve(libraryRoot);
+  const rootWithSep = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
+  if (abs !== root && !abs.startsWith(rootWithSep)) throw new Error('Invalid library path.');
+  return abs;
+}
 import {
   buildRerunCommand,
   computeRunDiffFromLastPass,
@@ -16,6 +26,7 @@ import {
   getTestRun,
   getTestSuite,
   getTestTarget,
+  getVisualBaseline,
   listTestCases,
   listTestRuns,
   listTestSuites,
@@ -33,9 +44,11 @@ import {
   saveTestSuite,
   saveTestTarget,
   saveUiObject,
+  saveVisualBaselineMeta,
   summarizeResults,
   toJUnitXml,
   toMarkdownReport,
+  writeReleaseNote,
   type LocatorStrategy,
   type TestAnalyticsSummary,
   type TestAssertionResult,
@@ -685,6 +698,62 @@ export const testRunnerService = {
     return run;
   },
 
+  approveGolden(input: { runId: string; artifactRelativePath: string; goldenRelativePath: string; approvedBy: string }): TestRun {
+    const root = requireRoot();
+    const run = getTestRun(root, input.runId);
+    if (!run) throw new Error(`Unknown run ${input.runId}`);
+    const src = libraryFile(root, input.artifactRelativePath);
+    const dest = libraryFile(root, path.join('testing', 'fixtures', input.goldenRelativePath));
+    if (!fs.existsSync(src)) throw new Error('Artifact file is missing.');
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    run.approvals = [
+      ...(run.approvals ?? []),
+      {
+        at: new Date().toISOString(),
+        by: input.approvedBy.trim() || 'tester',
+        kind: 'golden',
+        goldenRelativePath: input.goldenRelativePath.replace(/\\/g, '/'),
+        artifactRelativePath: input.artifactRelativePath.replace(/\\/g, '/'),
+      },
+    ];
+    saveTestRun(root, run);
+    return run;
+  },
+
+  approvePlot(input: { baselineId: string; sourceRelativePath: string; approvedBy: string; runId?: string }): { ok: true } {
+    const root = requireRoot();
+    const baseline = getVisualBaseline(root, input.baselineId);
+    if (!baseline) throw new Error(`Unknown plot baseline ${input.baselineId}`);
+    const src = libraryFile(root, input.sourceRelativePath);
+    const dest = libraryFile(root, baseline.imageRelativePath);
+    if (!fs.existsSync(src)) throw new Error('Plot capture is missing.');
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    saveVisualBaselineMeta(root, {
+      ...baseline,
+      approvedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    if (input.runId) {
+      const run = getTestRun(root, input.runId);
+      if (run) {
+        run.approvals = [
+          ...(run.approvals ?? []),
+          {
+            at: new Date().toISOString(),
+            by: input.approvedBy.trim() || 'tester',
+            kind: 'plot',
+            baselineId: input.baselineId,
+            artifactRelativePath: input.sourceRelativePath.replace(/\\/g, '/'),
+          },
+        ];
+        saveTestRun(root, run);
+      }
+    }
+    return { ok: true };
+  },
+
   stopRun(runId: string): boolean {
     const active = activeRuns.get(runId);
     if (!active) return false;
@@ -778,12 +847,20 @@ export const testRunnerService = {
         caseId: !suite && cases.length === 1 ? cases[0]?.id : undefined,
       });
       run.diffFromLastPass = computeRunDiffFromLastPass(run, listTestRuns(root, 30));
+      const reportTarget = run.targetId ? getTestTarget(root, run.targetId) : undefined;
+      run.buildMetadata = {
+        ...run.buildMetadata,
+        profileName: reportTarget?.profileName,
+        templateName: reportTarget?.templateName,
+        runnerConfig: run.buildMetadata?.runnerConfig ?? 'desktop',
+      };
       run.status = active.cancelled
         ? 'stopped'
         : run.counts.failed > 0 || run.counts.error > 0
           ? 'failed'
           : 'passed';
       saveTestRun(root, run);
+      if (suite?.purpose === 'release') writeReleaseNote(root, run);
       emitProgress(run);
       return run;
     } finally {

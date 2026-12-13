@@ -8,7 +8,7 @@
 | Library | The folder that holds `mmg.json` and the records |
 | JEV | Model Intelligence routing. Chooses a model per pass. Does not approve Computer Use |
 | Test Desk | The seeded department |
-| `lm_studio` | Home provider id for the seeded roles |
+| `lm_studio` | Home provider id for the seeded chat roles. The Software Engineer uses `cursor` |
 | `router` | Stored model selection that the chart shows as JEV |
 
 The window title and product name are Automated Testing Framework (ATF).
@@ -33,9 +33,10 @@ The window title and product name are Automated Testing Framework (ATF).
 | Test Lead | `test_lead` | No. Plans, splits scripted vs GUI, reviews |
 | Scripted Tester | `scripted_tester` | No, while a suite runs. Authors and repairs scripts |
 | Computer Use Operator | `computer_use_operator` | Yes, after you Approve |
+| Software Engineer | `software_engineer` | No. Fixes ATF on a branch after a proposal is approved |
 | Product Librarian | `knowledge_curator` | No. Maintains the software wiki |
 
-Chart line for a seeded role: **Lm Studio · JEV**.
+Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer homes on Cursor and still uses JEV.
 
 ## Wiki paths inside a library
 

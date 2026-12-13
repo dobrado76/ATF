@@ -1,6 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   CaseFlakeSummary,
   TestAnalyticsSummary,
+  TestAssertionResult,
   TestCaseResult,
   TestRun,
   TestRunCounts,
@@ -89,7 +92,7 @@ export function buildRerunCommand(
   return parts.join(' ');
 }
 
-/** Rerun one data row of a flow. CLI replays NX command nodes only. */
+/** Rerun one data row as an NX command sweep. CLI does not run the flow graph. */
 export function buildFlowRowRerunCommand(libraryRoot: string, flowId: string, rowIndex: number): string {
   return `node --import tsx scripts/atf-run.ts --library "${libraryRoot}" --flow ${flowId} --row ${rowIndex}`;
 }
@@ -162,6 +165,11 @@ export function toMarkdownReport(run: TestRun): string {
       `- **Build:** ${[run.buildMetadata.productVersion, run.buildMetadata.hostVersion, run.buildMetadata.commitSha].filter(Boolean).join(' · ')}`,
     );
   }
+  if (run.buildMetadata?.profileName || run.buildMetadata?.templateName) {
+    lines.push(
+      `- **Profile / template:** ${[run.buildMetadata.profileName, run.buildMetadata.templateName].filter(Boolean).join(' · ')}`,
+    );
+  }
   if (run.rerunCommand) {
     lines.push(`- **Rerun:** \`${run.rerunCommand}\``);
   }
@@ -182,6 +190,35 @@ export function toMarkdownReport(run: TestRun): string {
     );
   }
   return `${lines.join('\n')}\n`;
+}
+
+export function flippedAssertionLabels(first: readonly TestAssertionResult[], second: readonly TestAssertionResult[]): string[] {
+  return first
+    .filter((assertion) => {
+      const other = second.find((item) => item.label === assertion.label);
+      return Boolean(other && other.passed !== assertion.passed);
+    })
+    .map((assertion) => assertion.label);
+}
+
+/** Write testing/releases/<runId>.json for a suite marked release. */
+export function writeReleaseNote(libraryRoot: string, run: TestRun): string {
+  const dir = path.join(libraryRoot, 'testing', 'releases');
+  fs.mkdirSync(dir, { recursive: true });
+  const junitRelative = `testing/releases/${run.id}.junit.xml`;
+  fs.writeFileSync(path.join(libraryRoot, junitRelative), toJUnitXml(run), 'utf8');
+  const note = {
+    runId: run.id,
+    suiteId: run.suiteId,
+    suiteName: run.suiteName,
+    status: run.status,
+    junitPath: junitRelative,
+    artifactPaths: run.results.flatMap((result) => result.artifacts.map((artifact) => artifact.relativePath)),
+    writtenAt: new Date().toISOString(),
+  };
+  const relative = `testing/releases/${run.id}.json`;
+  fs.writeFileSync(path.join(libraryRoot, relative), `${JSON.stringify(note, null, 2)}\n`, 'utf8');
+  return relative;
 }
 
 /** Compute pass-rate, 80/15/5 tier share, and per-case flake scores from recent runs. */

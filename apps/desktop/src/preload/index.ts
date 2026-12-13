@@ -1285,7 +1285,11 @@ const api: MmgDesktopApi = {
     listFlows: () => ipcRenderer.invoke(IPC.testingListFlows),
     saveFlow: (input) => ipcRenderer.invoke(IPC.testingSaveFlow, input),
     deleteFlow: (id) => ipcRenderer.invoke(IPC.testingDeleteFlow, id),
-    runFlow: (flowId: string, rowIndex?: number) => ipcRenderer.invoke(IPC.testingRunFlow, flowId, rowIndex),
+    runFlow: (flowId: string, rowIndex?: number, startNodeId?: string) =>
+      ipcRenderer.invoke(IPC.testingRunFlow, flowId, rowIndex, startNodeId),
+    seedNxExamples: () => ipcRenderer.invoke(IPC.testingSeedNxExamples),
+    approveGolden: (input) => ipcRenderer.invoke(IPC.testingApproveGolden, input),
+    approvePlot: (input) => ipcRenderer.invoke(IPC.testingApprovePlot, input),
     stopFlowRun: (runId) => ipcRenderer.invoke(IPC.testingStopFlowRun, runId),
     exportFlowPlaywright: (flowId) => ipcRenderer.invoke(IPC.testingExportFlowPlaywright, flowId),
     onFlowProgress: (callback) => {

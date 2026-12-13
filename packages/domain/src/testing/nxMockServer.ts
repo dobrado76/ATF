@@ -13,6 +13,7 @@ export type MockNxServerHandle = {
   url: string;
   port: number;
   setMode: (mode: MockNxBuildMode) => void;
+  setSelection: (entityIds: string[]) => void;
   close: () => Promise<void>;
 };
 
@@ -73,6 +74,7 @@ function buildScheduleCsv(model: StructuredModelSnapshot): string {
 
 export async function startMockNxServer(initialMode: MockNxBuildMode = 'fixed'): Promise<MockNxServerHandle> {
   let mode: MockNxBuildMode = initialMode;
+  let selectionIds: string[] = [];
 
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST') {
@@ -93,9 +95,15 @@ export async function startMockNxServer(initialMode: MockNxBuildMode = 'fixed'):
             runId: string;
             caseId: string;
             attemptId: string;
-            actions?: Array<{ op: string; optionName?: string; optionValue?: unknown; outputFile?: string }>;
+            actions?: Array<{ op: string; command?: string; optionName?: string; optionValue?: unknown; outputFile?: string }>;
           };
         };
+        if (rpc.method === 'nx.getSelection') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: { entityIds: selectionIds } }));
+          return;
+        }
+
         const p = rpc.params;
         if (!p) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -114,6 +122,28 @@ export async function startMockNxServer(initialMode: MockNxBuildMode = 'fixed'):
           };
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: { manifest } }));
+          return;
+        }
+
+        const unsupported = (p.actions ?? []).find(
+          (action) =>
+            action.command === 'NX_SET_SNAP' ||
+            action.command === 'NX_UNDO' ||
+            action.command === 'NX_REDO' ||
+            action.command === 'NX_IMPORT' ||
+            action.op === 'set_snap' ||
+            action.op === 'undo' ||
+            action.op === 'redo' ||
+            action.op === 'import_file',
+        );
+        if (unsupported) {
+          const name = unsupported.command ?? unsupported.op;
+          const message =
+            name === 'NX_SET_SNAP' || unsupported.op === 'set_snap'
+              ? 'NX has no NX_SET_SNAP command; the snap was not applied.'
+              : `Host has no ${name} command. The step was not applied.`;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, error: { code: -32601, message } }));
           return;
         }
 
@@ -171,6 +201,9 @@ export async function startMockNxServer(initialMode: MockNxBuildMode = 'fixed'):
     port,
     setMode: (next) => {
       mode = next;
+    },
+    setSelection: (entityIds) => {
+      selectionIds = [...entityIds];
     },
     close: () =>
       new Promise<void>((resolve, reject) => {

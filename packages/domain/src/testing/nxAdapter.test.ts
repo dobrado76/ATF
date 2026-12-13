@@ -7,11 +7,12 @@ import { fixturesRootDir } from './fixtures.js';
 import {
   executeNxHttpRpc,
   generateNxScrScript,
+  queryNxActiveSelection,
   searchNxCommandCatalog,
   validateCompletionManifest,
 } from './nxAdapter.js';
 import { startMockNxServer } from './nxMockServer.js';
-import { projectWorldToViewport, verifyViewportSelection } from './nxViewportPick.js';
+import { projectWorldToViewport, reportViewportPick, verifyViewportSelection } from './nxViewportPick.js';
 import type { AssertionPack, NxAdapterSpec } from './types.js';
 
 const tempDirs: string[] = [];
@@ -143,7 +144,7 @@ describe('ENDUROCADD NX Dual-Mode Adapter & Viewport Pick', () => {
     expect(searchNxCommandCatalog('floor').length).toBeGreaterThan(0);
   });
 
-  it('projects world coordinates to viewport and verifies independent expected entity selection', () => {
+  it('projects world coordinates to viewport and verifies independent expected entity selection', async () => {
     const pt = projectWorldToViewport(
       { x: 500, y: 250 },
       { worldMinX: 0, worldMinY: 0, worldMaxX: 1000, worldMaxY: 1000, viewportX: 100, viewportY: 50, viewportWidth: 800, viewportHeight: 400 },
@@ -153,5 +154,35 @@ describe('ENDUROCADD NX Dual-Mode Adapter & Viewport Pick', () => {
     expect(verifyViewportSelection('J-03A', ['J-03A']).passed).toBe(true);
     expect(verifyViewportSelection('J-03A', ['J-03A', 'J-03B']).passed).toBe(false);
     expect(verifyViewportSelection('J-03A', []).passed).toBe(false);
+
+    const projection = reportViewportPick({
+      performClick: false,
+      expectedEntityId: 'J-03A',
+      screenX: 500,
+      screenY: 350,
+    });
+    expect(projection.mode).toBe('projection_only');
+    expect(projection.actual).toContain('projection only');
+
+    const server = await startMockNxServer('fixed');
+    try {
+      server.setSelection(['J-03B']);
+      const fresh = await queryNxActiveSelection(server.url);
+      expect(fresh.ok).toBe(true);
+      if (fresh.ok) {
+        const verified = reportViewportPick({
+          performClick: true,
+          expectedEntityId: 'J-03A',
+          screenX: 500,
+          screenY: 350,
+          freshSelectionIds: fresh.entityIds,
+        });
+        expect(verified.mode).toBe('selection_verified');
+        expect(verified.status).toBe('failed');
+        expect(verified.actual).toBe('J-03B');
+      }
+    } finally {
+      await server.close();
+    }
   });
 });

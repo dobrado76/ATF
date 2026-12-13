@@ -30,7 +30,7 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-A Test Desk: Test Lead, Scripted Tester, Computer Use Operator, and Product Librarian. The last three report to the Test Lead.
+A Test Desk: Test Lead, Scripted Tester, Software Engineer, Computer Use Operator, and Product Librarian. The other four report to the Test Lead. The Software Engineer homes on Cursor. The others home on LM Studio.
 
 ### 9. What does the Test Lead do?
 
@@ -56,9 +56,9 @@ JEV (Model Intelligence). The person still chooses whether Computer Use may run.
 
 The role’s model selection is the router. With LM Studio as the home provider the line reads **Lm Studio · JEV**.
 
-### 15. Why is every seeded role virtual and on LM Studio?
+### 15. Why are the seeded roles virtual?
 
-So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass.
+So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer homes on Cursor because an approved code change is implemented there. The other Test Desk roles home on LM Studio.
 
 ### 16. What is the 80/15/5 split?
 
@@ -130,15 +130,15 @@ The shell queried entities, coverage, findings, or tasks before a library was op
 
 ### 33. Are Tests and Flows built?
 
-Yes. **Tests (`/tests`)** holds targets, cases (including ENDUROCADD NX with data rows), suites, runs, flake quarantine, visual baselines, and the Windows UIA object spy (**Assert** writes a checkpoint draft). **Flows (`/flows`)** is the visual workflow studio, including `windows_uia_action`, `windows_uia_checkpoint`, `subflow`, `nx_command`, and **Record UIA**. Headless CI is `scripts/atf-run.ts` (HTTP, CLI/Vitest/Playwright, and `nx_adapter` with `{{column}}` data rows). Flow and Computer Use cases are skipped in that CLI. 80/15/5 is the planning estimate for overall QA effort, not a reason to put Vision in the per-push suite.
+Yes. **Tests (`/tests`)** holds targets, cases (including ENDUROCADD NX with data rows, risk, and a Jira key), suites (purpose smoke, sweep, or release), runs, flake quarantine, visual baselines, and the Windows UIA object spy (**Assert** writes a checkpoint draft). A run shows each case’s rerun command and links files under `testing/runs`. **Clone** copies a case with its fixture and data rows. **Flows (`/flows`)** is the visual workflow studio, including `windows_uia_action` (menu, context menu, tree, grid, standard file dialog), `windows_uia_checkpoint` (including closed), `subflow` inputs, `nx_command`, viewport pick, **Run from this step**, **Record UIA**, and **Load NX examples**. Headless CI is `scripts/atf-run.ts` (HTTP, CLI/Vitest/Playwright, and `nx_adapter` with `{{column}}` data rows). Flow and Computer Use cases are skipped in that CLI. 80/15/5 is the planning estimate for overall QA effort, not a reason to put Vision in the per-push suite. IntelliCAD behaviour is **not trialled**.
 
 ### 33a. Can I record a Windows NX session like TestComplete?
 
-Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected) from Spy. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace still accepts pasted Computer Use JSON.
+Partially. **Flows → Record UIA** polls the focused Windows control for a few seconds and writes a **draft** editable flow (invoke/set_value plus object-repository aliases when locators match). **Tests → Objects / UIA → Assert** adds a checkpoint flow (exists, enabled, name, value, selected, closed) from Spy. Menu, context menu, tree, grid, and the standard Windows file dialog (`#32770`) are actions you can add on the node. Locators stay `AutomationId=` first. This is not TestComplete’s full keyword recorder: keep the NX window focused, then review locators before promoting. Promote Trace still accepts pasted Computer Use JSON. IntelliCAD menus are **not trialled**.
 
 ### 33b. Does the CLI replay Windows UIA against NX?
 
-UIA clicks stay in the desktop **Flows** runner. `scripts/atf-run.ts --flow <id> --row <n>` replays that flow’s **NX command nodes** for one data row (member checks, cut list, `.scr`) and skips UIA, viewport clicks, and Computer Use. Desktop **Flows** runs the whole graph, including the data-row matrix, and shows a rerun command per row. Real IntelliCAD attach still needs a Windows-worker trial.
+UIA clicks stay in the desktop **Flows** runner. `scripts/atf-run.ts --flow <id> --row <n>` is an **NX command sweep**. The report title says so. It runs `nx_command` nodes for that row and does not follow branches, subflows, UIA, or viewport picks. A viewport step with click off is projection only. A viewport step with click on reads `nx.getSelection` from the NX JSON-RPC endpoint after the click or window drag. Snap is `NX_SET_SNAP` and fails clearly if the host has no such command. Real IntelliCAD attach still needs a Windows-worker trial. There is no unattended Windows worker that runs the full flow graph. Suite purpose **sweep** is the command you schedule outside ATF. There is no in-app scheduler.
 
 ### 34. Does ATF include a phone app?
 
@@ -174,4 +174,8 @@ Category-pack notes presented as facts about ATF, and any page that describes ph
 
 ### 42. What must an assistant not invent?
 
-A default QA Lead / QA Engineer pair, a Computer Use session that starts itself, a phone client, or any screen that does not exist in ATF.
+A default QA Lead / QA Engineer pair, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer is a real role. A repair waits in **founder review** until a person approves it.
+
+### 43. How does ATF check itself?
+
+The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Workforce **Complete** on a repair stays refused until the latest rerun of that case passes. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.

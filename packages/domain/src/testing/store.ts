@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { captureRunFailures, queueCoverageGaps } from '../workforce/failureLoop.js';
 import type { TestCase, TestRun, TestSuite, TestTarget } from './types.js';
 import { defaultTierForKind, makeTestingId, validateTestCase, validateTestSuite, validateTestTarget } from './validate.js';
 
@@ -173,6 +174,12 @@ export function deleteTestSuite(libraryRoot: string, id: string): boolean {
 export function saveTestRun(libraryRoot: string, run: TestRun): void {
   const runDir = path.join(testingRoot(libraryRoot), 'runs', safeId(run.id));
   writeJsonAtomic(path.join(runDir, 'run.json'), run);
+  try {
+    captureRunFailures(libraryRoot, run);
+    queueCoverageGaps(libraryRoot);
+  } catch {
+    // The run file is already saved. A task-write problem must not hide the result.
+  }
 }
 
 export function getTestRun(libraryRoot: string, runId: string): TestRun | undefined {

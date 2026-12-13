@@ -10,10 +10,14 @@ Use this index to find a section in this knowledge base.
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
+| Drawing fixture missing before NX starts | Troubleshooting · Configuration |
+| NX snap, undo, or import failed / retry 1 of 1 | Troubleshooting · Roadmap |
 | Cannot find Settings | User guide · FAQ 4 |
 | No library open | Troubleshooting · FAQ 32 |
 | Blank page at localhost:5173 | Troubleshooting · FAQ 31 |
 | New library has the wrong team | User guide · FAQ 8 |
+| Self-check failed, or a failure should become a fix | Self-test and improvement loop · Troubleshooting · FAQ 43 · User guide · Configuration |
+| Complete refuses a repair | Troubleshooting · FAQ 43 · User guide |
 | Chart says Lm Studio · JEV | Reference · FAQ 14 |
 | Scripted test seems to call a model | User guide · FAQ 17 |
 | Computer Use does not start | HITL protocol · FAQ 18 |

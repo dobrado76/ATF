@@ -157,9 +157,14 @@ export function evaluateDomainAssertions(
       } else {
         const failures: string[] = [];
         for (const e of matched) {
-          const raw = Number(e[rule.field]);
+          const rawValue = e[rule.field];
+          if (rawValue === undefined || rawValue === null || rawValue === '') {
+            failures.push(`${e.id}: model dump has no ${rule.field}`);
+            continue;
+          }
+          const raw = Number(rawValue);
           if (!Number.isFinite(raw) || Math.abs(raw - rule.expected) > rule.tolerance) {
-            failures.push(`${e.id}: ${String(e[rule.field])} ${rule.unit}`);
+            failures.push(`${e.id}: ${String(rawValue)} ${rule.unit}`);
           }
         }
         results.push({
@@ -201,6 +206,64 @@ export function evaluateDomainAssertions(
         passed: matched.length > 0 && missing.length === 0,
         expected: `Connected to [${rule.expectedTargetIds.join(', ')}]`,
         actual: matched.length === 0 ? 'No matching entities' : missing.length === 0 ? 'All valid' : missing.join('; '),
+      });
+    } else if (rule.kind === 'unchanged_outside') {
+      const affected = new Set(filterModelEntities(model.entities, rule.filter).map((e) => e.id));
+      if (!model.reopenedEntities) {
+        results.push({
+          label: rule.label,
+          passed: false,
+          expected: 'Reopened snapshot for members outside the filter',
+          actual: 'No reopened snapshot. Run save/reopen, then query the model again.',
+        });
+      } else {
+        const outsideBefore = model.entities.filter((e) => !affected.has(e.id));
+        const outsideAfter = model.reopenedEntities.filter((e) => !affected.has(e.id));
+        const diffs = comparePersistedMembers(outsideBefore, outsideAfter);
+        results.push({
+          label: rule.label,
+          passed: diffs.length === 0,
+          expected: 'Members outside the filter unchanged',
+          actual: diffs.length === 0 ? 'Unchanged' : diffs.slice(0, 8).join('; '),
+        });
+      }
+    } else if (rule.kind === 'point_distance') {
+      const matched = filterModelEntities(model.entities, rule.filter);
+      if (matched.length === 0) {
+        results.push({
+          label: rule.label,
+          passed: false,
+          expected: `${rule.tolerance} ${rule.unit} of (${rule.expectedX}, ${rule.expectedY})`,
+          actual: 'No matching entities found',
+        });
+      } else {
+        const failures: string[] = [];
+        for (const e of matched) {
+          const x = e.x;
+          const y = e.y;
+          if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
+            failures.push(`${e.id}: model dump has no x/y`);
+            continue;
+          }
+          const distance = Math.hypot(x - rule.expectedX, y - rule.expectedY);
+          if (distance > rule.tolerance) {
+            failures.push(`${e.id}: ${distance.toFixed(2)} ${rule.unit}`);
+          }
+        }
+        results.push({
+          label: rule.label,
+          passed: failures.length === 0,
+          expected: `${rule.tolerance} ${rule.unit} of (${rule.expectedX}, ${rule.expectedY})`,
+          actual: failures.length === 0 ? `${matched.length} entity(ies) within tolerance` : failures.join(', '),
+        });
+      }
+    } else if (rule.kind === 'ids_absent') {
+      const present = rule.ids.filter((id) => model.entities.some((e) => e.id === id));
+      results.push({
+        label: rule.label,
+        passed: present.length === 0,
+        expected: `Absent: [${rule.ids.join(', ')}]`,
+        actual: present.length === 0 ? 'None of those ids are in this drawing' : `Present: [${present.join(', ')}]`,
       });
     } else if (rule.kind === 'expected_diagnostic') {
       const diags = model.diagnostics ?? [];
@@ -401,7 +464,7 @@ export function evaluateGoldenCheckpoints(
       results.push({
         label: cp.label,
         passed: diff.passed,
-        expected: `Matches golden ${cp.goldenRelativePath}`,
+        expected: `Independent check against golden ${cp.goldenRelativePath}`,
         actual: diff.passed ? diff.summary : `${diff.summary} (${detailLines.join(' | ')})`,
       });
     } catch (err) {
@@ -428,6 +491,14 @@ export function buildFramingAssertionPack(input: {
   checkPersistence?: boolean;
   goldenRelativePath?: string;
   actualCutListFile?: string;
+  diagnosticText?: string;
+  lengthMm?: number;
+  angleDeg?: number;
+  pointX?: number;
+  pointY?: number;
+  pointTolerance?: number;
+  unchangedOutside?: boolean;
+  absentIds?: string[];
 }): AssertionPack | undefined {
   const filter: DomainEntityFilter = {};
   if (input.memberType) filter.memberType = input.memberType;
@@ -476,6 +547,71 @@ export function buildFramingAssertionPack(input: {
   }
   if (input.checkPersistence) {
     domainRules.push({ id: 'persist', label: 'Save/reopen persistence', kind: 'save_reopen' });
+  }
+  if (input.unchangedOutside) {
+    domainRules.push({
+      id: 'unchanged-outside',
+      label: 'Unchanged outside this filter',
+      kind: 'unchanged_outside',
+      filter,
+    });
+  }
+  if (input.diagnosticText) {
+    domainRules.push({
+      id: 'diagnostic',
+      label: 'Expected diagnostic',
+      kind: 'expected_diagnostic',
+      codeOrSubstring: input.diagnosticText,
+    });
+  }
+  if (input.lengthMm !== undefined && Number.isFinite(input.lengthMm)) {
+    domainRules.push({
+      id: 'length-mm',
+      label: `${input.memberType ?? 'Member'} length`,
+      kind: 'numeric_tolerance',
+      filter,
+      field: 'lengthMm',
+      expected: input.lengthMm,
+      tolerance: input.toleranceMm ?? 1,
+      unit: 'mm',
+    });
+  }
+  if (input.angleDeg !== undefined && Number.isFinite(input.angleDeg)) {
+    domainRules.push({
+      id: 'angle-deg',
+      label: `${input.memberType ?? 'Member'} angle`,
+      kind: 'numeric_tolerance',
+      filter,
+      field: 'angleDeg',
+      expected: input.angleDeg,
+      tolerance: input.toleranceMm ?? 1,
+      unit: 'deg',
+    });
+  }
+  if (
+    input.pointX !== undefined &&
+    input.pointY !== undefined &&
+    Number.isFinite(input.pointX) &&
+    Number.isFinite(input.pointY)
+  ) {
+    domainRules.push({
+      id: 'point-distance',
+      label: `${input.memberType ?? 'Member'} point`,
+      kind: 'point_distance',
+      filter,
+      expectedX: input.pointX,
+      expectedY: input.pointY,
+      tolerance: input.pointTolerance ?? input.toleranceMm ?? 1,
+      unit: 'mm',
+    });
+  }
+  if (input.absentIds?.length) {
+    domainRules.push({
+      id: 'ids-absent',
+      label: 'Drawing B excludes drawing A ids',
+      kind: 'ids_absent',
+      ids: input.absentIds,
+    });
   }
   const goldenCheckpoints: GoldenCheckpointSpec[] = [];
   if (input.goldenRelativePath && input.actualCutListFile) {

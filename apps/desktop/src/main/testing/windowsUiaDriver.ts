@@ -110,7 +110,17 @@ foreach ($el in $all) {
   }
 }
 
-export type UiaActionKind = 'invoke' | 'set_value' | 'select_item' | 'send_keys' | 'wait_control';
+export type UiaActionKind =
+  | 'invoke'
+  | 'set_value'
+  | 'select_item'
+  | 'send_keys'
+  | 'wait_control'
+  | 'menu'
+  | 'context_menu'
+  | 'tree_select'
+  | 'grid_select'
+  | 'file_picker';
 
 export type UiaActionResult = {
   ok: boolean;
@@ -148,6 +158,45 @@ $loc = '${loc}'
 $act = '${act}'
 $val = '${val}'
 $deadline = (Get-Date).AddSeconds(${timeoutSec})
+
+if ($act -eq 'file_picker') {
+  $dlg = $null
+  $dlgWins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($w in $dlgWins) {
+    if ($w.Current.ClassName -eq '#32770') { $dlg = $w; break }
+  }
+  if ($dlg -eq $null) {
+    @{ ok = $false; message = 'Standard file dialog (#32770) was not found.' } | ConvertTo-Json -Compress
+    exit 0
+  }
+  $editCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+  $edit = $dlg.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCond)
+  if ($edit -eq $null) {
+    @{ ok = $false; message = 'Standard file dialog has no file-name field.' } | ConvertTo-Json -Compress
+    exit 0
+  }
+  $vpat = $null
+  if (-not $edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vpat)) {
+    @{ ok = $false; message = 'File-name field does not accept a value.' } | ConvertTo-Json -Compress
+    exit 0
+  }
+  $vpat.SetValue($val)
+  $open = $null
+  foreach ($label in @('Open', '&Open', 'OK')) {
+    $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $label)
+    $open = $dlg.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $btnCond)
+    if ($open -ne $null) { break }
+  }
+  if ($open -eq $null) {
+    @{ ok = $false; message = 'Standard file dialog has no Open button.' } | ConvertTo-Json -Compress
+    exit 0
+  }
+  $ipat = $null
+  if ($open.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ipat)) { $ipat.Invoke() }
+  else { $open.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+  @{ ok = $true; message = 'Set the file name and invoked Open on the standard file dialog.'; matchedControl = '#32770' } | ConvertTo-Json -Compress
+  exit 0
+}
 
 function Find-TargetWindow {
   if ($winPat -ne '') {
@@ -229,6 +278,63 @@ try {
   } elseif ($act -eq 'send_keys') {
     $ctrl.SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait($val)
+  } elseif ($act -eq 'menu') {
+    $exp = $null
+    if ($ctrl.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$exp)) {
+      $exp.Expand()
+      Start-Sleep -Milliseconds 250
+    }
+    $itemCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $val)
+    $item = $ctrl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $itemCond)
+    if ($item -eq $null) { $item = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $itemCond) }
+    if ($item -eq $null) { throw "Menu item not found: $val" }
+    $ipat = $null
+    if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ipat)) { $ipat.Invoke() }
+    else { throw "Menu item cannot be invoked: $val" }
+  } elseif ($act -eq 'context_menu') {
+    Add-Type @"
+using System.Runtime.InteropServices;
+public static class AtfUiaMouse {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, int dwExtraInfo);
+}
+"@
+    $rect = $ctrl.Current.BoundingRectangle
+    $cx = [int]($rect.X + ($rect.Width / 2))
+    $cy = [int]($rect.Y + ($rect.Height / 2))
+    [void][AtfUiaMouse]::SetCursorPos($cx, $cy)
+    [AtfUiaMouse]::mouse_event(0x0008, 0, 0, 0, 0)
+    [AtfUiaMouse]::mouse_event(0x0010, 0, 0, 0, 0)
+    Start-Sleep -Milliseconds 300
+    $itemCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $val)
+    $item = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $itemCond)
+    if ($item -eq $null) { throw "Context menu item not found: $val" }
+    $ipat = $null
+    if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ipat)) { $ipat.Invoke() }
+    else { throw "Context menu item cannot be invoked: $val" }
+  } elseif ($act -eq 'tree_select') {
+    $exp = $null
+    if ($ctrl.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$exp)) {
+      $exp.Expand()
+      Start-Sleep -Milliseconds 200
+    }
+    $itemCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $val)
+    $item = $ctrl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $itemCond)
+    if ($item -eq $null) { throw "Tree item not found: $val" }
+    $spat = $null
+    if ($item.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$spat)) { $spat.Select() }
+    else { throw "Tree item cannot be selected: $val" }
+  } elseif ($act -eq 'grid_select') {
+    $all = $ctrl.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    $item = $null
+    foreach ($el in $all) {
+      $nm = if ($el.Current.Name) { $el.Current.Name } else { '' }
+      if ($val -ne '' -and ($nm -eq $val -or $nm.Contains($val))) { $item = $el; break }
+    }
+    if ($item -eq $null) { throw "Grid row not found: $val" }
+    $spat = $null
+    if ($item.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$spat)) { $spat.Select() }
+    else { $item.SetFocus() }
   }
   @{ ok = $true; message = "Executed $act on '$($ctrl.Current.Name)'."; matchedControl = $ctrl.Current.Name } | ConvertTo-Json -Compress
 } catch {
@@ -494,6 +600,80 @@ public static class AtfPick {
       { timeout: 8_000, windowsHide: true },
     );
     return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Drag between two projected viewport corners. */
+export async function dragScreenPoints(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (process.platform !== 'win32') {
+    return { ok: false, message: 'Window selection is supported on Windows only.' };
+  }
+  const ax = Math.round(x1);
+  const ay = Math.round(y1);
+  const bx = Math.round(x2);
+  const by = Math.round(y2);
+  const ps = `
+Add-Type @"
+using System.Runtime.InteropServices;
+public static class AtfDrag {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, int dwExtraInfo);
+}
+"@
+[void][AtfDrag]::SetCursorPos(${ax}, ${ay})
+[AtfDrag]::mouse_event(0x0002, 0, 0, 0, 0)
+[void][AtfDrag]::SetCursorPos(${bx}, ${by})
+[AtfDrag]::mouse_event(0x0001, 0, 0, 0, 0)
+[AtfDrag]::mouse_event(0x0004, 0, 0, 0, 0)
+`;
+  try {
+    await execFileAsync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
+      { timeout: 8_000, windowsHide: true },
+    );
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** PNG of the primary screen, used when a modal blocks a step or a plot baseline is requested. */
+export async function capturePrimaryScreenPng(): Promise<{ ok: true; png: Buffer } | { ok: false; message: string }> {
+  if (process.platform !== 'win32') {
+    return { ok: false, message: 'Screen capture is supported on Windows only.' };
+  }
+  const os = await import('node:os');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const file = path.join(os.tmpdir(), `atf-screen-${Date.now()}.png`);
+  const ps = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+$bmp.Save('${file.replace(/'/g, "''")}', [System.Drawing.Imaging.ImageFormat]::Png)
+$g.Dispose()
+$bmp.Dispose()
+`;
+  try {
+    await execFileAsync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
+      { timeout: 15_000, windowsHide: true },
+    );
+    const png = fs.readFileSync(file);
+    fs.rmSync(file, { force: true });
+    return { ok: true, png };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : String(err) };
   }

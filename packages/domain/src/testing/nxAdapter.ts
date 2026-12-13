@@ -83,6 +83,34 @@ export const NX_COMMAND_CATALOG: NxCommandCatalogEntry[] = [
     ],
     example: 'NX_GET_SELECTION outputFile=selection.json',
   },
+  {
+    command: 'NX_SET_SNAP',
+    category: 'viewport',
+    summary: 'Set the object snap used by the next viewport click. A host without this command fails the step.',
+    args: [{ name: 'mode', type: 'string', required: true, description: 'endpoint | midpoint | none' }],
+    example: 'NX_SET_SNAP mode=endpoint',
+  },
+  {
+    command: 'NX_UNDO',
+    category: 'file',
+    summary: 'Undo the previous command. A host without this command fails the step.',
+    args: [],
+    example: 'NX_UNDO',
+  },
+  {
+    command: 'NX_REDO',
+    category: 'file',
+    summary: 'Redo the undone command. A host without this command fails the step.',
+    args: [],
+    example: 'NX_REDO',
+  },
+  {
+    command: 'NX_IMPORT',
+    category: 'file',
+    summary: 'Import a drawing and keep the model available for the same golden compare used by the cut list.',
+    args: [{ name: 'file', type: 'string', required: true, description: 'Fixture-relative file to import' }],
+    example: 'NX_IMPORT file="import/floor.dwg"',
+  },
 ];
 
 export function searchNxCommandCatalog(query?: string): NxCommandCatalogEntry[] {
@@ -183,6 +211,18 @@ function compileActionToScr(act: NxTestAction, workDir: string, defaultDrawing: 
     }
     case 'close_drawing':
       return ['_CLOSE'];
+    case 'set_view':
+      return [`NX_SET_VIEW ${formatScrArgs(act.args)}`.trim()];
+    case 'set_snap':
+      return [`NX_SET_SNAP ${formatScrArgs(act.args)}`.trim()];
+    case 'undo':
+      return [act.command ?? 'NX_UNDO'];
+    case 'redo':
+      return [act.command ?? 'NX_REDO'];
+    case 'import_file': {
+      const p = act.drawingFile ? path.join(workDir, act.drawingFile) : '';
+      return [`NX_IMPORT file="${p}"`];
+    }
     default:
       return [];
   }
@@ -277,6 +317,48 @@ export type NxRpcExecutionResult =
       category: FailureCategory;
       error: string;
     };
+
+/**
+ * Read the selection on the already-open drawing. Used after a viewport click.
+ * A new .scr process is not a readback: it would not see the click.
+ */
+export async function queryNxActiveSelection(
+  rpcUrl: string,
+  timeoutMs = 15_000,
+): Promise<{ ok: true; entityIds: string[] } | { ok: false; error: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: `sel-${Date.now()}`,
+        method: 'nx.getSelection',
+        params: {},
+      }),
+    });
+    if (!res.ok) return { ok: false, error: `NX selection query returned HTTP ${res.status}` };
+    const payload = (await res.json()) as {
+      error?: { message?: string };
+      result?: { entityIds?: unknown };
+    };
+    if (payload.error) return { ok: false, error: payload.error.message ?? 'NX selection query failed' };
+    const raw = payload.result?.entityIds;
+    if (!Array.isArray(raw)) return { ok: false, error: 'NX selection query did not return entityIds.' };
+    return { ok: true, entityIds: raw.map((id) => String(id)) };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    return {
+      ok: false,
+      error: isAbort ? `NX selection query timed out after ${timeoutMs}ms` : err instanceof Error ? err.message : String(err),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Mode A: Execute an NxAdapterSpec against a local loopback HTTP JSON-RPC NX bridge.

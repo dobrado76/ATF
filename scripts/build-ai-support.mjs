@@ -10,6 +10,7 @@ export const SUPPORT_SOURCES = [
   'docs/product.md',
   'docs/getting-started.md',
   'docs/user-guide.md',
+  'docs/self-test-loop.md',
   'docs/configuration.md',
   'docs/reference.md',
   'docs/troubleshooting.md',

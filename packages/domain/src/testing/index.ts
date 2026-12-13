@@ -17,3 +17,5 @@ export * from './traceCompiler.js';
 export * from './dataDriven.js';
 export * from './uiaRecorder.js';
 export * from './flowEngineering.js';
+export * from './nxLaunchExamples.js';
+export * from './selfCheck.js';
