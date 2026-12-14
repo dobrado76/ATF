@@ -4,7 +4,7 @@ Status: Active specification
 Version: 1.0  
 Product: Automated Testing Framework (ATF)
 
-Implemented: Agent-mode case requests for a Windows executable or named desktop/web target save a Computer Use smoke-test draft through the library store. Dispatch can recover accepted requests. Trial needed: live application behavior and window matching after human approval. Authoring alone does not verify the product.
+Implemented: Agent-mode case requests go to Test Desk. A Windows executable or named desktop/web target saves a Computer Use smoke-test draft. Engineering is used only when Test Desk cannot perform that test. Dispatch can recover accepted requests. Trial needed: live application behavior and window matching after human approval. Authoring alone does not verify the product.
 
 ## 1. Goals
 

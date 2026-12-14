@@ -59,6 +59,7 @@ Links written as `docs/...` are files in this repository. When this file is used
   - Package names
   - Computer Use states
 - Troubleshooting — Automated Testing Framework
+  - The Test Lead accepted a case but nothing started
   - The self-check failed
   - Complete refuses a repair
   - No library open
@@ -147,6 +148,7 @@ Use this index to find a section in this knowledge base.
 
 | Symptom | Where to read |
 |---------|----------------|
+| Test creation stuck in Engineering, no case appears | Troubleshooting · The Test Lead accepted a case but nothing started. Test requests go to Test Desk first. |
 | What is this app? | Product · FAQ 1 |
 | Docs look outdated or stale | Product · FAQ 2 · Troubleshooting · FAQ 38 |
 | Where did the sidebar groups go? | User guide · FAQ 3 |
@@ -259,6 +261,7 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 6. Open **Wiki** and fill `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md`. Copy a pack under `categories/` when the product is CAD, a video editor, a web app, or a desktop app.
 7. Open **Tests** to define targets, cases, and suites (NX cases can use a CSV of drawings; a new library already contains NX examples), or **Flows** to draw a workflow, **Record UIA**, **Load NX examples**, or load **NX framing showcase**. Run a model-free suite with `node --import tsx scripts/atf-run.ts --library <path>`. `--flow <id> --row <n>` is an **NX command sweep**, not a full desktop replay. `npm run self-check` checks a candidate of ATF from outside the runner. IntelliCAD behaviour is **not trialled**.
 8. In **Tests → Cases**, choose **New Test Case**, fill in the dialog and select **Create Case**. Use **Edit** on a row to change it.
+   Alternatively, send the Test Lead `Add a test for C:\Apps\Viewer.exe` in Agent mode. Test Desk writes the draft in **Tests → Cases**. This does not run the test. Engineering is used only if Test Desk cannot perform it.
 9. Open **AI** to confirm the LM Studio connection, then **Workforce** to assign work that still needs a person or a model. Agents may create, update, move, and remove wiki pages.
 10. When a Computer Use session is requested, **Approve** on the live banner. Sessions never auto-start. Per-push CI stays 100% deterministic (zero LLM calls).
 
@@ -291,6 +294,8 @@ Settings → Library Manager opens, creates, renames, or relocates a library. It
 Everyone else reports to the Test Lead. Each employee is virtual. The Test Lead uses Cursor with the account default, shown as **Cursor · auto**. Everyone else uses Model Router, shown as **JEV**, with no pinned provider. Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, sets that reporting line, and applies the same model choice.
 
 ## Workforce
+
+In **Agent** mode, tell the Test Lead `Add a test for Viewer.exe in C:\Apps\Viewer` or name an existing desktop or web target. Test Desk saves a smoke-test draft in **Tests → Cases → Smoke**. Engineering is asked only if Test Desk cannot perform that test. Review the goal and target before running. For desktop tests, open the product yourself. A session requires **Approve**. Creating the case does not launch anything.
 
 On desktop and phone, the engineering status pill shows Coding, Committing, Running checks, QA reviewing or Auto-merging while that phase is active. A phase is not an approval.
 
@@ -506,6 +511,8 @@ Desktop settings are stored under `%APPDATA%\automated-testing-framework`. That 
 
 ## Library
 
+Workforce smoke-test drafts are written by Test Desk into the open library’s `testing/cases` folder. A Windows executable path reuses a matching desktop target or adds one under `testing/targets`. Check the path before running: authoring does not check whether the executable is installed. Engineering work is a separate assignment created only when Test Desk cannot perform the test.
+
 The library root is chosen in Settings → Library Manager. The folder must be the one that contains `mmg.json` after it has been created. **Update location** records a path you already moved. It does not rewrite the files inside. Library Manager does not install fictional demo organisations.
 
 Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. The Test Lead has `preferredProviderId` `cursor` and no pinned model (chart line **Cursor · auto**). Every other employee has `modelSelection` `router` and no `preferredProviderId` (chart line **JEV**). Opening the library applies that choice again.
@@ -616,6 +623,10 @@ Workspace packages are still imported as `@mmg/*`. That is an internal name. The
 <!-- BEGIN docs/troubleshooting.md -->
 
 # Troubleshooting — Automated Testing Framework
+
+## The Test Lead accepted a case but nothing started
+
+For an accepted assignment, choose **Dispatch** in the lead’s thread or the Test Desk assignment row. The case belongs to Test Desk, not Engineering. If the target is missing, add it in **Tests → Targets** and retry. If Test Desk cannot author the case, an **Enable Test Desk** assignment appears for the Software Engineer — Dispatch that only when you want a capability change. For a new request, use Agent mode and give a full executable path or the unique name of an existing web or desktop target. Check **Tests → Cases** with filters cleared. A draft is not a passed run.
 
 ## The self-check failed
 
@@ -732,6 +743,8 @@ Three departments. **Management** holds the Test Lead, who supervises the whole 
 ### 9. What does the Test Lead do?
 
 Sits in Management and supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
+
+In **Agent** mode, `Create a test for C:\Apps\Viewer.exe` goes to **Test Desk** (Computer Use Operator for a GUI or `.exe`, Scripted Tester otherwise). Look in **Tests → Cases** for a draft. Engineering is used only when Test Desk cannot perform that test and the product needs a capability change. Ask and Plan do not save the case. For an accepted assignment that did not start, use **Dispatch**.
 
 ### 10. What does the Scripted Tester do?
 

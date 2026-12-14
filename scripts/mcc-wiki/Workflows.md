@@ -1,6 +1,6 @@
 # How a test moves
 
-In Agent mode, ask the Test Lead `Create a test for Viewer.exe in C:\Apps\Viewer`. Review the resulting draft in **Tests → Cases**. For an accepted request that did not start, choose **Dispatch** in the lead’s thread. Computer Use still requires **Approve**.
+In Agent mode, ask the Test Lead `Create a test for Viewer.exe in C:\Apps\Viewer`. Test Desk writes the draft in **Tests → Cases**. Engineering is used only if Test Desk cannot perform that test. For an accepted request that did not start, choose **Dispatch** in the lead’s thread. Computer Use still requires **Approve**.
 
 In **Tests → Cases**, choose **New Test Case** or **Edit**. Select **Create Case** or **Save Changes** to return to the filtered list. **Cancel** or **Escape** discards the draft.
 

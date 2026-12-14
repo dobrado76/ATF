@@ -24,7 +24,7 @@ Everyone else reports to the Test Lead. Each employee is virtual. The Test Lead 
 
 ## Workforce
 
-In **Agent** mode, tell the Test Lead `Add a test for Viewer.exe in C:\Apps\Viewer` or name an existing desktop or web target. The Software Engineer saves a Computer Use smoke-test draft in **Tests → Cases → Smoke**. Review the goal and target before running. For desktop tests, open the product yourself. A session requires **Approve**. Creating the case does not launch anything.
+In **Agent** mode, tell the Test Lead `Add a test for Viewer.exe in C:\Apps\Viewer` or name an existing desktop or web target. Test Desk saves a smoke-test draft in **Tests → Cases → Smoke**. Engineering is asked only if Test Desk cannot perform that test. Review the goal and target before running. For desktop tests, open the product yourself. A session requires **Approve**. Creating the case does not launch anything.
 
 On desktop and phone, the engineering status pill shows Coding, Committing, Running checks, QA reviewing or Auto-merging while that phase is active. A phase is not an approval.
 

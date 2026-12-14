@@ -1,11 +1,9 @@
 import path from 'node:path';
+import { testAuthoringSubject } from '@mmg/domain/workforce';
 import { getTestCase, listTestTargets, saveTestCase, saveTestTarget } from '@mmg/domain/testing';
 
 /** Explicit case creation is a library operation, never a request to modify ATF. */
-export function caseSubject(text: string): string | undefined {
-  return /^(?:please\s+)?(?:add|create|write|draft|make)\s+(?:(?:a|an|one|new|another|smoke|desktop|automated|new)\s+)*test(?:\s+case)?\s+(?:for|of|on|to)\s+(.+)$/is
-    .exec(text.trim())?.[1]?.trim();
-}
+export const caseSubject = testAuthoringSubject;
 
 export function authorTestCase(root: string, taskId: string, subject: string) {
   // The same assignment can be dispatched again after a partial save.

@@ -17,7 +17,7 @@ If it is in the sidebar or the top bar, a person at the keyboard can use it.
 
 ## How the work splits
 
-The Test Lead can dispatch a smoke-test draft to the Software Engineer in Agent mode. The output is a library case in **Tests → Cases**, not a source change or a run.
+The Test Lead dispatches a smoke-test draft to Test Desk in Agent mode. The output is a library case in **Tests → Cases**, not a source change. Engineering is used only when Test Desk cannot perform that test.
 
 | Share | What runs | Model |
 |------|-----------|--------|

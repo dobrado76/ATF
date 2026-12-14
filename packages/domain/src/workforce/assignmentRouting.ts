@@ -1,6 +1,7 @@
 import type { Employee, Position, WorkKind, WorkforceEvent, WorkforceSnapshot, WorkforceTask } from './engine.js';
 import { employeeLabel } from './labels.js';
 import { requestsComputerUse } from './modelIntelligence/classify.js';
+import { requestsDesktopExecutable, testAuthoringSubject } from './testAuthoring.js';
 import { classifyWorkKind } from './workEngine/intake.js';
 
 export type RoutingDecision =
@@ -146,10 +147,11 @@ export function canHandleSoftwareWork(
   if (!employee || employee.status !== 'active' || employee.actorKind === 'human') return false;
   if (isDelegatorOnly(employee)) return false;
   const pos = positionOf(employee, positions);
-  if (pos?.templateKey === 'software_engineer' || pos?.templateKey === 'scripted_tester') return true;
+  if (pos?.templateKey === 'scripted_tester' || pos?.templateKey === 'computer_use_operator') return false;
+  if (pos?.templateKey === 'software_engineer') return true;
   const caps = employee.allowedCapabilities ?? [];
-  if (caps.includes('code')) return true;
-  if (caps.includes('tests') && !isQaSeat(employee, pos)) return true;
+  if (caps.includes('code') && !isQaSeat(employee, pos)) return true;
+  if (caps.includes('tests') && !isQaSeat(employee, pos) && !/scripted tester/i.test(`${employee.title} ${pos?.title ?? ''}`)) return true;
   return /software engineer/i.test(employee.title) || /software engineer/i.test(pos?.title ?? '');
 }
 
@@ -181,6 +183,27 @@ export function findActiveComputerUseOperator(
     ?? active.find((employee) => (employee.allowedCapabilities ?? []).includes('computer_use'));
 }
 
+export function findActiveScriptedTester(
+  snapshot: Pick<WorkforceSnapshot, 'employees' | 'positions'>,
+): Employee | undefined {
+  const active = snapshot.employees.filter((employee) => employee.status === 'active' && employee.actorKind !== 'human');
+  return active.find((employee) => positionOf(employee, snapshot.positions)?.templateKey === 'scripted_tester')
+    ?? active.find((employee) => /scripted tester/i.test(employee.title));
+}
+
+/** Scripted Tester for algorithmic cases; Computer Use Operator for GUI / .exe cases. */
+export function findActiveTestDeskAuthor(
+  snapshot: Pick<WorkforceSnapshot, 'employees' | 'positions'>,
+  requestText: string,
+): Employee | undefined {
+  const operator = findActiveComputerUseOperator(snapshot);
+  const tester = findActiveScriptedTester(snapshot);
+  if (requestsComputerUse(requestText) || requestsDesktopExecutable(requestText)) {
+    return operator ?? tester;
+  }
+  return tester ?? operator;
+}
+
 export function findActiveChiefOfStaff(
   snapshot: Pick<WorkforceSnapshot, 'employees' | 'positions'>,
 ): Employee | undefined {
@@ -205,21 +228,34 @@ export function resolveAssignmentRouting(input: {
   explicitWorkKind?: WorkKind;
 }): RoutingDecision {
   const { snapshot, requestedEmployee, requestText, explicitWorkKind } = input;
-  if (requestsComputerUse(requestText)) {
-    const operator = findActiveComputerUseOperator(snapshot);
-    if (operator) {
-      if (operator.id === requestedEmployee.id) {
-        return { outcome: 'accepted', targetEmployee: requestedEmployee, workKind: 'software' };
+  if (requestsComputerUse(requestText) || testAuthoringSubject(requestText)) {
+    const desk = findActiveTestDeskAuthor(snapshot, requestText);
+    if (desk) {
+      if (desk.id === requestedEmployee.id) {
+        return { outcome: 'accepted', targetEmployee: requestedEmployee, workKind: 'general' };
       }
-      const operatorLabel = labelFor(operator, snapshot.positions);
-      const reason = 'this is a Computer Use pass. JEV chooses the model, and the session still waits for your approval.';
+      const deskLabel = labelFor(desk, snapshot.positions);
+      const reason = testAuthoringSubject(requestText)
+        ? 'the Test Desk authors and runs tests. Engineering only changes software when Test Desk cannot perform this test.'
+        : 'this is a Computer Use pass. JEV chooses the model, and the session still waits for your approval.';
       return {
         outcome: 'routed',
-        targetEmployee: operator,
+        targetEmployee: desk,
+        workKind: 'general',
+        routedFromEmployeeId: requestedEmployee.id,
+        routedReason: reason,
+        reply: `Routed to ${deskLabel} because ${reason}`,
+      };
+    }
+    if (testAuthoringSubject(requestText)) {
+      const reason = 'Test Desk has no active Scripted Tester or Computer Use Operator. Engineering is not used until Test Desk exists and cannot perform the test.';
+      return {
+        outcome: 'blocked_no_engineer',
+        blockerEmployee: requestedEmployee,
         workKind: 'software',
         routedFromEmployeeId: requestedEmployee.id,
         routedReason: reason,
-        reply: `Routed to ${operatorLabel} because ${reason}`,
+        reply: reason,
       };
     }
   }

@@ -4,13 +4,17 @@ export {
   canHandleSoftwareWork,
   deriveWorkKindFromRequest,
   findActiveChiefOfStaff,
+  findActiveComputerUseOperator,
+  findActiveScriptedTester,
   findActiveSoftwareEngineer,
+  findActiveTestDeskAuthor,
   resolveAssignmentRouting,
   resolveDispatchExecutionPath,
   verifyInstructionAntiLoss,
   workKindFromCapabilities,
 } from './assignmentRouting.js';
 export type { AntiLossViolation, DispatchExecutionPath, RoutingDecision } from './assignmentRouting.js';
+export { requestsDesktopExecutable, testAuthoringSubject } from './testAuthoring.js';
 export {
   canClaimOwnerReviewPresence,
   departmentalApproveAllowed,

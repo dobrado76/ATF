@@ -103,6 +103,7 @@ import {
   decideQaGateOutcome,
   deriveWorkKindFromRequest,
   findActiveSoftwareEngineer,
+  findActiveTestDeskAuthor,
   formatOwnerEscalationNote,
   makeQaLoopEvidence,
   resolveAssignmentRouting,
@@ -1418,18 +1419,68 @@ function agentBrief(employee: Employee | undefined, snapshot?: WorkforceSnapshot
   return isChiefOfStaff(employee, snapshot) ? COS_BRIEF : CTO_BRIEF;
 }
 
+const ENABLE_TEST_DESK_REASON = 'Test Desk cannot perform this test; enable the capability.';
+
 function caseRequest(task: WorkforceTask) {
+  if (task.assignment?.routedReason === ENABLE_TEST_DESK_REASON) return undefined;
   return caseSubject(task.originatingPrompt?.text || task.title);
+}
+
+function escalateWhenTestDeskCannot(
+  snapshot: WorkforceSnapshot,
+  org: string,
+  deskTask: WorkforceTask,
+  reason: string,
+): string {
+  const engineer = findActiveSoftwareEngineer(snapshot);
+  setLifecycle(deskTask, 'blocked', { workKind: 'general', blockedReason: reason });
+  pushWorkforceEvent(snapshot.events, runEvent(org, reason, 'blocker', deskTask.assignment?.assigneeEmployeeId ?? '', deskTask.id));
+  if (!engineer || engineer.actorKind === 'human') {
+    return `${reason} No Software Engineer is available to enable the missing capability.`;
+  }
+  const enableId = generateEntityId('TASK');
+  snapshot.tasks.push({
+    id: enableId,
+    title: `Enable Test Desk: ${deskTask.title}`,
+    status: deriveBoardStatus('accepted'),
+    parentTaskId: deskTask.id,
+    originatingPrompt: deskTask.originatingPrompt,
+    assignment: {
+      lifecycle: 'accepted',
+      workKind: 'software',
+      acceptedAt: new Date().toISOString(),
+      assigneeEmployeeId: engineer.id,
+      supervisorEmployeeId: deskTask.assignment?.routedFromEmployeeId,
+      queueOrder: nextAssignmentQueueOrder(snapshot.tasks, engineer.id),
+      routedFromEmployeeId: deskTask.assignment?.assigneeEmployeeId,
+      routedReason: ENABLE_TEST_DESK_REASON,
+      acceptanceCriteria: `Test Desk still cannot perform “${deskTask.title}”: ${reason}. Change the product only enough for Test Desk to author and run that test. Do not substitute a Test Desk case with a coding-only workaround.`,
+    },
+  });
+  pushWorkforceEvent(
+    snapshot.events,
+    runEvent(org, `Escalated to ${personLabel(snapshot, engineer)} to enable the missing capability.`, 'objective_created', engineer.id, enableId),
+  );
+  return `${reason} Test Desk cannot perform this test. Routed to ${personLabel(snapshot, engineer)} to enable that capability. Accepted, not started. Choose Dispatch to begin the engineering work.`;
 }
 
 function dispatchCase(snapshot: WorkforceSnapshot, org: string, task: WorkforceTask, subject: string): string {
   const root = libraryService.getRoot();
+  const prompt = task.originatingPrompt?.text || task.title;
+  const desk = findActiveTestDeskAuthor(snapshot, prompt);
   const assignment = task.assignment;
-  const engineer = snapshot.employees.find((item) => item.id === assignment?.assigneeEmployeeId);
-  if (!root || !assignment || !engineer || engineer.status !== 'active' || engineer.actorKind === 'human') {
-    return 'Select an active virtual engineer in the open library.';
+  if (!root || !assignment) return 'Open a library first.';
+  if (desk && assignment.assigneeEmployeeId !== desk.id) {
+    assignment.assigneeEmployeeId = desk.id;
+    assignment.workKind = 'general';
+    assignment.queueOrder = nextAssignmentQueueOrder(snapshot.tasks.filter((item) => item.id !== task.id), desk.id);
+    assignment.routedReason = 'the Test Desk authors and runs tests. Engineering only changes software when Test Desk cannot perform this test.';
   }
-  if (assignment.cancelRequested || !['accepted', 'failed', 'delegated', 'planned'].includes(assignment.lifecycle ?? '')) {
+  const author = snapshot.employees.find((item) => item.id === assignment.assigneeEmployeeId);
+  if (!author || author.status !== 'active' || author.actorKind === 'human') {
+    return escalateWhenTestDeskCannot(snapshot, org, task, 'Test Desk has no active Scripted Tester or Computer Use Operator.');
+  }
+  if (assignment.cancelRequested || !['accepted', 'failed', 'delegated', 'planned', 'blocked'].includes(assignment.lifecycle ?? '')) {
     return `Cannot dispatch this case while the assignment is ${assignment.lifecycle}.`;
   }
   const decision = evaluateDispatch(snapshot, task.id);
@@ -1439,19 +1490,16 @@ function dispatchCase(snapshot: WorkforceSnapshot, org: string, task: WorkforceT
     tc = authorTestCase(root, task.id, subject);
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'Could not save the test case.';
-    setLifecycle(task, 'failed', { workKind: 'general', blockedReason: reason });
-    pushWorkforceEvent(snapshot.events, runEvent(org, reason, 'blocker', engineer.id, task.id));
-    return reason;
+    return escalateWhenTestDeskCannot(snapshot, org, task, reason);
   }
   const ref = `testing/cases/${tc.id}.json`;
   setLifecycle(task, 'completed', {
     workKind: 'general', blockedReason: undefined,
-    routedReason: 'Author a library test case.',
     outputRefs: [...new Set([...(assignment.outputRefs ?? []), ref])],
     evidence: [...(assignment.evidence ?? []), { kind: 'artifact', ref, note: tc.title }],
   });
-  const result = `${personLabel(snapshot, engineer)} saved “${tc.title}” in Tests → Cases. Not run.`;
-  pushWorkforceEvent(snapshot.events, runEvent(org, result, 'status', engineer.id, task.id));
+  const result = `${personLabel(snapshot, author)} saved “${tc.title}” in Tests → Cases. Not run.`;
+  pushWorkforceEvent(snapshot.events, runEvent(org, result, 'status', author.id, task.id));
   return result;
 }
 
@@ -5367,6 +5415,8 @@ export const workforceService = {
     let focusGapId: string | undefined;
     let createdConversation: CtoConversation | undefined;
     let pendingEngineerFront: EngineerJob | undefined;
+    const dispatchTask = action === 'dispatch' ? snapshot.tasks.find((item) => item.id === input.taskId) : undefined;
+    const dispatchSubject = dispatchTask && caseRequest(dispatchTask);
 
     const actorGate = (actionName: string): { ok: false; message: string } | null => {
       if (typeof input.actorEmployeeId !== 'string' || !input.actorEmployeeId) return null;
@@ -5640,25 +5690,26 @@ export const workforceService = {
       const parsedAmend = parseChatAmendCommand(text);
       const subject = caseSubject(text);
       if (subject) {
-        const engineer = findActiveSoftwareEngineer(snapshot);
+        const routing = resolveAssignmentRouting({ snapshot, requestedEmployee: employee, requestText: text });
         if (ownerTurnMode(employee.id, conversationId, input.mode) !== 'agent') {
           reply = 'Switch to Agent and resend to save a draft in Tests → Cases. No case was created.';
-        } else if (!engineer || engineer.actorKind === 'human') {
-          reply = 'An active virtual Software Engineer is required to create the case.';
+        } else if (routing.outcome === 'blocked_no_engineer' || !('targetEmployee' in routing)) {
+          reply = 'Test Desk has no active Scripted Tester or Computer Use Operator. Engineering is not used until Test Desk cannot perform the test.';
         } else {
+          const author = routing.targetEmployee;
           const task: WorkforceTask = {
             id: generateEntityId('TASK'), title: text, status: deriveBoardStatus('accepted'),
             originatingPrompt: buildOriginatingPrompt({ text, sentAt: instruction.at, employeeId: employee.id, attachments }),
             assignment: {
-              lifecycle: 'accepted', workKind: 'general', acceptedAt: instruction.at,
-              assigneeEmployeeId: engineer.id, queueOrder: nextAssignmentQueueOrder(snapshot.tasks, engineer.id),
-              ...(employee.id !== engineer.id ? { routedFromEmployeeId: employee.id } : {}),
+              lifecycle: 'accepted', workKind: routing.workKind, acceptedAt: instruction.at,
+              assigneeEmployeeId: author.id, queueOrder: nextAssignmentQueueOrder(snapshot.tasks, author.id),
+              ...(employee.id !== author.id ? { routedFromEmployeeId: employee.id, routedReason: routing.outcome === 'routed' ? routing.routedReason : undefined } : {}),
               ...(attachments.length ? { inputRefs: attachments.map((item) => item.id) } : {}),
             },
           };
           snapshot.tasks.push(task);
           instruction.assignmentTaskId = task.id;
-          linkInstructionDecision('Dispatch to Engineering to create a test case.', employee.id, task.id);
+          linkInstructionDecision(`Dispatch to Test Desk to create a test case.`, employee.id, task.id);
           reply = dispatchCase(snapshot, org, task, subject);
         }
       } else if (parsedAmend) {
@@ -6596,9 +6647,8 @@ export const workforceService = {
       pushWorkforceEvent(snapshot.events, runEvent(org, replyText, 'decision', target.id, task.id));
       focusEmployeeId = target.id;
       message = replyText;
-    } else if (action === 'dispatch' && snapshot.tasks.some((item) => item.id === input.taskId && caseRequest(item))) {
-      const task = snapshot.tasks.find((item) => item.id === input.taskId)!;
-      message = dispatchCase(snapshot, org, task, caseRequest(task)!);
+    } else if (dispatchTask && dispatchSubject) {
+      message = dispatchCase(snapshot, org, dispatchTask, dispatchSubject);
     } else if (action === 'dispatch') {
       const decision = evaluateDispatch(snapshot, String(input.taskId ?? ''));
       if (!decision.callProvider) return { ok: true, desk: desk(snapshot), message: decision.reason };

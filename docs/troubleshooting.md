@@ -2,7 +2,7 @@
 
 ## The Test Lead accepted a case but nothing started
 
-For an accepted assignment, choose **Dispatch** in the lead’s thread or the engineer’s assignment row. If the target is missing, add the named target in **Tests → Targets** and retry. For a new request, use Agent mode and give a full executable path or the unique name of an existing web or desktop target. Check **Tests → Cases** with filters cleared. A draft is not a passed run.
+For an accepted assignment, choose **Dispatch** in the lead’s thread or the Test Desk assignment row. The case belongs to Test Desk, not Engineering. If the target is missing, add it in **Tests → Targets** and retry. If Test Desk cannot author the case, an **Enable Test Desk** assignment appears for the Software Engineer — Dispatch that only when you want a capability change. For a new request, use Agent mode and give a full executable path or the unique name of an existing web or desktop target. Check **Tests → Cases** with filters cleared. A draft is not a passed run.
 
 ## The self-check failed
 

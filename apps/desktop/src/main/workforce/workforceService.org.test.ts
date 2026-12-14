@@ -53,11 +53,40 @@ function call(input: Record<string, unknown>): Desk {
 }
 
 describe('workforce organization commands', () => {
+  it('recovers an old accepted software assignment through Dispatch', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const desk = call({ action: 'reloadOrganization' });
+    const engineer = desk.snapshot.employees.find((e) => e.title === 'Software Engineer')!;
+    const operator = desk.snapshot.employees.find((e) => e.title === 'Computer Use Operator')!;
+    const taskId = generateEntityId('TASK');
+    const created = libraryService.create({
+      entityType: 'task',
+      record: {
+        $schema: 'mmg://schemas/task/1.0.0', schemaVersion: '1.0.0', entityType: 'task',
+        id: taskId, title: String.raw`Create a test for C:\Apps\Viewer.exe`, status: 'backlog',
+        assignee: engineer.id,
+        assignment: { assigneeEmployeeId: engineer.id, lifecycle: 'accepted', workKind: 'software' },
+      },
+    });
+    expect(created.ok).toBe(true);
+    const result = await workforceService.dispatch({ taskId, toolLoop: true });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('Tests → Cases');
+    expect(listTestCases(root).find((c) => c.id === `TC-${taskId}`)?.title).toContain('Viewer');
+    expect(result.desk.snapshot.tasks.find((t) => t.id === taskId)?.assignment).toMatchObject({
+      assigneeEmployeeId: operator.id,
+      lifecycle: 'completed',
+    });
+    expect(result.desk.snapshot.executions).toHaveLength(0);
+  });
+
   it('dispatches a desktop case from the lead into Tests without running the app or a coding job', async () => {
     openLibrary();
     const root = roots.at(-1)!;
     const desk = call({ action: 'reloadOrganization' });
     const lead = desk.snapshot.employees.find((e) => e.title === 'Test Lead')!;
+    const operator = desk.snapshot.employees.find((e) => e.title === 'Computer Use Operator')!;
     const engineer = desk.snapshot.employees.find((e) => e.title === 'Software Engineer')!;
     const input = {
       action: 'say', employeeId: lead.id, mode: 'agent',
@@ -72,7 +101,8 @@ describe('workforce organization commands', () => {
     if (!result.ok) throw new Error(result.message);
     expect(result.message).toContain('Tests → Cases');
     const task = result.desk.snapshot.tasks.find((t) => t.title === input.text)!;
-    expect(task.assignment).toMatchObject({ lifecycle: 'completed', assigneeEmployeeId: engineer.id, routedFromEmployeeId: lead.id });
+    expect(task.assignment).toMatchObject({ lifecycle: 'completed', assigneeEmployeeId: operator.id, routedFromEmployeeId: lead.id });
+    expect(result.desk.snapshot.tasks.some((t) => t.assignment?.assigneeEmployeeId === engineer.id && t.title.startsWith('Enable Test Desk'))).toBe(false);
     expect(result.desk.snapshot.executions).toHaveLength(0);
     const target = listTestTargets(root).find((t) => t.name === 'MyFileExplorer')!;
     expect(target.executablePath).toBe(String.raw`C:\Apps With Spaces\MyFileExplorer\MyFileExplorer.exe`);
@@ -81,6 +111,21 @@ describe('workforce organization commands', () => {
     }));
     await workforceService.dispatch({ taskId: task.id });
     expect(listTestCases(root)).toHaveLength(count + 1);
+  });
+
+  it('escalates to Engineering only when Test Desk cannot author the case', async () => {
+    openLibrary();
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((e) => e.title === 'Test Lead')!;
+    const engineer = desk.snapshot.employees.find((e) => e.title === 'Software Engineer')!;
+    const result = await workforceService.converse({
+      action: 'say', employeeId: lead.id, mode: 'agent', text: 'create a test',
+    });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toMatch(/cannot perform this test/i);
+    const enable = result.desk.snapshot.tasks.find((t) => t.assignment?.assigneeEmployeeId === engineer.id);
+    expect(enable?.title).toMatch(/^Enable Test Desk:/);
+    expect(enable?.assignment).toMatchObject({ lifecycle: 'accepted', workKind: 'software' });
   });
 
   it('exports and reloads the chart from workforce/organization.json', () => {

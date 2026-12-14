@@ -6,7 +6,7 @@ Desktop settings are stored under `%APPDATA%\automated-testing-framework`. That 
 
 ## Library
 
-Workforce smoke-test drafts use the open library’s `testing/cases` folder. A Windows executable path reuses a matching desktop target or adds one under `testing/targets`. Check the path before running: authoring does not check whether the executable is installed.
+Workforce smoke-test drafts are written by Test Desk into the open library’s `testing/cases` folder. A Windows executable path reuses a matching desktop target or adds one under `testing/targets`. Check the path before running: authoring does not check whether the executable is installed. Engineering work is a separate assignment created only when Test Desk cannot perform the test.
 
 The library root is chosen in Settings → Library Manager. The folder must be the one that contains `mmg.json` after it has been created. **Update location** records a path you already moved. It does not rewrite the files inside. Library Manager does not install fictional demo organisations.
 

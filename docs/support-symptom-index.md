@@ -4,7 +4,7 @@ Use this index to find a section in this knowledge base.
 
 | Symptom | Where to read |
 |---------|----------------|
-| Test creation stuck in Engineering, no case appears | Troubleshooting · The Test Lead accepted a case but nothing started |
+| Test creation stuck in Engineering, no case appears | Troubleshooting · The Test Lead accepted a case but nothing started. Test requests go to Test Desk first. |
 | What is this app? | Product · FAQ 1 |
 | Docs look outdated or stale | Product · FAQ 2 · Troubleshooting · FAQ 38 |
 | Where did the sidebar groups go? | User guide · FAQ 3 |

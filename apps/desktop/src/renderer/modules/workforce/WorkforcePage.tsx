@@ -1623,7 +1623,7 @@ export function WorkforcePage() {
               </header>
               {desk?.snapshot.tasks.filter(({ id, assignment }) =>
                 assignment?.routedFromEmployeeId === selected.id
-                && ['accepted', 'failed'].includes(assignment.lifecycle ?? '')
+                && ['accepted', 'failed', 'blocked'].includes(assignment.lifecycle ?? '')
                 && !engineering.running.includes(id) && !engineering.queued.includes(id)
               ).map((task) => (
                 <div key={task.id} className="queue-blocker-banner">

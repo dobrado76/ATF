@@ -127,7 +127,23 @@ describe('resolveDispatchExecutionPath', () => {
       status: 'active',
       allowedCapabilities: ['computer_use'],
     };
-    const snapshot = { employees: [lead, script, operator], positions };
+    const engineer: Employee = {
+      id: 'eng',
+      title: 'Software Engineer',
+      organizationId: 'org',
+      positionId: 'pos-eng',
+      unitId: 'eng-unit',
+      actorKind: 'virtual',
+      status: 'active',
+      allowedCapabilities: ['code', 'tests'],
+    };
+    const snapshot = {
+      employees: [lead, script, operator, engineer],
+      positions: [
+        ...positions,
+        { id: 'pos-eng', title: 'Software Engineer', organizationId: 'org', unitId: 'eng-unit', status: 'active', templateKey: 'software_engineer' },
+      ],
+    };
     expect(findActiveComputerUseOperator(snapshot)?.id).toBe('op');
 
     const gui = resolveAssignmentRouting({
@@ -145,6 +161,14 @@ describe('resolveDispatchExecutionPath', () => {
     });
     expect(scripted.outcome).toBe('routed');
     if (scripted.outcome === 'routed') expect(scripted.targetEmployee.id).toBe('script');
+
+    const desktop = resolveAssignmentRouting({
+      snapshot,
+      requestedEmployee: lead,
+      requestText: String.raw`add a test for MyFileExplorer.exe in C:\Apps\MyFileExplorer`,
+    });
+    expect(desktop.outcome).toBe('routed');
+    if (desktop.outcome === 'routed') expect(desktop.targetEmployee.id).toBe('op');
   });
 
   it('sends a software fix to the Software Engineer when that role is on the desk', () => {
@@ -200,6 +224,14 @@ describe('resolveDispatchExecutionPath', () => {
     });
     expect(authored.outcome).toBe('accepted');
     if (authored.outcome === 'accepted') expect(authored.targetEmployee.id).toBe('script');
+
+    const fromLead = resolveAssignmentRouting({
+      snapshot,
+      requestedEmployee: lead,
+      requestText: String.raw`add a test for Viewer.exe in C:\Apps\Viewer`,
+    });
+    expect(fromLead.outcome).toBe('routed');
+    if (fromLead.outcome === 'routed') expect(fromLead.targetEmployee.id).toBe('script');
   });
 
   it('keeps Softeng on software_engineer when Cursor is available', () => {

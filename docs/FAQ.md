@@ -38,7 +38,7 @@ Three departments. **Management** holds the Test Lead, who supervises the whole 
 
 Sits in Management and supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
 
-In **Agent** mode, `Create a test for C:\Apps\Viewer.exe` dispatches case creation to the Software Engineer. Look in **Tests → Cases** for a draft, not a code branch. Ask and Plan do not save the case. For a previously accepted assignment, use **Dispatch** in the lead’s thread.
+In **Agent** mode, `Create a test for C:\Apps\Viewer.exe` goes to **Test Desk** (Computer Use Operator for a GUI or `.exe`, Scripted Tester otherwise). Look in **Tests → Cases** for a draft. Engineering is used only when Test Desk cannot perform that test and the product needs a capability change. Ask and Plan do not save the case. For an accepted assignment that did not start, use **Dispatch**.
 
 ### 10. What does the Scripted Tester do?
 
