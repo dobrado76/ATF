@@ -4,9 +4,11 @@ Use this index to find a section in this knowledge base.
 
 | Symptom | Where to read |
 |---------|----------------|
+| Test creation stuck in Engineering, no case appears | Troubleshooting · The Test Lead accepted a case but nothing started |
 | What is this app? | Product · FAQ 1 |
 | Docs look outdated or stale | Product · FAQ 2 · Troubleshooting · FAQ 38 |
 | Where did the sidebar groups go? | User guide · FAQ 3 |
+| Where is Jarvis? | FAQ 26 · Product |
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
@@ -20,7 +22,7 @@ Use this index to find a section in this knowledge base.
 | Org chart is still one Test Desk | Troubleshooting · FAQ 8 |
 | Self-check failed, or a failure should become a fix | Self-test and improvement loop · Troubleshooting · FAQ 43 · User guide · Configuration |
 | Complete refuses a repair | Troubleshooting · FAQ 43 · User guide |
-| Chart says Lm Studio · JEV | Reference · FAQ 14 |
+| Chart says Cursor · auto or JEV | Reference · FAQ 14 |
 | Scripted test seems to call a model | User guide · FAQ 17 |
 | Computer Use does not start | HITL protocol · FAQ 18 |
 | Need Emergency Stop | HITL protocol · FAQ 19 |

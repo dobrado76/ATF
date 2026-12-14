@@ -67,15 +67,6 @@ export const PHONE_MODULE_SURFACES: readonly PhoneModuleSurface[] = [
     iconColor: '#fb7185',
   },
   {
-    moduleId: 'jarvis',
-    label: 'Jarvis',
-    phoneRoute: '/phone/jarvis',
-    tier: 'primary',
-    section: 'command',
-    icon: 'MessageCircle',
-    iconColor: '#34d399',
-  },
-  {
     moduleId: 'wiki',
     label: 'Wiki',
     phoneRoute: '/phone/wiki',

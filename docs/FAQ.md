@@ -1,8 +1,10 @@
 # FAQ — Automated Testing Framework
 
+**Why does Send wait after I paste a screenshot?** Workforce waits for pending uploads before sending the attachments still on the message. Completed assignments stop raising stale failure and blocker alerts on the next attention scan.
+
 ### 1. What is Automated Testing Framework?
 
-A Windows desktop app for automating tests against web apps and Windows software. You work in one library folder at a time. The sidebar is Tests, Flows, Workforce, Jarvis, Wiki, AI, and Skills.
+A Windows desktop app for automating tests against web apps and Windows software. You work in one library folder at a time. The sidebar is Tests, Flows, Workforce, Wiki, AI, and Skills. There is no Jarvis screen. Talk to people on Workforce.
 
 ### 2. Is ATF a standalone desktop app?
 
@@ -10,7 +12,7 @@ Yes. ATF is a standalone Windows desktop testing suite with its own userData dir
 
 ### 3. What does the sidebar show?
 
-Tests, Flows, Workforce, Jarvis, Wiki, AI, and Skills, as a flat list. There are no Run, Wiki, or Setup group headers.
+Tests, Flows, Workforce, Wiki, AI, and Skills, as a flat list. There are no Run, Wiki, or Setup group headers. Jarvis is not a screen.
 
 ### 4. Where is Settings?
 
@@ -30,11 +32,13 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio.
+Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Test Lead uses Cursor with the account default (**Cursor · auto**). Everyone else uses Model Router, shown as **JEV**, with no pinned provider.
 
 ### 9. What does the Test Lead do?
 
 Sits in Management and supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews results. The Test Lead does not drive the product under test.
+
+In **Agent** mode, `Create a test for C:\Apps\Viewer.exe` dispatches case creation to the Software Engineer. Look in **Tests → Cases** for a draft, not a code branch. Ask and Plan do not save the case. For a previously accepted assignment, use **Dispatch** in the lead’s thread.
 
 ### 10. What does the Scripted Tester do?
 
@@ -54,11 +58,11 @@ JEV (Model Intelligence). The person still chooses whether Computer Use may run.
 
 ### 14. What does JEV mean on the org chart?
 
-The role’s model selection is the router. With LM Studio as the home provider the line reads **Lm Studio · JEV**.
+Model Router, for every employee except the Test Lead. With no pinned provider the line reads **JEV**. The Test Lead’s line reads **Cursor · auto**.
 
 ### 15. Why are the seeded roles virtual?
 
-So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer and the QA Engineer home on Cursor because an approved code change is implemented and verified there. The Test Lead and the Test Desk roles home on LM Studio.
+So Model Router can choose a model per pass, including a local model when LM Studio is connected. The Test Lead uses Cursor with the account default. An approved repair still queues one Cursor job for the Software Engineer. That job is not a pinned model on the chart.
 
 ### 16. What is the 80/15/5 split?
 
@@ -100,9 +104,9 @@ Notes for a kind of software (CAD, video editor, web app, desktop app). They are
 
 Yes, when their knowledge scope allows it. Writes go through the wiki change path. They cannot open Settings or start Computer Use by clicking the shell.
 
-### 26. What is Jarvis?
+### 26. Where is Jarvis?
 
-The owner dialog. It is not a second Test Desk and it does not skip Approve.
+Jarvis is not a screen in ATF. Talk to the Test Lead and the rest of the workforce on **Workforce**. There is no owner-dialog row, no voice button, and no Jarvis model or Jarvis connection on **AI Connection Manager**. An old `/jarvis` address opens Workforce.
 
 ### 27. What is the Skills screen?
 
@@ -127,6 +131,10 @@ From `F:\Sites\ATF`: `npm install`, `npx playwright install chromium`, then `npm
 ### 32. Why did logs say No library open?
 
 The shell queried entities, coverage, findings, or tasks before a library was open. Those reads now return an empty list. Open a library in Settings. Restart the desktop app if the main process is still an older bundle.
+
+### 32a. Where is the test case form?
+
+Open **Tests → Cases** and choose **New Test Case** next to the filters. To change a saved case, choose **Edit** on its row. Both open a dialog. **Cancel** or **Escape** closes it without saving.
 
 ### 33. Are Tests and Flows built?
 
@@ -174,7 +182,7 @@ Category-pack notes presented as facts about ATF, and any page that describes ph
 
 ### 42. What must an assistant not invent?
 
-A QA Lead, a Quality Assurance department, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
+A QA Lead, a Quality Assurance department, a Jarvis screen, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
 
 ### 43. How does ATF check itself?
 
@@ -182,4 +190,6 @@ The full account is [Self-test and improvement loop](self-test-loop.md). `npm ru
 
 ### 44. What does the QA Engineer do?
 
-Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Homes on Cursor and uses JEV.
+During independent review, the engineer’s status can show **QA reviewing** with the reviewer’s name.
+
+Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Uses Model Router.

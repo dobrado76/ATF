@@ -1,0 +1,64 @@
+dialog.test-case-editor {
+  width: min(580px, 94vw);
+  margin: auto;
+  padding: 0;
+  color: inherit;
+  overflow: hidden;
+}
+
+.test-case-editor::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.test-case-editor form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.test-case-editor :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+}
+
+.test-case-editor header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.test-case-editor h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+}
+
+.test-case-editor fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  border: 0;
+  padding: 18px 20px;
+}
+
+.test-case-editor :is(label, input, select, textarea) {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.test-case-editor [role="alert"] {
+  padding: 0 20px 12px;
+  color: var(--color-danger, #ee7373);
+  overflow-wrap: anywhere;
+  max-height: 20vh;
+  overflow: auto;
+}
+
+.test-case-editor footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+}

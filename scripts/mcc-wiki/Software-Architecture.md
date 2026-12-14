@@ -14,8 +14,10 @@ The title bar shows the open library. **Settings** opens library management, bra
 
 Read these in this order. Labels match the desktop shell.
 
+- [[projects/ATF/Capabilities|Tests]] — targets, cases, suites, runs, and the UIA spy.
+- [[projects/ATF/Capabilities|Flows]] — visual test graphs, Record UIA, and Playwright export.
 - [[projects/ATF/Workforce|Workforce]] — Management, Engineering, Test Desk, assignments, and dispatch.
-- [[projects/ATF/Import-search-and-AI|Jarvis and AI]] — owner dialog, providers, and JEV.
+- [[projects/ATF/Import-search-and-AI|AI]] — providers and JEV. Jarvis is not a screen.
 - [[projects/ATF/Knowledge-wiki|Wiki]] — manuals and UI maps for the software under test, plus this guide.
 - [[projects/ATF/Skills-and-packages|Skills]] — procedures by reference.
 - [[projects/ATF/Shell-and-operations|Settings]] — library path and connections. Opened from the top bar.

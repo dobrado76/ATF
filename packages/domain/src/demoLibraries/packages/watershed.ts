@@ -1782,6 +1782,20 @@ There is no detectable effect of planting on summer temperature or dissolved oxy
 
   scenarios: [
     {
+      id: 'watershed-workforce-phase-handoff',
+      title: 'Review engineering handoff evidence',
+      problem: 'A screenshot staged during Send must stay with the engineering brief.',
+      initialState: 'Use a local test desk with a simulated engineer and QA run.',
+      affected: ['cos'],
+      prompt: 'Attach the watershed test screenshot, send the brief immediately, and observe the simulated handoff on desktop and phone.',
+      coordinatorKey: 'cos',
+      capabilities: ['delegation'],
+      successCriteria: [{ id: 'handoff', text: 'One brief includes the screenshot and both status pills track the run.', check: { kind: 'human_review' } }],
+      verification: 'Check the transcript for one attachment and compare Running checks and QA reviewing on both devices.',
+      requiredAccess: [],
+      inferenceBudgetUsd: 0,
+    },
+    {
       id: 'watershed-phone-stays-open',
       title: 'BCC Phone stays open while you type',
       problem: 'System Back on the phone must not close BCC Phone or throw away an unsent Chat prompt.',

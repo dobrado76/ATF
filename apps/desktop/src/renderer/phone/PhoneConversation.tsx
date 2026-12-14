@@ -10,7 +10,11 @@ import {
   softengQaInProgressStatus,
 } from '../modules/workforce/pendingEngineeringReviews';
 import { getQaLoopStatus } from '@mmg/domain/workforce/qaAutoApproval';
-import { presenceWord } from '../modules/workforce/workforceLabels';
+import {
+  presencePillModifier,
+  presenceWord,
+  resolvePresencePhase,
+} from '../modules/workforce/workforceLabels';
 import { flashStatus } from '../state/statusBar';
 import { PhoneEmployeeSheet } from './PhoneEmployeeSheet';
 import { PhoneEmployeePickerSheet } from './PhoneEmployeePickerSheet';
@@ -86,8 +90,8 @@ import { emitPhoneWorkforceDeskUpdated } from './phoneApprovalsBadge';
 import { PHONE_HOME_RECOVERED_EVENT } from './phoneHomeRestartPopup';
 import { resolvePersistedSelection, useModuleMemory } from '../hooks/useModuleMemory';
 
-function presenceTitle(presenceKey: string, note?: string): string {
-  const word = presenceWord(presenceKey);
+function presenceTitle(presenceKey: string, note?: string, phaseLabel?: string): string {
+  const word = presenceWord(presenceKey, phaseLabel);
   return note ? `${word}. ${note}` : word;
 }
 
@@ -129,6 +133,7 @@ type Desk = {
     running?: string[];
     queued?: string[];
     qaReviewing?: string[];
+    phases?: Record<string, { phase: string; label: string; qaName?: string }>;
     queuedJobs?: QueuedEngineeringJob[];
     blockedBy?: {
       taskId: string;
@@ -151,6 +156,11 @@ type Desk = {
     presence: string;
     title: string;
     note?: string;
+    assignmentTaskId?: string;
+    /** Active engineering pipeline phase (e.g. coding, checking, qa_reviewing, auto_merging). */
+    phase?: string;
+    /** Human-readable live phase label for status pills. */
+    phaseLabel?: string;
     /** Latest Cursor session activity line while this person is working. */
     sessionLine?: string;
   }>;
@@ -448,17 +458,19 @@ export function PhoneConversation() {
   const setDraft = useCallback((next: string | ((current: string) => string)) => {
     setDraftForEmployee(activeDraftKey, next);
   }, [activeDraftKey, setDraftForEmployee]);
-  const watchedPresence = desk?.presence?.find((row) => row.employeeId === activeEmployee?.id)?.presence;
+  const watchedPresenceRow = desk?.presence?.find((row) => row.employeeId === activeEmployee?.id);
+  const watchedPresence = watchedPresenceRow?.presence;
+  const watchedPhaseLabel = resolvePresencePhase(watchedPresenceRow, desk?.engineering?.phases).phaseLabel;
 
   // Phone has no desktop event stream — poll faster while this person is working.
   useEffect(() => {
     if (!activeEmployee) return;
-    const busy = phonePresenceBusy(sending, watchedPresence);
+    const busy = phonePresenceBusy(sending, watchedPresence, watchedPhaseLabel);
     const timer = window.setInterval(() => {
       void load().catch(() => undefined);
     }, phonePresencePollMs(busy));
     return () => window.clearInterval(timer);
-  }, [activeEmployee?.id, sending, watchedPresence]);
+  }, [activeEmployee?.id, sending, watchedPresence, watchedPhaseLabel]);
 
   // Home already accepted the instruction (poll / Desktop shows it) — clear Thinking.
   useEffect(() => {
@@ -596,9 +608,14 @@ export function PhoneConversation() {
   const thread = [...(bench?.events ?? [])].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   const activeInFlight = inFlightByEmployee[activeEmployee.id] ?? null;
   const presence = desk.presence?.find((row) => row.employeeId === activeEmployee.id);
-  const strip = phonePresenceStrip(presence, { sending: Boolean(activeInFlight), pending: Boolean(pending) });
+  const resolvedPhase = resolvePresencePhase(presence, desk.engineering?.phases);
+  const strip = phonePresenceStrip(
+    presence ? { ...presence, ...resolvedPhase } : undefined,
+    { sending: Boolean(activeInFlight), pending: Boolean(pending) },
+  );
   const presenceKey = strip.presenceKey;
-  const presenceLabel = presenceWord(presenceKey);
+  const presenceLabel = presenceWord(presenceKey, strip.phaseLabel);
+  const presencePillClass = presencePillModifier(presenceKey, strip.phase);
   const sessionLine = strip.sessionLine;
   const reviewBoardCtx = {
     branches: desk.engineering?.branches,
@@ -971,11 +988,15 @@ export function PhoneConversation() {
       ) : (
         <>
           <div
-            className={`phone-chat-presence${strip.isWorking ? ' is-working' : ''}`}
+            className={`phone-chat-presence${strip.isWorking ? ' is-working' : ''}${strip.phase ? ` is-phase-${strip.phase}` : ''}`}
             data-testid="phone-presence"
             aria-live="polite"
           >
-            <span className={`workforce-presence-tag is-${presenceKey}`} title={presenceTitle(presenceKey, phoneChatStatus)}>
+            <span
+              className={`workforce-presence-tag${presencePillClass ? ` ${presencePillClass}` : ''}`}
+              title={presenceTitle(presenceKey, phoneChatStatus, strip.phaseLabel)}
+              data-testid="phone-presence-pill"
+            >
               {presenceLabel}
             </span>
             <button

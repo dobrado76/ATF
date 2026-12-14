@@ -442,13 +442,29 @@ function entryStrength(entry: ModelEntry): { band: ModelStrengthBand; weakest: n
   return { band: strengthBandFromScore(weakest), weakest };
 }
 
-function tokenRateLabel(price: { billingUnit: string; inputPerMillion?: number; outputPerMillion?: number; confidence: string }): string {
-  if (price.billingUnit === 'local_compute') return 'local $0/token';
-  if (price.billingUnit === 'subscription') return 'subscription (no per-token rate)';
-  if (price.confidence === 'unknown' || price.inputPerMillion === undefined || price.outputPerMillion === undefined) {
-    return 'token cost unknown';
+function formatContextWindow(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return '—';
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000;
+    return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`;
   }
-  return `$${price.inputPerMillion}/$${price.outputPerMillion} per 1M tokens`;
+  if (value >= 1_000) {
+    const thousands = value / 1_000;
+    return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`;
+  }
+  return String(value);
+}
+
+function formatCatalogCost(price: { billingUnit: string; inputPerMillion?: number; outputPerMillion?: number; confidence: string }): { text: string; title: string } {
+  if (price.billingUnit === 'local_compute') return { text: 'Local', title: 'Local compute, no per-token charge' };
+  if (price.billingUnit === 'subscription') return { text: 'Plan', title: 'Subscription, no per-token rate' };
+  if (price.confidence === 'unknown' || price.inputPerMillion === undefined || price.outputPerMillion === undefined) {
+    return { text: '—', title: 'Token cost unknown' };
+  }
+  return {
+    text: `$${price.inputPerMillion} / $${price.outputPerMillion}`,
+    title: `Input / output USD per 1M tokens (${price.confidence})`,
+  };
 }
 
 function evidenceClassMeta(evidenceClass?: string): { label: string; badgeClass: string; dotClass: string } {
@@ -490,6 +506,7 @@ export function ModelIntelligencePanel() {
   const [selectedCapabilities, setSelectedCapabilities] = useState<CapabilityFilterKey[]>([]);
   const [capabilityMatchMode, setCapabilityMatchMode] = useState<'any' | 'all'>('any');
   const [showUtilityModels, setShowUtilityModels] = useState(true);
+  const [priceDraft, setPriceDraft] = useState<null | { modelId: string; input: string; output: string }>(null);
 
   const toggleCapability = (cap: CapabilityFilterKey) => {
     setSelectedCapabilities((prev) =>
@@ -527,6 +544,22 @@ export function ModelIntelligencePanel() {
       setUsageCards(Array.isArray(usage.cards) ? usage.cards : []);
       setUsageEvents(Array.isArray(usage.events) ? usage.events : []);
     }
+  };
+
+  const saveCatalogPrice = async (modelId: string) => {
+    if (!priceDraft || priceDraft.modelId !== modelId) return;
+    const inputPerMillion = Number(priceDraft.input);
+    const outputPerMillion = Number(priceDraft.output);
+    if (!Number.isFinite(inputPerMillion) || !Number.isFinite(outputPerMillion)) {
+      flashStatus('Enter a number for the input price and the output price.', 'warning');
+      return;
+    }
+    await window.mmg.workforce.modelsSetPricing({
+      modelId,
+      pricing: { currency: 'USD', billingUnit: 'per_1m_tokens', inputPerMillion, outputPerMillion },
+    });
+    setPriceDraft(null);
+    await reload();
   };
 
   useEffect(() => {
@@ -755,6 +788,9 @@ export function ModelIntelligencePanel() {
     utilRows.sort((a, b) =>
       (b.meanScore ?? -1) - (a.meanScore ?? -1)
       || a.entry.displayName.localeCompare(b.entry.displayName));
+    catalogRows.sort((a, b) =>
+      a.entry.provider.localeCompare(b.entry.provider)
+      || a.entry.displayName.localeCompare(b.entry.displayName));
 
     return {
       filteredCatalogEntries: catalogRows,
@@ -843,7 +879,7 @@ export function ModelIntelligencePanel() {
         <p className="page-sub" style={{ marginTop: 0 }}>
           Catalogued models: <strong>{entries.length}</strong> · Policy: <strong>{state?.store.defaultPolicy.preference ?? 'balanced'}</strong> · Routing decisions recorded: <strong>{history.length}</strong>
           {state?.store.lastRefreshAt ? ` · Last refresh: ${state.store.lastRefreshAt.slice(0, 19).replace('T', ' ')}` : ''}
-          {' '}· Employees may use <strong>Model Router</strong> or a fixed preferred model — Live voice is not the only intelligence path.
+          {' '}· Employees use <strong>Model Router</strong> or a fixed preferred model.
         </p>
 
         <div className="documents-view-toggle" role="tablist" aria-label="Model Intelligence views" style={{ marginBottom: 12 }}>
@@ -908,67 +944,118 @@ export function ModelIntelligencePanel() {
                 {filteredCatalogEntries.length === 0 ? (
                   <p className="page-sub">No models match the current search and capability filters.</p>
                 ) : (
-                  <ul className="workforce-assignment-list">
-                    {filteredCatalogEntries.map(({ entry: m, capabilities }) => {
-                      const price = m.manualPricingOverride ?? m.pricing;
-                      const strength = entryStrength(m);
-                      return (
-                        <li key={m.id} className="workforce-assignment-row">
-                          <div>
-                            <strong>{m.displayName}</strong>
-                            <small> · {m.provider} · {m.isLocal ? 'Local' : 'Cloud'} · {m.availability}{m.localState?.quantisation ? ` · ${m.localState.quantisation}` : ''}</small>
-                            <div className="mi-evidence-badges">
-                              <span
-                                className={strengthBadgeClass(strength.band)}
-                                title={strength.weakest === null
-                                  ? 'No capability evidence yet'
-                                  : `Weakest domain ${strength.weakest}/100`}
-                              >
-                                {STRENGTH_BAND_LABEL[strength.band]}
-                              </span>
-                              {capabilities.map((cap) => (
-                                <span key={cap} className="kf-badge is-muted">{CAPABILITY_LABEL_MAP[cap]}</span>
-                              ))}
-                            </div>
-                            <p className="page-sub">
-                              Context: {m.metadata.contextWindow ?? 'unknown'} · Tools: {m.metadata.toolCalling === undefined ? 'unknown' : m.metadata.toolCalling ? 'yes' : 'no'} · Token cost: {tokenRateLabel(price)} ({price.confidence})
-                              {m.latencyMsP50 ? ` · ~${m.latencyMsP50} ms` : ''}
-                            </p>
-                          </div>
-                          <div className="button-row">
-                            <button
-                              type="button"
-                              className="btn"
-                              onClick={() => {
-                                const inStr = window.prompt('Input USD per 1M tokens', String(price.inputPerMillion ?? '0.50'));
-                                const outStr = window.prompt('Output USD per 1M tokens', String(price.outputPerMillion ?? '1.50'));
-                                if (inStr === null || outStr === null) return;
-                                const inputPerMillion = Number(inStr);
-                                const outputPerMillion = Number(outStr);
-                                if (!Number.isFinite(inputPerMillion) || !Number.isFinite(outputPerMillion)) return;
-                                void window.mmg.workforce.modelsSetPricing({
-                                  modelId: m.id,
-                                  pricing: { currency: 'USD', billingUnit: 'per_1m_tokens', inputPerMillion, outputPerMillion },
-                                }).then(() => void reload());
-                              }}
-                            >
-                              Set price…
-                            </button>
-                            <button
-                              type="button"
-                              className="btn"
-                              onClick={() => void window.mmg.workforce.modelsSetAvailability({
-                                modelId: m.id,
-                                availability: m.availability === 'disabled_by_policy' ? 'discovered' : 'disabled_by_policy',
-                              }).then(() => void reload())}
-                            >
-                              {m.availability === 'disabled_by_policy' ? 'Enable' : 'Disable'}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="mi-catalog-scroll">
+                    <table className="table mi-catalog-table">
+                      <thead>
+                        <tr>
+                          <th>Model</th>
+                          <th>Strength</th>
+                          <th>Capabilities</th>
+                          <th>Context</th>
+                          <th>Tools</th>
+                          <th>Cost / 1M</th>
+                          <th aria-label="Actions" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCatalogEntries.map(({ entry: m, capabilities }) => {
+                          const price = m.manualPricingOverride ?? m.pricing;
+                          const strength = entryStrength(m);
+                          const cost = formatCatalogCost(price);
+                          const editing = priceDraft?.modelId === m.id;
+                          const disabled = m.availability === 'disabled_by_policy';
+                          return (
+                            <tr key={m.id} className={disabled ? 'is-disabled' : undefined}>
+                              <td>
+                                <div className="mi-catalog-name">
+                                  <strong>{m.displayName}</strong>
+                                  <span>
+                                    {m.provider}
+                                    {m.isLocal ? ' · Local' : ''}
+                                    {disabled ? ' · Disabled' : ''}
+                                    {m.localState?.quantisation ? ` · ${m.localState.quantisation}` : ''}
+                                  </span>
+                                </div>
+                              </td>
+                              <td>
+                                {strength.band === 'unknown' ? '—' : (
+                                  <span
+                                    className={strengthBadgeClass(strength.band)}
+                                    title={strength.weakest === null
+                                      ? 'No capability evidence yet'
+                                      : `Weakest domain ${strength.weakest}/100`}
+                                  >
+                                    {STRENGTH_BAND_LABEL[strength.band]}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="mi-catalog-caps">
+                                {capabilities.length
+                                  ? capabilities.map((cap) => CAPABILITY_LABEL_MAP[cap]).join(' · ')
+                                  : '—'}
+                              </td>
+                              <td title={m.metadata.contextWindow ? `${m.metadata.contextWindow} tokens` : 'Context window unknown'}>
+                                {formatContextWindow(m.metadata.contextWindow)}
+                              </td>
+                              <td>{m.metadata.toolCalling === undefined ? '—' : m.metadata.toolCalling ? 'Yes' : 'No'}</td>
+                              <td title={m.latencyMsP50 ? `${cost.title}. About ${m.latencyMsP50} ms` : cost.title}>
+                                {editing && priceDraft ? (
+                                  <span className="mi-catalog-price">
+                                    <input
+                                      aria-label={`Input USD per 1M tokens for ${m.displayName}`}
+                                      value={priceDraft.input}
+                                      onChange={(event) => setPriceDraft({ ...priceDraft, input: event.target.value })}
+                                    />
+                                    <input
+                                      aria-label={`Output USD per 1M tokens for ${m.displayName}`}
+                                      value={priceDraft.output}
+                                      onChange={(event) => setPriceDraft({ ...priceDraft, output: event.target.value })}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Enter') void saveCatalogPrice(m.id);
+                                        if (event.key === 'Escape') setPriceDraft(null);
+                                      }}
+                                    />
+                                  </span>
+                                ) : cost.text}
+                              </td>
+                              <td>
+                                <div className="button-row">
+                                  {editing ? (
+                                    <>
+                                      <button type="button" className="btn" onClick={() => void saveCatalogPrice(m.id)}>Save</button>
+                                      <button type="button" className="btn" onClick={() => setPriceDraft(null)}>Cancel</button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="btn"
+                                      onClick={() => setPriceDraft({
+                                        modelId: m.id,
+                                        input: String(price.inputPerMillion ?? ''),
+                                        output: String(price.outputPerMillion ?? ''),
+                                      })}
+                                    >
+                                      Price
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={() => void window.mmg.workforce.modelsSetAvailability({
+                                      modelId: m.id,
+                                      availability: disabled ? 'discovered' : 'disabled_by_policy',
+                                    }).then(() => void reload())}
+                                  >
+                                    {disabled ? 'Enable' : 'Disable'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </>
             )}

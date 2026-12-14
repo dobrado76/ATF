@@ -113,7 +113,7 @@ describe('navigateToView tool & screen-awareness validation', () => {
       ['/business-operations', '/business-operations', 'Business Operations'],
       ['/ip', '/ip', 'IP Explorer'],
       ['/documents', '/documents', 'Documents'],
-      ['/jarvis', '/jarvis', 'Jarvis'],
+      ['/jarvis', '/workforce', 'Workforce'],
     ];
 
     for (const [inputRoute, expectedRoute, expectedLabel] of allowedRoutes) {

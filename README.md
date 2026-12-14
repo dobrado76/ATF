@@ -9,9 +9,8 @@ Open `F:\Sites\ATF` to develop and run the app.
 - **Tests (`/tests`)** — first-class Test Targets (with health probes), Test Cases (HTTP API, Playwright, Vitest, CLI, Visual Flow, ENDUROCADD NX `.scr` / RPC, Computer Use HITL, Manual), Test Suites, live Runs & Reports (JUnit XML, Markdown PR summaries), Flake Quarantine, Visual Baselines, and Windows UIA Element Spy + Object Repository with reviewed self-healing
 - **Flows (`/flows`)** — native visual test flow studio (`@xyflow/react`) with HTTP, Browser, CLI, Windows UIA, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, Computer Use (HITL), and optional Flowise/Webhook bridge nodes, plus Playwright TypeScript export
 - **Headless CI CLI (`scripts/atf-run.ts`)** — model-free deterministic runner for per-push CI with disposable fixture isolation, failure classification, JUnit XML, and Markdown PR summaries
-- **Workforce** — Test Desk (Test Lead, Scripted Tester, Computer Use Operator, Product Librarian), assignments, chat, dispatch; can CRUD the wiki (software manuals, UI maps, category packs)
+- **Workforce** — Management (Test Lead), Engineering (Software Engineer, QA Engineer), Test Desk (Scripted Tester, Computer Use Operator, Product Librarian), assignments, chat, dispatch; can CRUD the wiki (software manuals, UI maps, category packs)
 - **Wiki** — knowledge vault for the software under test (`software/`) plus optional genre packs (`categories/cad`, `video-editor`, `web-app`, `desktop-app`)
-- **Jarvis** — owner dialog
 - **Skills** — skill bank
 - **AI** — providers, Model Intelligence & routing, LM Studio, Computer Use slot
 - **Settings** — library, branding, web access

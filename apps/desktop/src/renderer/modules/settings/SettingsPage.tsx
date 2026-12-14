@@ -94,7 +94,7 @@ export function SettingsPage() {
 
   return (
     <div className="settings-root">
-      <PageTitle hint="Library, appearance, and web search for Jarvis. AI providers live under AI.">
+      <PageTitle hint="Library, appearance, and web access. AI providers live under AI.">
         Settings
       </PageTitle>
       <div className="kf-subnav" role="tablist" aria-label="Settings">

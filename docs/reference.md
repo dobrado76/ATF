@@ -10,7 +10,7 @@
 | Management | Department of the Test Lead, who supervises the whole workforce |
 | Engineering | Department of the Software Engineer and the QA Engineer |
 | Test Desk | Department of the Scripted Tester, Computer Use Operator, and Product Librarian |
-| `lm_studio` | Home provider id for the Test Lead and the Test Desk. Engineering uses `cursor` |
+| `lm_studio` | Optional local provider at `http://127.0.0.1:1234/v1`. Not pinned on the seeded chart |
 | `router` | Stored model selection that the chart shows as JEV |
 
 The window title and product name are Automated Testing Framework (ATF).
@@ -22,7 +22,6 @@ The window title and product name are Automated Testing Framework (ATF).
 | Tests | `/tests` |
 | Flows | `/flows` |
 | Workforce | `/workforce` |
-| Jarvis | `/jarvis` |
 | Wiki | `/wiki` |
 | AI | `/ai` |
 | Skills | `/skills` |
@@ -39,7 +38,7 @@ The window title and product name are Automated Testing Framework (ATF).
 | Computer Use Operator | `computer_use_operator` | Yes, after you Approve. Test Desk |
 | Product Librarian | `knowledge_curator` | No. Test Desk. Maintains the software wiki |
 
-Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer and the QA Engineer home on Cursor and still use JEV.
+The Test Lead’s chart line is **Cursor · auto** (`preferredProviderId` `cursor`, no pinned model). Every other employee uses Model Router (`modelSelection` `router`, no `preferredProviderId`). That line reads **JEV**.
 
 ## Wiki paths inside a library
 

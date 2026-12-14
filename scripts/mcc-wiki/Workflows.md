@@ -1,5 +1,9 @@
 # How a test moves
 
+In Agent mode, ask the Test Lead `Create a test for Viewer.exe in C:\Apps\Viewer`. Review the resulting draft in **Tests → Cases**. For an accepted request that did not start, choose **Dispatch** in the lead’s thread. Computer Use still requires **Approve**.
+
+In **Tests → Cases**, choose **New Test Case** or **Edit**. Select **Create Case** or **Save Changes** to return to the filtered list. **Cancel** or **Escape** discards the draft.
+
 1. The library exists and the software wiki says what the product under test is, how a person uses it, and which selectors matter.
 2. The Test Lead splits the pass. Most cases become scripts.
 3. The Scripted Tester writes or repairs those scripts. JEV may be used for that writing. The suite then runs with no model.

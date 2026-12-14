@@ -71,13 +71,26 @@ describe('phone chat presence strip', () => {
     expect(strip.displayLine).toBe(sessionLine);
   });
 
-  it('polls every 2s while Working so the session line can advance', () => {
+  it('polls every 2s while Working or during an active engineering phase so the strip can advance', () => {
     expect(phonePresenceBusy(false, 'working')).toBe(true);
+    expect(phonePresenceBusy(false, 'waiting_for_dependency', 'QA reviewing · Quade')).toBe(true);
     expect(phonePresenceBusy(true, 'idle')).toBe(true);
     expect(phonePresenceBusy(false, 'idle')).toBe(false);
     expect(phonePresencePollMs(true)).toBe(PHONE_PRESENCE_BUSY_POLL_MS);
     expect(PHONE_PRESENCE_BUSY_POLL_MS).toBe(2000);
     expect(phonePresencePollMs(false)).toBe(PHONE_PRESENCE_IDLE_POLL_MS);
+  });
+
+  it('exposes live engineering phase and phaseLabel on the phone presence strip', () => {
+    const strip = phonePresenceStrip({
+      presence: 'waiting_for_dependency',
+      note: 'Waiting for QA review by Quade on “Fix status pill”.',
+      phase: 'qa_reviewing',
+      phaseLabel: 'QA reviewing · Quade',
+    });
+    expect(strip.isWorking).toBe(true);
+    expect(strip.phase).toBe('qa_reviewing');
+    expect(strip.phaseLabel).toBe('QA reviewing · Quade');
   });
 
   it('keeps the session line one ellipsised row that cannot grow the composer', () => {

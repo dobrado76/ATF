@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { authorTestCase, caseSubject } from './caseAuthoring.js';
 import type { ChildProcess } from 'node:child_process';
 import { app, BrowserWindow, safeStorage } from 'electron';
 import {
@@ -381,6 +382,29 @@ const TYPES = [
   'agent_intent',
 ] as const;
 
+export type EngineeringRunPhase = 'coding' | 'committing' | 'checking' | 'qa_reviewing' | 'auto_merging';
+
+export type LiveEngineeringPhase = {
+  phase: EngineeringRunPhase;
+  label: string;
+  qaName?: string;
+};
+
+export function formatEngineeringPhaseLabel(phase: EngineeringRunPhase, qaName?: string): string {
+  switch (phase) {
+    case 'coding':
+      return 'Coding';
+    case 'committing':
+      return 'Committing';
+    case 'checking':
+      return 'Running checks';
+    case 'qa_reviewing':
+      return qaName?.trim() ? `QA reviewing · ${qaName.trim()}` : 'QA reviewing';
+    case 'auto_merging':
+      return 'Auto-merging';
+  }
+}
+
 type Desk = {
   organizationId: string | null;
   company: { id: string; title: string } | null;
@@ -398,6 +422,10 @@ type Desk = {
     supervisorId?: string;
     /** Latest Cursor session activity line when this person is working. */
     sessionLine?: string;
+    /** Active engineering pipeline phase (e.g. coding, checking, qa_reviewing, auto_merging). */
+    phase?: EngineeringRunPhase;
+    /** Human-readable live phase label for status pills (e.g. "Coding", "Running checks", "QA reviewing · Quade"). */
+    phaseLabel?: string;
   }>;
   providers: ReturnType<typeof listWorkforceProviders>;
   runtime: {
@@ -412,6 +440,8 @@ type Desk = {
     queued: string[];
     /** Tasks currently undergoing independent read-only QA verification. */
     qaReviewing: string[];
+    /** Per-task live engineering pipeline phases while coding/committing/checking/QA/auto-merging. */
+    phases: Record<string, LiveEngineeringPhase>;
     queuedJobs: Array<{
       taskId: string;
       title: string;
@@ -911,6 +941,19 @@ function desk(snapshot: WorkforceSnapshot, answer?: ReturnType<typeof explain>):
   selfHealEngineerQueue(snapshot);
   const orderedQueue = sortEngineerQueueByOrder(engineerQueue, snapshot.tasks);
   const blockedBy = engineerBlockInfo(snapshot, orderedQueue);
+  const engineeringPhases: Record<string, LiveEngineeringPhase> = {};
+  for (const [taskId, entry] of liveRunPhases.entries()) {
+    engineeringPhases[taskId] = { ...entry };
+  }
+  for (const [taskId, qa] of liveQaRuns.entries()) {
+    if (!engineeringPhases[taskId]) {
+      engineeringPhases[taskId] = {
+        phase: 'qa_reviewing',
+        label: formatEngineeringPhaseLabel('qa_reviewing', qa.qaName),
+        ...(qa.qaName ? { qaName: qa.qaName } : {}),
+      };
+    }
+  }
   return {
     organizationId: organizationId(),
     company: companySummary(),
@@ -969,11 +1012,21 @@ function desk(snapshot: WorkforceSnapshot, answer?: ReturnType<typeof explain>):
               : liveTask
                 ? sessionLine || derived.note
                 : undefined;
+      const activePhaseTaskId = qaEntry?.[0] ?? awaitingQaTask?.id ?? liveTask?.id;
+      const rawPhase = activePhaseTaskId ? engineeringPhases[activePhaseTaskId] : undefined;
+      const resolvedPhase =
+        rawPhase && (derived.presence === 'working' || derived.presence === 'waiting_for_dependency')
+          ? {
+              phase: rawPhase.phase,
+              phaseLabel: qaEntry && rawPhase.phase === 'qa_reviewing' ? 'QA reviewing' : rawPhase.label,
+            }
+          : undefined;
       return {
         employeeId: employee.id,
         title: personLabel(snapshot, employee),
         supervisorId: employee.reportsToEmployeeId,
         ...derived,
+        ...(resolvedPhase ?? {}),
         ...(resolvedSessionLine ? { sessionLine: resolvedSessionLine } : {}),
       };
     }),
@@ -989,6 +1042,7 @@ function desk(snapshot: WorkforceSnapshot, answer?: ReturnType<typeof explain>):
       running: [...liveRuns.keys()],
       queued: orderedQueue.map((item) => item.taskId),
       qaReviewing: [...liveQaRuns.keys()],
+      phases: engineeringPhases,
       queuedJobs: orderedQueue.map((item) => {
         const task = snapshot.tasks.find((t) => t.id === item.taskId);
         const taskAtts = resolveTaskAttachments(snapshot, task?.assignment?.inputRefs ?? []);
@@ -1364,7 +1418,45 @@ function agentBrief(employee: Employee | undefined, snapshot?: WorkforceSnapshot
   return isChiefOfStaff(employee, snapshot) ? COS_BRIEF : CTO_BRIEF;
 }
 
+function caseRequest(task: WorkforceTask) {
+  return caseSubject(task.originatingPrompt?.text || task.title);
+}
+
+function dispatchCase(snapshot: WorkforceSnapshot, org: string, task: WorkforceTask, subject: string): string {
+  const root = libraryService.getRoot();
+  const assignment = task.assignment;
+  const engineer = snapshot.employees.find((item) => item.id === assignment?.assigneeEmployeeId);
+  if (!root || !assignment || !engineer || engineer.status !== 'active' || engineer.actorKind === 'human') {
+    return 'Select an active virtual engineer in the open library.';
+  }
+  if (assignment.cancelRequested || !['accepted', 'failed', 'delegated', 'planned'].includes(assignment.lifecycle ?? '')) {
+    return `Cannot dispatch this case while the assignment is ${assignment.lifecycle}.`;
+  }
+  const decision = evaluateDispatch(snapshot, task.id);
+  if (!decision.callProvider) return decision.reason;
+  let tc;
+  try {
+    tc = authorTestCase(root, task.id, subject);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Could not save the test case.';
+    setLifecycle(task, 'failed', { workKind: 'general', blockedReason: reason });
+    pushWorkforceEvent(snapshot.events, runEvent(org, reason, 'blocker', engineer.id, task.id));
+    return reason;
+  }
+  const ref = `testing/cases/${tc.id}.json`;
+  setLifecycle(task, 'completed', {
+    workKind: 'general', blockedReason: undefined,
+    routedReason: 'Author a library test case.',
+    outputRefs: [...new Set([...(assignment.outputRefs ?? []), ref])],
+    evidence: [...(assignment.evidence ?? []), { kind: 'artifact', ref, note: tc.title }],
+  });
+  const result = `${personLabel(snapshot, engineer)} saved “${tc.title}” in Tests → Cases. Not run.`;
+  pushWorkforceEvent(snapshot.events, runEvent(org, result, 'status', engineer.id, task.id));
+  return result;
+}
+
 function canRunCode(snapshot: WorkforceSnapshot, task: WorkforceTask | undefined): boolean {
+  if (task && caseRequest(task)) return false;
   const assignee = snapshot.employees.find((item) => item.id === task?.assignment?.assigneeEmployeeId);
   if (!task || !assignee || isCto(assignee) || assignee.actorKind === 'human') return false;
   return task.assignment?.workKind === 'software' || workKindFor(assignee.allowedCapabilities ?? []) === 'software';
@@ -1947,6 +2039,28 @@ function stripEngineerJobMeta(job: EngineerJob): { taskId: string; feedback?: st
 }
 const liveRuns = new Map<string, { child?: ChildProcess; stopped: boolean; redirect?: string }>();
 const liveQaRuns = new Map<string, { qaEmployeeId: string; qaName: string; taskTitle: string; stopped: boolean }>();
+const liveRunPhases = new Map<string, LiveEngineeringPhase>();
+
+function setLiveRunPhase(taskId: string, phase: EngineeringRunPhase, qaName?: string): void {
+  const trimmedQa = qaName?.trim();
+  const next: LiveEngineeringPhase = {
+    phase,
+    label: formatEngineeringPhaseLabel(phase, trimmedQa),
+    ...(trimmedQa ? { qaName: trimmedQa } : {}),
+  };
+  const prev = liveRunPhases.get(taskId);
+  if (prev && prev.phase === next.phase && prev.label === next.label && prev.qaName === next.qaName) {
+    return;
+  }
+  liveRunPhases.set(taskId, next);
+  broadcast();
+}
+
+function clearLiveRunPhase(taskId: string): void {
+  if (liveRunPhases.delete(taskId)) {
+    broadcast();
+  }
+}
 
 /** Closes a CTO assignment once every piece of work under it is approved or discarded. */
 function closeCtoParents(snapshot: WorkforceSnapshot, org: string, taskId: string): void {
@@ -2125,6 +2239,7 @@ async function pumpEngineer(): Promise<void> {
       pushWorkforceEvent(current.events, runEvent(org, `The run stopped with an error: ${message}`, 'blocker', task.assignment?.assigneeEmployeeId ?? '', task.id));
     });
     liveRuns.delete(job.taskId);
+    clearLiveRunPhase(job.taskId);
     const failedRoot = libraryService.getRoot();
     if (failedRoot) noteRepairJobFailed(failedRoot, job.taskId);
     void reportToCto(job.taskId, `The run stopped with an error: ${message}`);
@@ -2143,6 +2258,14 @@ function sanitizeActivity(activity: NormalizedActivity): Record<string, unknown>
 }
 
 async function runEngineer(job: EngineerJob): Promise<void> {
+  try {
+    await runEngineerInner(job);
+  } finally {
+    clearLiveRunPhase(job.taskId);
+  }
+}
+
+async function runEngineerInner(job: EngineerJob): Promise<void> {
   const repo = repoRoot();
   const start = mutate((snapshot, org) => {
     const task = snapshot.tasks.find((item) => item.id === job.taskId);
@@ -2192,6 +2315,7 @@ async function runEngineer(job: EngineerJob): Promise<void> {
   }
 
   liveRuns.set(job.taskId, { stopped: false });
+  setLiveRunPhase(job.taskId, 'coding');
   const runningRoot = libraryService.getRoot();
   if (runningRoot) markRepairJob(runningRoot, job.taskId, 'running');
 
@@ -2392,6 +2516,16 @@ async function runEngineer(job: EngineerJob): Promise<void> {
     return;
   }
 
+  mutate((snapshot, org) => {
+    const qaPreview = selectQaEngineer(snapshot, start.engineerId)?.qaEngineer;
+    const qaPreviewName = qaPreview?.name || qaPreview?.title;
+    const handoffLine = qaPreviewName
+      ? `Coding complete — handing off to typecheck/tests, then ${qaPreviewName} QA before approval.`
+      : 'Coding complete — handing off to typecheck/tests before approval.';
+    pushWorkforceEvent(snapshot.events, runEvent(org, handoffLine, 'status', start.engineerId, job.taskId, executionId));
+  });
+
+  setLiveRunPhase(job.taskId, 'committing');
   const commitSubject = buildEngineerCommitSubject({
     title: start.title,
     fixRounds: workspace.fixRounds ?? 0,
@@ -2429,6 +2563,7 @@ async function runEngineer(job: EngineerJob): Promise<void> {
     return;
   }
 
+  setLiveRunPhase(job.taskId, 'checking');
   mutate((snapshot, org) => {
     pushWorkforceEvent(snapshot.events, runEvent(org, 'Running the typecheck and the tests for the changed files.', 'status', start.engineerId, job.taskId, executionId));
   });
@@ -2505,7 +2640,7 @@ async function runEngineer(job: EngineerJob): Promise<void> {
       failed.length
         ? `${failed.map((check) => check.name).join(' and ')} still fail after two fixes. You can request changes or discard the branch.`
         : qaCandidate
-          ? `Checks passed (${summary.files.length} file(s) changed). Handing off to ${qaCandidate.name || qaCandidate.title || 'QA Engineer'} for independent read-only QA verification.`
+          ? `Checks passed (${summary.files.length} file(s) changed) — handed off to ${qaCandidate.name || qaCandidate.title || 'QA Engineer'} for independent QA review.`
           : `Ready for your review: ${summary.files.length} file(s) changed, and the typecheck and tests pass. (QA bypassed: no active QA Engineer staffed.)`,
       failed.length ? 'blocker' : 'status',
       start.engineerId,
@@ -2521,6 +2656,8 @@ async function runEngineer(job: EngineerJob): Promise<void> {
   }
 
   if (!failed.length && qaSelection) {
+    const qaCandidateName = qaCandidate?.name || qaCandidate?.title || 'QA Engineer';
+    setLiveRunPhase(job.taskId, 'qa_reviewing', qaCandidateName);
     await runQaGate({
       taskId: job.taskId,
       title: start.title,
@@ -2534,6 +2671,8 @@ async function runEngineer(job: EngineerJob): Promise<void> {
     });
     return;
   }
+
+  clearLiveRunPhase(job.taskId);
 
   const reviewed = loadSnapshot().snapshot;
   const reviewedTask = reviewed.tasks.find((item) => item.id === job.taskId);
@@ -2593,6 +2732,7 @@ async function runQaGate(input: {
     taskTitle: input.title,
     stopped: false,
   });
+  setLiveRunPhase(input.taskId, 'qa_reviewing', qaName);
 
   mutate((snapshot, org) => {
     snapshot.executions.push({
@@ -2637,6 +2777,7 @@ async function runQaGate(input: {
   }): Promise<void> => {
     // Clear live QA before awaiting_review so Waiting for you / Approve never race with "QA still in progress".
     liveQaRuns.delete(input.taskId);
+    clearLiveRunPhase(input.taskId);
     mutate((snapshot, org) => {
       const task = snapshot.tasks.find((item) => item.id === input.taskId);
       if (!task) return;
@@ -2853,6 +2994,7 @@ async function runQaGate(input: {
     if (decision.action === 'auto_merge' && repairGate.applies && !repairGate.ok) {
       ownerReasons = [repairGate.message];
     } else if (decision.action === 'auto_merge') {
+      setLiveRunPhase(input.taskId, 'auto_merging', qaName);
       // Record QA's pass first so the audit trail and decision record carry the evidence.
       mutate((snapshot) => {
         const task = snapshot.tasks.find((item) => item.id === input.taskId);
@@ -2932,6 +3074,7 @@ async function runQaGate(input: {
     });
   } finally {
     liveQaRuns.delete(input.taskId);
+    clearLiveRunPhase(input.taskId);
   }
 }
 
@@ -3998,7 +4141,7 @@ export const workforceService = {
     const text = String(input.text ?? '').trim();
     const org = organizationId();
     // Softeng / non-delegate (including attachment-only) or chat amend commands use command → say.
-    if (!employee || !text || !org || parseChatAmendCommand(text) || !canDelegate(employee) || !locateAgent()) {
+    if (!employee || !text || !org || caseSubject(text) || parseChatAmendCommand(text) || !canDelegate(employee) || !locateAgent()) {
       return workforceService.command(input);
     }
 
@@ -4158,6 +4301,7 @@ export const workforceService = {
     }
     const task = snapshot.tasks.find((item) => item.id === taskId);
     const owner = snapshot.employees.find((item) => item.id === task?.assignment?.assigneeEmployeeId);
+    if (task && caseRequest(task)) return workforceService.command({ ...input, action: 'dispatch' });
     const libraryRoot = libraryService.getRoot();
     let repairFeedback: string | undefined;
     if (libraryRoot && task) {
@@ -5494,7 +5638,30 @@ export const workforceService = {
       );
       let reply: string;
       const parsedAmend = parseChatAmendCommand(text);
-      if (parsedAmend) {
+      const subject = caseSubject(text);
+      if (subject) {
+        const engineer = findActiveSoftwareEngineer(snapshot);
+        if (ownerTurnMode(employee.id, conversationId, input.mode) !== 'agent') {
+          reply = 'Switch to Agent and resend to save a draft in Tests → Cases. No case was created.';
+        } else if (!engineer || engineer.actorKind === 'human') {
+          reply = 'An active virtual Software Engineer is required to create the case.';
+        } else {
+          const task: WorkforceTask = {
+            id: generateEntityId('TASK'), title: text, status: deriveBoardStatus('accepted'),
+            originatingPrompt: buildOriginatingPrompt({ text, sentAt: instruction.at, employeeId: employee.id, attachments }),
+            assignment: {
+              lifecycle: 'accepted', workKind: 'general', acceptedAt: instruction.at,
+              assigneeEmployeeId: engineer.id, queueOrder: nextAssignmentQueueOrder(snapshot.tasks, engineer.id),
+              ...(employee.id !== engineer.id ? { routedFromEmployeeId: employee.id } : {}),
+              ...(attachments.length ? { inputRefs: attachments.map((item) => item.id) } : {}),
+            },
+          };
+          snapshot.tasks.push(task);
+          instruction.assignmentTaskId = task.id;
+          linkInstructionDecision('Dispatch to Engineering to create a test case.', employee.id, task.id);
+          reply = dispatchCase(snapshot, org, task, subject);
+        }
+      } else if (parsedAmend) {
         const targetTask = findAmendTargetTask(snapshot, employee.id, parsedAmend.target);
         if (!targetTask) {
           reply = `No matching assignment found for “${parsedAmend.target}”.`;
@@ -5587,7 +5754,7 @@ export const workforceService = {
           linkInstructionDecision(routing.reply, employee.id, routedTaskId);
           reply = attachments.length
             ? `${routing.reply} Linked ${attachments.length} attachment(s) to ${routedTaskId}.`
-            : `${routing.reply} Added to the Software Engineer queue (${routedTaskId}).`;
+            : `${routing.reply} Accepted, not started. Choose Dispatch to start the assignment.`;
         } else if (routing.outcome === 'blocked_no_engineer') {
           const blockerEvent = event(org, routing.reply, 'blocker', routing.blockerEmployee.id, instruction.id);
           blockerEvent.severity = 'exception';
@@ -6429,6 +6596,9 @@ export const workforceService = {
       pushWorkforceEvent(snapshot.events, runEvent(org, replyText, 'decision', target.id, task.id));
       focusEmployeeId = target.id;
       message = replyText;
+    } else if (action === 'dispatch' && snapshot.tasks.some((item) => item.id === input.taskId && caseRequest(item))) {
+      const task = snapshot.tasks.find((item) => item.id === input.taskId)!;
+      message = dispatchCase(snapshot, org, task, caseRequest(task)!);
     } else if (action === 'dispatch') {
       const decision = evaluateDispatch(snapshot, String(input.taskId ?? ''));
       if (!decision.callProvider) return { ok: true, desk: desk(snapshot), message: decision.reason };
@@ -9045,7 +9215,9 @@ function staffFromTemplate(
     ...(reportsTo ? { reportsToEmployeeId: reportsTo } : {}),
     actorKind: 'virtual',
     status: 'active',
-    ...(template.defaultProviderId ? { preferredProviderId: template.defaultProviderId } : {}),
+    ...(templateKey === 'test_lead'
+      ? { preferredProviderId: 'cursor', modelSelection: 'fixed' as const }
+      : { modelSelection: 'router' as const }),
     allowedCapabilities: template.requiredCapabilities,
     ...(templateKey === 'cto' ? { standingAuthority: ['delegate_task', 'prepare_draft'] } : {}),
     ...(templateKey === 'chief_of_staff'
@@ -9348,6 +9520,26 @@ export const __testLiveQaRuns = {
   },
   keys(): string[] {
     return [...liveQaRuns.keys()];
+  },
+};
+
+/** Internal test hooks for live engineering phase visibility. */
+export const __testLiveRunPhases = {
+  set(taskId: string, phase: EngineeringRunPhase, qaName?: string): void {
+    setLiveRunPhase(taskId, phase, qaName);
+  },
+  delete(taskId: string): void {
+    clearLiveRunPhase(taskId);
+  },
+  clear(): void {
+    liveRunPhases.clear();
+  },
+  get(taskId: string): LiveEngineeringPhase | undefined {
+    return liveRunPhases.get(taskId);
+  },
+  setLiveRun(taskId: string, active: boolean): void {
+    if (active) liveRuns.set(taskId, { stopped: false });
+    else liveRuns.delete(taskId);
   },
 };
 

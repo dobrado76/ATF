@@ -8,8 +8,6 @@ import { AiPage } from './modules/ai/AiPage';
 import { SettingsPage } from './modules/settings/SettingsPage';
 import { WorkforcePage } from './modules/workforce/WorkforcePage';
 import { SkillsBankPage } from './modules/skills/SkillsBankPage';
-import { JarvisPage } from './modules/jarvis/JarvisPage';
-import { JarvisGlobalProvider } from './modules/jarvis/JarvisGlobalContext';
 import { WikiPage } from './modules/wiki/WikiPage';
 import { TestsPage } from './modules/testing/TestsPage';
 import { FlowsPage } from './modules/testing/FlowsPage';
@@ -56,22 +54,20 @@ export function App() {
   }, [location.pathname, location.search, persistRoute, routeHydrated]);
 
   return (
-    <JarvisGlobalProvider>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<Navigate to="/workforce" replace />} />
-          <Route path="/tests" element={<PageBoundary name="Tests"><TestsPage /></PageBoundary>} />
-          <Route path="/flows" element={<PageBoundary name="Flows"><FlowsPage /></PageBoundary>} />
-          <Route path="/jarvis" element={<PageBoundary name="Jarvis"><JarvisPage /></PageBoundary>} />
-          <Route path="/workforce" element={<PageBoundary name="Workforce"><WorkforcePage /></PageBoundary>} />
-          <Route path="/wiki" element={<PageBoundary name="Wiki"><WikiPage /></PageBoundary>} />
-          <Route path="/skills" element={<PageBoundary name="Skills"><SkillsBankPage /></PageBoundary>} />
-          <Route path="/ai" element={<PageBoundary name="AI"><AiPage /></PageBoundary>} />
-          <Route path="/settings" element={<PageBoundary name="Settings"><SettingsPage /></PageBoundary>} />
-          <Route path="/settings/:tab" element={<PageBoundary name="Settings"><SettingsPage /></PageBoundary>} />
-          <Route path="*" element={<Navigate to="/workforce" replace />} />
-        </Routes>
-      </AppShell>
-    </JarvisGlobalProvider>
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<Navigate to="/workforce" replace />} />
+        <Route path="/tests" element={<PageBoundary name="Tests"><TestsPage /></PageBoundary>} />
+        <Route path="/flows" element={<PageBoundary name="Flows"><FlowsPage /></PageBoundary>} />
+        <Route path="/jarvis" element={<Navigate to="/workforce" replace />} />
+        <Route path="/workforce" element={<PageBoundary name="Workforce"><WorkforcePage /></PageBoundary>} />
+        <Route path="/wiki" element={<PageBoundary name="Wiki"><WikiPage /></PageBoundary>} />
+        <Route path="/skills" element={<PageBoundary name="Skills"><SkillsBankPage /></PageBoundary>} />
+        <Route path="/ai" element={<PageBoundary name="AI"><AiPage /></PageBoundary>} />
+        <Route path="/settings" element={<PageBoundary name="Settings"><SettingsPage /></PageBoundary>} />
+        <Route path="/settings/:tab" element={<PageBoundary name="Settings"><SettingsPage /></PageBoundary>} />
+        <Route path="*" element={<Navigate to="/workforce" replace />} />
+      </Routes>
+    </AppShell>
   );
 }

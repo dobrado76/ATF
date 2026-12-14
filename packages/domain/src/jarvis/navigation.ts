@@ -26,7 +26,6 @@ const EXACT_VIEW_LABELS: Readonly<Record<string, string>> = {
   '/sprints': 'Sprints',
   '/ip': 'IP Explorer',
   '/documents': 'Documents',
-  '/jarvis': 'Jarvis',
   '/news': 'News',
   '/campaigns': 'Marketing',
   '/settings': 'Settings',
@@ -77,6 +76,7 @@ export const ALLOWED_STATIC_PATHS: ReadonlySet<string> = new Set<string>([
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
   '/dashboard': '/',
   '/home': '/',
+  '/jarvis': '/workforce',
   '/board': '/boards',
   '/kanban': '/boards',
   '/timeline': '/gantt',
@@ -165,7 +165,8 @@ const WORKFORCE_TAB_LABELS: Readonly<Record<string, string>> = {
  */
 export function describeBccScreen(pathname: string, search = ''): JarvisScreenContext {
   const cleanPath = (pathname || '/').trim() || '/';
-  const normalizedPath = cleanPath === '/board' ? '/boards' : cleanPath;
+  const normalizedPath =
+    cleanPath === '/board' ? '/boards' : cleanPath === '/jarvis' ? '/workforce' : cleanPath;
   const cleanSearch = search.trim();
   const queryString = cleanSearch.startsWith('?') ? cleanSearch.slice(1) : cleanSearch;
   const params = new URLSearchParams(queryString);
@@ -552,7 +553,7 @@ const SPOKEN_DESTINATION_RULES: ReadonlyArray<{ pattern: RegExp; route: string }
   { pattern: /\b(?:blogs?|journal)\b/i, route: '/blogs' },
   { pattern: /\b(?:soe)\b/i, route: '/soe' },
   { pattern: /\b(?:import)\b/i, route: '/import' },
-  { pattern: /\b(?:jarvis)\b/i, route: '/jarvis' },
+  { pattern: /\b(?:jarvis)\b/i, route: '/workforce' },
   { pattern: /\b(?:dashboard|home)\b/i, route: '/' },
   { pattern: /\b(?:ai)\b/i, route: '/ai' },
 ];

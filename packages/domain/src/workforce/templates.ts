@@ -13,8 +13,8 @@ export type PositionTemplate = {
 const PLACEMENT: Record<string, { defaultUnitTitle: string; defaultProviderId?: string }> = {
   chief_of_staff: { defaultUnitTitle: 'Management', defaultProviderId: 'cursor' },
   cto: { defaultUnitTitle: 'Engineering', defaultProviderId: 'cursor' },
-  software_engineer: { defaultUnitTitle: 'Engineering', defaultProviderId: 'cursor' },
-  qa_engineer: { defaultUnitTitle: 'Engineering', defaultProviderId: 'cursor' },
+  software_engineer: { defaultUnitTitle: 'Engineering' },
+  qa_engineer: { defaultUnitTitle: 'Engineering' },
   technical_researcher: { defaultUnitTitle: 'Engineering', defaultProviderId: 'gemini' },
   writing_partner: { defaultUnitTitle: 'Editorial', defaultProviderId: 'anthropic' },
   content_writer: { defaultUnitTitle: 'Editorial', defaultProviderId: 'anthropic' },
@@ -31,9 +31,9 @@ const PLACEMENT: Record<string, { defaultUnitTitle: string; defaultProviderId?: 
   operations_assistant: { defaultUnitTitle: 'Operations', defaultProviderId: 'lm_studio' },
   knowledge_curator: { defaultUnitTitle: 'Research' },
   advisor: { defaultUnitTitle: 'Management', defaultProviderId: 'openai' },
-  test_lead: { defaultUnitTitle: 'Management', defaultProviderId: 'lm_studio' },
-  scripted_tester: { defaultUnitTitle: 'Test Desk', defaultProviderId: 'lm_studio' },
-  computer_use_operator: { defaultUnitTitle: 'Test Desk', defaultProviderId: 'lm_studio' },
+  test_lead: { defaultUnitTitle: 'Management', defaultProviderId: 'cursor' },
+  scripted_tester: { defaultUnitTitle: 'Test Desk' },
+  computer_use_operator: { defaultUnitTitle: 'Test Desk' },
 };
 
 const BASE_TEMPLATES: PositionTemplate[] = [

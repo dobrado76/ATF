@@ -100,7 +100,7 @@ describe('Desktop sidebar (flat, slightly larger rows)', () => {
       linkCount * linkRowHeight +
       Math.max(0, linkCount - 1) * itemGap;
 
-    expect(linkCount).toBe(7);
+    expect(linkCount).toBe(6);
     expect(totalHeight).toBeLessThan(1250);
   });
 });

@@ -22,7 +22,6 @@ export const LIBRARY_MODULES: readonly LibraryModule[] = [
   { id: 'tests', route: '/tests', termKey: 'nav.tests', required: true },
   { id: 'flows', route: '/flows', termKey: 'nav.flows' },
   { id: 'workforce', route: '/workforce', termKey: 'nav.workforce', required: true },
-  { id: 'jarvis', route: '/jarvis', termKey: 'nav.jarvis' },
   { id: 'wiki', route: '/wiki', termKey: 'nav.wiki' },
   { id: 'ai', route: '/ai', termKey: 'nav.ai' },
   { id: 'skills', route: '/skills', termKey: 'nav.skills' },

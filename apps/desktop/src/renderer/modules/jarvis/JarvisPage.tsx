@@ -30,6 +30,7 @@ import {
   prepareJarvisAttachmentsFromFiles,
   type JarvisPendingAttachment,
 } from './jarvisAttachments';
+import { awaitPendingPromises, trackPendingPromise } from '../../lib/pendingPromiseSet';
 import { useJarvisGlobal } from './JarvisGlobalContext';
 import { JarvisMessageAttachments } from './JarvisMessageAttachments';
 import { JarvisVoiceControls } from './JarvisVoiceControls';
@@ -110,6 +111,9 @@ export function JarvisPage() {
   const [draft, setDraft] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<JarvisPendingAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const pendingAttachmentPrepPromisesRef = useRef<Set<Promise<unknown>>>(new Set());
+  const [waitingToSend, setWaitingToSend] = useState(false);
+  const waitingToSendRef = useRef(false);
   const [dragOver, setDragOver] = useState(false);
   const dragDepthRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -156,34 +160,37 @@ export function JarvisPage() {
   const threadIdRef = useRef(threadId);
   threadIdRef.current = threadId;
 
-  const addAttachmentFiles = async (
+  const addAttachmentFiles = (
     files: FileList | readonly File[] | null | undefined,
     source: 'picker' | 'paste' | 'drop',
-  ) => {
-    const result = await prepareJarvisAttachmentsFromFiles(
-      files,
-      pendingAttachmentsRef.current.length,
-    );
-    if (result.attachments.length > 0) {
-      setPendingAttachments((prev) => [...prev, ...result.attachments]);
-      setAttachmentError(result.errors[0] ?? null);
-      if (source === 'paste') {
-        const label =
-          result.attachments.length === 1
-            ? result.attachments[0]!.name
-            : `${result.attachments.length} files`;
-        flashStatus(`Attached ${label} from clipboard.`, 'info');
-      } else if (source === 'drop') {
-        const label =
-          result.attachments.length === 1
-            ? result.attachments[0]!.name
-            : `${result.attachments.length} files`;
-        flashStatus(`Attached ${label}.`, 'info');
+  ) => trackPendingPromise(
+    pendingAttachmentPrepPromisesRef.current,
+    (async () => {
+      const result = await prepareJarvisAttachmentsFromFiles(
+        files,
+        pendingAttachmentsRef.current.length,
+      );
+      if (result.attachments.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...result.attachments]);
+        setAttachmentError(result.errors[0] ?? null);
+        if (source === 'paste') {
+          const label =
+            result.attachments.length === 1
+              ? result.attachments[0]!.name
+              : `${result.attachments.length} files`;
+          flashStatus(`Attached ${label} from clipboard.`, 'info');
+        } else if (source === 'drop') {
+          const label =
+            result.attachments.length === 1
+              ? result.attachments[0]!.name
+              : `${result.attachments.length} files`;
+          flashStatus(`Attached ${label}.`, 'info');
+        }
+      } else if (result.errors.length > 0) {
+        setAttachmentError(result.errors[0]!);
       }
-    } else if (result.errors.length > 0) {
-      setAttachmentError(result.errors[0]!);
-    }
-  };
+    })(),
+  );
 
   const removeAttachment = (id: string) => {
     setPendingAttachments((prev) => prev.filter((item) => item.id !== id));
@@ -254,9 +261,20 @@ export function JarvisPage() {
   const canSend = Boolean(draft.trim() || pendingAttachments.length > 0 || pendingSnapshot);
 
   const send = async () => {
+    if (sending || waitingToSendRef.current) return;
+    if (pendingAttachmentPrepPromisesRef.current.size > 0) {
+      waitingToSendRef.current = true;
+      setWaitingToSend(true);
+      try {
+        await awaitPendingPromises(pendingAttachmentPrepPromisesRef.current);
+      } finally {
+        waitingToSendRef.current = false;
+        setWaitingToSend(false);
+      }
+    }
     const text = draft;
     const attachments = pendingAttachmentsRef.current;
-    if ((!text.trim() && attachments.length === 0 && !pendingSnapshot) || sending) return;
+    if (!text.trim() && attachments.length === 0 && !pendingSnapshot) return;
     setDraft('');
     setPendingAttachments([]);
     setAttachmentError(null);
@@ -898,9 +916,9 @@ export function JarvisPage() {
                     <button
                       type="button"
                       className="kf-icon-btn is-accent"
-                      title="Send"
-                      aria-label="Send"
-                      disabled={!canSend || !threadId}
+                      title={waitingToSend ? 'Attaching…' : 'Send'}
+                      aria-label={waitingToSend ? 'Attaching' : 'Send'}
+                      disabled={!canSend || !threadId || waitingToSend}
                       onClick={() => void send()}
                     >
                       <Send size={16} />

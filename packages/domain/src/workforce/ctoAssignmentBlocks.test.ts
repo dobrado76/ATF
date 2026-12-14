@@ -110,6 +110,151 @@ AcceptanceCriteria: |
     expect(blocks[0]?.detail).toContain('AcceptanceCriteria');
     expect(blocks[0]?.detail).not.toMatch(/^Assignee:/m);
   });
+
+  it('parses JSON object assignment blocks so task titles never become "{"', () => {
+    const blocks = parseAssignmentBlocks(`
+\`\`\`assignment
+{
+  "taskId": "MMG-TASK-JSON1",
+  "title": "Support JSON assignment blocks",
+  "assignee": "Softeng · Software Engineer (EMP-ENG)",
+  "description": "Parse JSON payloads inside assignment fences.",
+  "acceptanceCriteria": [
+    "Extract title, taskId, assigneeText, and detail",
+    "Never emit '{' as a task title"
+  ],
+  "priority": "high"
+}
+\`\`\`
+`);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toEqual({
+      taskId: 'MMG-TASK-JSON1',
+      title: 'Support JSON assignment blocks',
+      assigneeText: 'Softeng · Software Engineer (EMP-ENG)',
+      detail: [
+        'Parse JSON payloads inside assignment fences.',
+        'Acceptance Criteria:\n- Extract title, taskId, assigneeText, and detail\n- Never emit \'{\' as a task title',
+        'Priority: high',
+      ].join('\n\n'),
+    });
+  });
+
+  it('supports JSON assignee objects, separate assigneeId, placeholder taskId, and assignment json fences', () => {
+    const blocks = parseAssignmentBlocks(`
+\`\`\`assignment json
+{
+  "Title": "Draft internal wiki page",
+  "TaskId": "(new)",
+  "Assignee": {
+    "name": "Knorator",
+    "title": "Knowledge Curator",
+    "id": "MMG-EMP-01M6GJQ2XP94D8ZMTCNTQ2Z6AX"
+  },
+  "detail": "Create a concise article for the vault.",
+}
+\`\`\`
+
+\`\`\`assignment
+{
+  "task_title": "Fix status badge",
+  "task_id": null,
+  "assignee_name": "Softeng",
+  "assignee_employee_id": "EMP-ENG",
+  "instructions": "Align status pill padding."
+}
+\`\`\`
+`);
+    expect(blocks).toEqual([
+      {
+        title: 'Draft internal wiki page',
+        assigneeText: 'Knorator · Knowledge Curator (MMG-EMP-01M6GJQ2XP94D8ZMTCNTQ2Z6AX)',
+        detail: 'Create a concise article for the vault.',
+      },
+      {
+        title: 'Fix status badge',
+        assigneeText: 'Softeng (EMP-ENG)',
+        detail: 'Align status pill padding.',
+      },
+    ]);
+  });
+
+  it('parses JSON arrays and wrapper objects of assignments', () => {
+    const blocks = parseAssignmentBlocks(`
+\`\`\`assignment
+[
+  { "title": "First JSON task", "detail": "Step one" },
+  { "title": "Second JSON task", "assignee": "Softeng" }
+]
+\`\`\`
+
+\`\`\`assignment
+{
+  "assignments": [
+    { "title": "Wrapped task", "description": "Inside assignments array" }
+  ]
+}
+\`\`\`
+`);
+    expect(blocks).toEqual([
+      { title: 'First JSON task', detail: 'Step one' },
+      { title: 'Second JSON task', detail: 'Second JSON task', assigneeText: 'Softeng' },
+      { title: 'Wrapped task', detail: 'Inside assignments array' },
+    ]);
+  });
+
+  it('salvages truncated JSON with a title and drops malformed JSON without falling back to "{"', () => {
+    const blocks = parseAssignmentBlocks(`
+\`\`\`assignment
+{
+  "title": "Recovered truncated task",
+  "assignee": "Softeng",
+  "description": "Finish the parser fix"
+\`\`\`
+
+\`\`\`assignment
+{
+  "priority": "high"
+}
+\`\`\`
+
+\`\`\`assignment
+{
+  not valid json at all
+\`\`\`
+
+\`\`\`assignment
+[
+\`\`\`
+`);
+    expect(blocks).toEqual([
+      {
+        title: 'Recovered truncated task',
+        assigneeText: 'Softeng',
+        detail: 'Finish the parser fix',
+      },
+    ]);
+    expect(blocks.some((b) => b.title === '{' || b.title === '[')).toBe(false);
+  });
+
+  it('handles TaskId line followed by a JSON body without turning "{" into a title', () => {
+    const blocks = parseAssignmentBlocks(`
+\`\`\`assignment
+TaskId: MMG-TASK-HYBRID
+{
+  "title": "Hybrid block title",
+  "detail": "Updated criteria"
+}
+\`\`\`
+`);
+    expect(blocks).toEqual([
+      {
+        taskId: 'MMG-TASK-HYBRID',
+        title: 'Hybrid block title',
+        detail: 'Updated criteria',
+      },
+    ]);
+  });
 });
 
 describe('resolveAssigneeFromText', () => {

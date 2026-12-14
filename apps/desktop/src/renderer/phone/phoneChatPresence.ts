@@ -11,6 +11,10 @@ export type PhonePresenceRow = {
   note?: string;
   /** Latest Cursor session activity line while this person is working. */
   sessionLine?: string;
+  /** Active engineering pipeline phase (e.g. coding, checking, qa_reviewing, auto_merging). */
+  phase?: string;
+  /** Human-readable live phase label for status pills. */
+  phaseLabel?: string;
 };
 
 export type PhonePresenceStrip = {
@@ -20,6 +24,10 @@ export type PhonePresenceStrip = {
   /** One-line detail under the tag; null means show muted “Ready”. */
   sessionLine: string | null;
   displayLine: string;
+  /** Active engineering phase when present and not overridden by optimistic send. */
+  phase?: string;
+  /** Active engineering phase label when present and not overridden by optimistic send. */
+  phaseLabel?: string;
 };
 
 /** How often PhoneConversation reloads the desk while this person is Working / sending. */
@@ -36,8 +44,9 @@ export function phonePresencePollMs(busy: boolean): number {
 export function phonePresenceBusy(
   sending: boolean,
   watchedPresence: string | undefined,
+  watchedPhaseLabel?: string,
 ): boolean {
-  return sending || watchedPresence === 'working';
+  return sending || watchedPresence === 'working' || Boolean(watchedPhaseLabel?.trim());
 }
 
 /**
@@ -50,6 +59,9 @@ export function phonePresenceStrip(
 ): PhonePresenceStrip {
   const optimistic = Boolean(opts.sending || opts.pending);
   const presenceKey = optimistic ? 'working' : (presence?.presence || 'unknown');
+  const activePhaseEligible = !optimistic && (presenceKey === 'working' || presenceKey === 'waiting_for_dependency');
+  const phaseLabel = activePhaseEligible ? presence?.phaseLabel?.trim() || undefined : undefined;
+  const phase = activePhaseEligible && phaseLabel ? presence?.phase?.trim() || undefined : undefined;
   const sessionLine = (() => {
     if (optimistic) return presence?.sessionLine || 'Waiting for a reply…';
     if (presenceKey === 'working') return presence?.sessionLine || presence?.note || 'Working…';
@@ -58,8 +70,10 @@ export function phonePresenceStrip(
   })();
   return {
     presenceKey,
-    isWorking: presenceKey === 'working',
+    isWorking: presenceKey === 'working' || Boolean(phaseLabel),
     sessionLine,
     displayLine: sessionLine || 'Ready',
+    ...(phase ? { phase } : {}),
+    ...(phaseLabel ? { phaseLabel } : {}),
   };
 }

@@ -86,4 +86,34 @@ describe('PhoneTeamOverview minimal/full toggle', () => {
     expect(html).not.toContain('Virtual · Active');
     expect(html).not.toContain('reports to');
   });
+
+  it('renders explicit live engineering phase label and semantic class in the presence pill', () => {
+    const deskWithPhase: PhoneOrgDesk = {
+      ...SAMPLE_DESK,
+      presence: [
+        {
+          employeeId: 'emp-se',
+          presence: 'working',
+          title: 'Working',
+          assignmentTaskId: 'task-1',
+          phase: 'checking',
+          phaseLabel: 'Running checks',
+          sessionLine: 'Running typecheck and tests',
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      createElement(PhoneTeamOverview, {
+        desk: deskWithPhase,
+        activeEmployeeId: 'emp-se',
+        pendingReviews: [],
+        totalQueued: 0,
+        onSelectEmployee: () => {},
+        onOpenReview: () => {},
+        onOpenQueue: () => {},
+      }),
+    );
+    expect(html).toContain('Running checks');
+    expect(html).toContain('workforce-presence-tag is-working is-phase-checking');
+  });
 });

@@ -43,10 +43,7 @@ import {
   Building2,
   Compass,
   CircleHelp,
-  MessageCircle,
   Timer,
-  Mic,
-  MicOff,
   type LucideIcon,
 } from 'lucide-react';
 import { useAppStore } from '../state/appStore';
@@ -78,9 +75,7 @@ import { hasMmg } from '../mmg/api';
 import type { RemoteAppUpdateDto, RemoteAppUpdateProgressDto } from '../../shared/contracts';
 import { StatusBar } from './StatusBar';
 import { ComputerUseLiveBanner } from './ComputerUseLiveBanner';
-import { JarvisGlobalHud } from '../modules/jarvis/JarvisGlobalHud';
 import { WorkforceTopbarStrip } from './WorkforceTopbarStrip';
-import { useOptionalJarvisShellChrome } from '../modules/jarvis/JarvisGlobalContext';
 import headerLogoUrl from '@brand/mmg-logo-32.png';
 
 /** Icon per module id. Labels, order and visibility come from the library profile. */
@@ -108,7 +103,6 @@ const MODULE_ICONS: Record<string, { icon: LucideIcon; iconColor: string }> = {
   'scenario-lab': { icon: FlaskConical, iconColor: '#fbbf24' },
   'external-portal': { icon: Handshake, iconColor: '#67e8f9' },
   'memory-explorer': { icon: Waypoints, iconColor: '#a5b4fc' },
-  jarvis: { icon: MessageCircle, iconColor: '#67e8f9' },
   'executive-command': { icon: Sunrise, iconColor: '#fcd34d' },
   'email-intelligence': { icon: Mail, iconColor: '#7dd3fc' },
   'business-operations': { icon: Building2, iconColor: '#c4b5fd' },
@@ -159,8 +153,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [profileDto, userTheme]);
   const navigate = useNavigate();
   const location = useLocation();
-  // Coarse chrome only — must not subscribe to voice meter ticks (audioLevel).
-  const jarvis = useOptionalJarvisShellChrome();
   const settingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/');
   const routeModule = moduleForRoute(location.pathname);
   const activeLibraryId = status?.libraryId ?? null;
@@ -306,43 +298,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {presenting ? null : <WorkforceTopbarStrip libraryId={status?.libraryId ?? undefined} />}
         <div className="toolbar" style={{ marginBottom: 0 }}>
-          {jarvis ? (
-            <>
-              <button
-                type="button"
-                className={`btn icon topbar-jarvis-toggle${jarvis.isVoiceActive ? ' is-active' : ''}`}
-                onClick={() => jarvis.summonJarvis()}
-                title={
-                  jarvis.isVoiceActive
-                    ? `Stop Jarvis voice (${jarvis.voicePhase})`
-                    : 'Summon Jarvis voice'
-                }
-                aria-label={jarvis.isVoiceActive ? 'Stop Jarvis voice' : 'Summon Jarvis voice'}
-                aria-pressed={jarvis.isVoiceActive}
-                data-testid="topbar-jarvis-toggle"
-              >
-                {jarvis.isVoiceActive ? (
-                  <MicOff size={15} strokeWidth={1.75} aria-hidden />
-                ) : (
-                  <Mic size={15} strokeWidth={1.75} aria-hidden />
-                )}
-              </button>
-              <button
-                type="button"
-                className={`btn icon topbar-jarvis-snap${jarvis.pendingSnapshot ? ' is-active' : ''}`}
-                onClick={() => void jarvis.captureScreenSnapshot()}
-                title={
-                  jarvis.pendingSnapshot
-                    ? `Screenshot attached (${jarvis.pendingSnapshot.screenLabel}) — click to retake (copies to clipboard, saves to Screenshots, and attaches to Jarvis)`
-                    : 'Capture BCC screenshot (copies to clipboard, saves to Screenshots, and attaches to Jarvis)'
-                }
-                aria-label="Capture BCC screenshot (copies to clipboard, saves to Screenshots, and attaches to Jarvis)"
-                data-testid="topbar-jarvis-snapshot"
-              >
-                <Camera size={15} strokeWidth={1.75} aria-hidden />
-              </button>
-            </>
-          ) : null}
           <button
             type="button"
             className="btn icon"
@@ -558,7 +513,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </main>
       <StatusBar />
-      <JarvisGlobalHud />
       <ReminderWatcher />
       <OwnerReviewNotificationWatcher />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

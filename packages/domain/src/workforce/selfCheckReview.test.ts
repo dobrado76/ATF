@@ -65,7 +65,8 @@ describe('self-check proposals', () => {
     initLibrary({ root, name: 'ATF' });
     const engineer = softwareEngineerOnDesk(root);
     expect(engineer?.title).toBe('Software Engineer');
-    expect(engineer?.preferredProviderId).toBe('cursor');
+    expect(engineer?.modelSelection).toBe('router');
+    expect(engineer?.preferredProviderId).toBeUndefined();
   });
 
   it('adds a Software Engineer to a desk that does not have one', () => {
@@ -91,7 +92,7 @@ describe('self-check proposals', () => {
     const placed = JSON.parse(fs.readFileSync(path.join(root, 'workforce', 'organization.json'), 'utf8')) as {
       units: Array<{ id: string; title: string }>;
       positions: Array<{ title: string; unitId: string; templateKey?: string }>;
-      employees: Array<{ title: string; unitId: string; reportsToEmployeeId?: string }>;
+      employees: Array<{ title: string; unitId: string; reportsToEmployeeId?: string; preferredProviderId?: string; modelSelection?: string }>;
     };
     const management = placed.units.find((unit) => unit.title === 'Management');
     const engineering = placed.units.find((unit) => unit.title === 'Engineering');
@@ -101,6 +102,10 @@ describe('self-check proposals', () => {
     expect(placed.positions.find((position) => position.templateKey === 'software_engineer')?.unitId).toBe(engineering?.id);
     expect(placed.positions.find((position) => position.templateKey === 'qa_engineer')?.unitId).toBe(engineering?.id);
     expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.reportsToEmployeeId === 'lead')).toBe(true);
+    const placedLead = placed.employees.find((employee) => employee.title === 'Test Lead');
+    expect(placedLead?.preferredProviderId).toBe('cursor');
+    expect(placedLead?.modelSelection).toBeUndefined();
+    expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === undefined)).toBe(true);
   });
 
   it('does not open a fix when ATF reported the planted failure correctly', () => {

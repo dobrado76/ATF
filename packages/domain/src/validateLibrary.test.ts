@@ -33,7 +33,7 @@ describe('initLibrary + validateLibrary', () => {
     const org = JSON.parse(fs.readFileSync(path.join(root, 'workforce', 'organization.json'), 'utf8')) as {
       units: Array<{ title: string }>;
       positions: Array<{ title: string; templateKey: string }>;
-      employees: Array<{ title: string; modelSelection: string; preferredProviderId: string; actorKind: string; reportsToEmployeeId?: string; id: string }>;
+      employees: Array<{ title: string; modelSelection: string; preferredProviderId?: string; preferredModelId?: string; actorKind: string; reportsToEmployeeId?: string; id: string }>;
     };
     expect(org.units.map((unit) => unit.title)).toEqual(['Management', 'Engineering', 'Test Desk']);
     expect(org.positions.map((position) => position.title)).toEqual([
@@ -54,12 +54,16 @@ describe('initLibrary + validateLibrary', () => {
     ]);
     const engineer = org.employees.find((employee) => employee.title === 'Software Engineer');
     const qa = org.employees.find((employee) => employee.title === 'QA Engineer');
-    expect(engineer?.preferredProviderId).toBe('cursor');
-    expect(qa?.preferredProviderId).toBe('cursor');
-    expect(engineer?.modelSelection).toBe('router');
-    expect(org.employees.filter((employee) => employee.title !== 'Software Engineer' && employee.title !== 'QA Engineer').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'lm_studio' && employee.actorKind === 'virtual')).toBe(true);
-    expect(engineer?.actorKind).toBe('virtual');
     const lead = org.employees.find((employee) => employee.title === 'Test Lead');
+    expect(lead?.preferredProviderId).toBe('cursor');
+    expect(lead?.modelSelection).toBe('fixed');
+    expect(lead?.preferredModelId).toBeUndefined();
+    expect(engineer?.modelSelection).toBe('router');
+    expect(qa?.modelSelection).toBe('router');
+    expect(engineer?.preferredProviderId).toBeUndefined();
+    expect(qa?.preferredProviderId).toBeUndefined();
+    expect(org.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === undefined && employee.actorKind === 'virtual')).toBe(true);
+    expect(engineer?.actorKind).toBe('virtual');
     expect(lead).toBeTruthy();
     expect(org.employees.filter((employee) => employee.id !== lead!.id).every((employee) => employee.reportsToEmployeeId === lead!.id)).toBe(true);
   });

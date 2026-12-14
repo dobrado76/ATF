@@ -16,6 +16,7 @@ import {
   toJarvisAttachmentPayloads,
   type JarvisPendingAttachment,
 } from '../modules/jarvis/jarvisAttachments';
+import { awaitPendingPromises, trackPendingPromise } from '../lib/pendingPromiseSet';
 import { JarvisMessageAttachments } from '../modules/jarvis/JarvisMessageAttachments';
 import {
   inferAutoNavigationRoute,
@@ -245,6 +246,9 @@ function PhoneJarvisContent({
   const pendingAttachmentsRef = useRef(pendingAttachments);
   pendingAttachmentsRef.current = pendingAttachments;
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const pendingAttachmentPrepPromisesRef = useRef<Set<Promise<unknown>>>(new Set());
+  const [waitingToSend, setWaitingToSend] = useState(false);
+  const waitingToSendRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
@@ -566,45 +570,51 @@ function PhoneJarvisContent({
     }),
   );
 
-  const addAttachmentFiles = async (
+  const addAttachmentFiles = (
     files: FileList | readonly File[] | null | undefined,
     source: 'picker' | 'paste',
-  ) => {
-    const result = await prepareJarvisAttachmentsFromFiles(
-      files,
-      pendingAttachmentsRef.current.length,
-    );
-    if (result.attachments.length > 0) {
-      setPendingAttachments((prev) => [...prev, ...result.attachments]);
-      setAttachmentError(result.errors[0] ?? null);
-      if (source === 'paste') {
+  ) => trackPendingPromise(
+    pendingAttachmentPrepPromisesRef.current,
+    (async () => {
+      const result = await prepareJarvisAttachmentsFromFiles(
+        files,
+        pendingAttachmentsRef.current.length,
+      );
+      if (result.attachments.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...result.attachments]);
+        setAttachmentError(result.errors[0] ?? null);
+        if (source === 'paste') {
+          const label =
+            result.attachments.length === 1
+              ? result.attachments[0]!.name
+              : `${result.attachments.length} files`;
+          flashStatus(`Attached ${label} from clipboard.`, 'info');
+        }
+      } else if (result.errors.length > 0) {
+        setAttachmentError(result.errors[0]!);
+      }
+    })(),
+  );
+
+  const pasteClipboardImage = () => trackPendingPromise(
+    pendingAttachmentPrepPromisesRef.current,
+    (async () => {
+      const result = await readJarvisAttachmentFromClipboard(
+        pendingAttachmentsRef.current.length,
+      );
+      if (result.attachments.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...result.attachments]);
+        setAttachmentError(result.errors[0] ?? null);
         const label =
           result.attachments.length === 1
             ? result.attachments[0]!.name
             : `${result.attachments.length} files`;
         flashStatus(`Attached ${label} from clipboard.`, 'info');
+      } else if (result.errors.length > 0) {
+        setAttachmentError(result.errors[0]!);
       }
-    } else if (result.errors.length > 0) {
-      setAttachmentError(result.errors[0]!);
-    }
-  };
-
-  const pasteClipboardImage = async () => {
-    const result = await readJarvisAttachmentFromClipboard(
-      pendingAttachmentsRef.current.length,
-    );
-    if (result.attachments.length > 0) {
-      setPendingAttachments((prev) => [...prev, ...result.attachments]);
-      setAttachmentError(result.errors[0] ?? null);
-      const label =
-        result.attachments.length === 1
-          ? result.attachments[0]!.name
-          : `${result.attachments.length} files`;
-      flashStatus(`Attached ${label} from clipboard.`, 'info');
-    } else if (result.errors.length > 0) {
-      setAttachmentError(result.errors[0]!);
-    }
-  };
+    })(),
+  );
 
   const removeAttachment = (id: string) => {
     setPendingAttachments((prev) => prev.filter((item) => item.id !== id));
@@ -1050,6 +1060,17 @@ function PhoneJarvisContent({
   const canSend = Boolean(draft.trim() || pendingAttachments.length > 0 || pendingSnapshot);
 
   const send = async () => {
+    if (sending || waitingToSendRef.current) return;
+    if (pendingAttachmentPrepPromisesRef.current.size > 0) {
+      waitingToSendRef.current = true;
+      setWaitingToSend(true);
+      try {
+        await awaitPendingPromises(pendingAttachmentPrepPromisesRef.current);
+      } finally {
+        waitingToSendRef.current = false;
+        setWaitingToSend(false);
+      }
+    }
     const attachments = pendingAttachmentsRef.current;
     await sendText(draft, attachments.length > 0 ? { attachments } : undefined);
   };
@@ -1604,9 +1625,9 @@ function PhoneJarvisContent({
               <button
                 type="button"
                 className="kf-icon-btn is-accent"
-                title="Send"
-                aria-label="Send"
-                disabled={!canSend || sending}
+                title={waitingToSend ? 'Attaching…' : 'Send'}
+                aria-label={waitingToSend ? 'Attaching' : 'Send'}
+                disabled={!canSend || sending || waitingToSend}
                 onClick={() => void send()}
               >
                 <Send size={16} />

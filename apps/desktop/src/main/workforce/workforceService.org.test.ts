@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initLibrary } from '@mmg/domain';
+import { listTestCases, listTestTargets } from '@mmg/domain/testing';
 import { generateEntityId } from '@mmg/schemas';
 
 vi.mock('electron', () => ({
@@ -37,7 +38,7 @@ type Desk = {
   snapshot: {
     units: Array<{ id: string; title: string }>;
     positions: Array<{ id: string; unitId: string; title?: string }>;
-    employees: Array<{ id: string; title: string; name?: string; positionId?: string; reportsToEmployeeId?: string; preferredProviderId?: string; instructionsDocumentId?: string; status: string }>;
+    employees: Array<{ id: string; title: string; name?: string; positionId?: string; reportsToEmployeeId?: string; preferredProviderId?: string; modelSelection?: 'fixed' | 'router'; instructionsDocumentId?: string; status: string }>;
     proposals: Array<{ id: string; title?: string; state: string; operations: Array<{ op: string }> }>;
     policies: Array<{ id: string; monthlyLimit?: number; allowPaidFallback?: boolean }>;
     teams: Array<{ id: string; members: Array<{ employeeId: string }> }>;
@@ -52,6 +53,36 @@ function call(input: Record<string, unknown>): Desk {
 }
 
 describe('workforce organization commands', () => {
+  it('dispatches a desktop case from the lead into Tests without running the app or a coding job', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((e) => e.title === 'Test Lead')!;
+    const engineer = desk.snapshot.employees.find((e) => e.title === 'Software Engineer')!;
+    const input = {
+      action: 'say', employeeId: lead.id, mode: 'agent',
+      text: String.raw`add a test for MyFileExplorer.exe in C:\Apps With Spaces\MyFileExplorer`,
+    };
+    for (const mode of ['ask', 'plan']) {
+      await workforceService.converse({ ...input, mode });
+      expect(listTestTargets(root)).toHaveLength(0);
+    }
+    const count = listTestCases(root).length;
+    const result = await workforceService.converse(input);
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('Tests → Cases');
+    const task = result.desk.snapshot.tasks.find((t) => t.title === input.text)!;
+    expect(task.assignment).toMatchObject({ lifecycle: 'completed', assigneeEmployeeId: engineer.id, routedFromEmployeeId: lead.id });
+    expect(result.desk.snapshot.executions).toHaveLength(0);
+    const target = listTestTargets(root).find((t) => t.name === 'MyFileExplorer')!;
+    expect(target.executablePath).toBe(String.raw`C:\Apps With Spaces\MyFileExplorer\MyFileExplorer.exe`);
+    expect(listTestCases(root)).toContainEqual(expect.objectContaining({
+      targetId: target.id, kind: 'computer_use', status: 'draft', charter: expect.objectContaining({ backend: 'native_desktop' }),
+    }));
+    await workforceService.dispatch({ taskId: task.id });
+    expect(listTestCases(root)).toHaveLength(count + 1);
+  });
+
   it('exports and reloads the chart from workforce/organization.json', () => {
     openLibrary();
     const desk = call({ action: 'createUnit', title: 'Engineering' });
@@ -93,8 +124,9 @@ describe('workforce organization commands', () => {
   it('hires a Chief of Staff template with manage_organization authority', () => {
     openLibrary();
     const seated = call({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true });
-    const cosId = seated.snapshot.employees[0]?.id ?? '';
-    expect(seated.snapshot.employees[0]?.title).toMatch(/Chief of Staff/i);
+    const cos = seated.snapshot.employees.find((employee) => /chief of staff/i.test(employee.title));
+    const cosId = cos?.id ?? '';
+    expect(cos?.title).toMatch(/Chief of Staff/i);
     const detail = libraryService.get(cosId);
     const record = detail?.record as { standingAuthority?: string[] } | undefined;
     expect(record?.standingAuthority).toContain('manage_organization');
@@ -105,28 +137,32 @@ describe('workforce organization commands', () => {
     openLibrary();
     const desk = call({ action: 'createUnit', title: 'Engineering' });
     const unitId = desk.snapshot.units[0]?.id ?? '';
+    const beforeIds = new Set(desk.snapshot.employees.map((employee) => employee.id));
     const seated = call({ action: 'applyTemplate', templateKey: 'software_engineer', unitId, staff: true });
-    const employeeId = seated.snapshot.employees[0]?.id ?? '';
-    expect(seated.snapshot.employees[0]?.preferredProviderId).toBe('cursor');
+    const hired = seated.snapshot.employees.find((employee) => !beforeIds.has(employee.id));
+    const employeeId = hired?.id ?? '';
+    const person = (result: Desk) => result.snapshot.employees.find((employee) => employee.id === employeeId);
+    expect(hired?.preferredProviderId).toBeUndefined();
+    expect(hired?.modelSelection).toBe('router');
     expect(seated.snapshot.proposals.some((proposal) => proposal.operations[0]?.op === 'hire')).toBe(false);
 
     const provider = call({ action: 'updateEmployee', employeeId, preferredProviderId: 'openai' });
-    expect(provider.snapshot.employees[0]?.preferredProviderId).toBe('openai');
+    expect(person(provider)?.preferredProviderId).toBe('openai');
     const instructions = call({ action: 'updateEmployee', employeeId, instructionsDocumentId: 'docs/role.md' });
-    expect(instructions.snapshot.employees[0]?.instructionsDocumentId).toBe('docs/role.md');
+    expect(person(instructions)?.instructionsDocumentId).toBe('docs/role.md');
     const disabled = call({ action: 'setStatus', employeeId, status: 'disabled' });
-    expect(disabled.snapshot.employees[0]?.status).toBe('disabled');
+    expect(person(disabled)?.status).toBe('disabled');
     const direct = call({ action: 'reparent', employeeId, reportsToEmployeeId: null });
-    expect(direct.snapshot.employees[0]?.reportsToEmployeeId).toBeUndefined();
+    expect(person(direct)?.reportsToEmployeeId).toBeUndefined();
 
     const paused = call({ action: 'setStatus', employeeId, status: 'paused' });
-    expect(paused.snapshot.employees[0]?.status).toBe('paused');
+    expect(person(paused)?.status).toBe('paused');
     const renamed = call({ action: 'updateEmployee', employeeId, name: 'Avery', title: 'Software Engineer' });
-    expect(renamed.snapshot.employees[0]?.title).toBe('Software Engineer');
-    expect(renamed.snapshot.employees[0]?.name).toBe('Avery');
+    expect(person(renamed)?.title).toBe('Software Engineer');
+    expect(person(renamed)?.name).toBe('Avery');
     const reloaded = workforceService.snapshot();
     if (!reloaded.ok) throw new Error(reloaded.message);
-    expect((reloaded.desk as Desk).snapshot.employees[0]?.name).toBe('Avery');
+    expect((reloaded.desk as Desk).snapshot.employees.find((employee) => employee.id === employeeId)?.name).toBe('Avery');
   });
 
   it('deactivates soft-hides and permanently removes when work is clear', () => {
@@ -253,8 +289,9 @@ describe('workforce organization commands', () => {
       title: 'Editor',
       status: 'active',
     });
-    expect(moved.snapshot.positions[0]?.unitId).toBe(otherId);
-    expect(moved.snapshot.employees.find((employee) => employee.id === ada?.id)?.reportsToEmployeeId).toBeUndefined();
+    expect(moved.snapshot.positions.find((item) => item.id === positionId)?.unitId).toBe(otherId);
+    const lead = moved.snapshot.employees.find((employee) => employee.title === 'Test Lead');
+    expect(moved.snapshot.employees.find((employee) => employee.id === ada?.id)?.reportsToEmployeeId).toBe(lead?.id);
     const renamed = call({ action: 'updateEmployee', employeeId: ada?.id, name: 'Ada Lovelace' });
     const adaAfter = renamed.snapshot.employees.find((employee) => employee.id === ada?.id);
     expect(adaAfter?.title).toBe('Editor');
@@ -338,12 +375,9 @@ describe('workforce organization commands', () => {
   it('persists cleared optional employee fields across disk reload and organization.json resync', () => {
     openLibrary();
     const root = roots[roots.length - 1]!;
-    const unitDesk = call({ action: 'createUnit', title: 'Engineering' });
-    const unitId = unitDesk.snapshot.units[0]?.id ?? '';
-    const bossDesk = call({ action: 'applyTemplate', templateKey: 'chief_of_staff', unitId, staff: true });
-    const bossId = bossDesk.snapshot.employees[0]?.id ?? '';
-    const empDesk = call({ action: 'applyTemplate', templateKey: 'software_engineer', unitId, staff: true });
-    const employee = empDesk.snapshot.employees.find((item) => item.id !== bossId);
+    const unitDesk = call({ action: 'createUnit', title: 'Scratch' });
+    const employee = unitDesk.snapshot.employees.find((item) => item.title === 'Software Engineer');
+    const bossId = unitDesk.snapshot.employees.find((item) => item.title === 'Test Lead')?.id ?? '';
     expect(employee).toBeTruthy();
     const employeeId = employee!.id;
 
@@ -428,8 +462,10 @@ describe('workforce organization commands', () => {
     const reloadedEmp = reloaded.snapshot.employees.find((item) => item.id === employeeId) as Record<string, unknown> | undefined;
     expect(reloadedEmp).toBeTruthy();
     expect(reloadedEmp?.name).toBeUndefined();
-    expect(reloadedEmp?.reportsToEmployeeId).toBeUndefined();
+    const lead = reloaded.snapshot.employees.find((employee) => employee.title === 'Test Lead');
+    expect(reloadedEmp?.reportsToEmployeeId).toBe(lead?.id);
     expect(reloadedEmp?.preferredProviderId).toBeUndefined();
+    expect(reloadedEmp?.modelSelection).toBe('router');
     expect(reloadedEmp?.fallbackProviderId).toBeUndefined();
     expect(reloadedEmp?.preferredModelId).toBeUndefined();
     expect(reloadedEmp?.instructionsDocumentId).toBeUndefined();

@@ -397,7 +397,7 @@ export function runAttentionCycle(store: AttentionStore, observations: readonly 
     if (item.state === 'snoozed' && item.snoozedUntil && Date.parse(item.snoozedUntil) <= nowMs) {
       next = withHistory({ ...next, state: 'open', snoozedUntil: undefined }, ctx.now, 'attention-engine', 'snooze_ended');
     }
-    const absent = item.kind === 'condition' && ctx.ranDetectors.includes(item.detector) && !present.has(item.correlationKey);
+    const absent = (item.kind === 'condition' || item.type === 'blocker_event') && ctx.ranDetectors.includes(item.detector) && !present.has(item.correlationKey);
     const expired = item.kind === 'occurrence' && item.expiresAt !== undefined && Date.parse(item.expiresAt) <= nowMs;
     if (absent || expired) {
       next = withHistory({ ...next, state: 'resolved', resolvedAt: ctx.now, resolution: absent ? `Condition no longer observed: ${item.resolutionCondition}` : 'Expired without further reports.' }, ctx.now, 'attention-engine', 'resolved', absent ? item.resolutionCondition : 'Expired.');

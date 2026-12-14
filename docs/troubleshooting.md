@@ -1,5 +1,9 @@
 # Troubleshooting — Automated Testing Framework
 
+## The Test Lead accepted a case but nothing started
+
+For an accepted assignment, choose **Dispatch** in the lead’s thread or the engineer’s assignment row. If the target is missing, add the named target in **Tests → Targets** and retry. For a new request, use Agent mode and give a full executable path or the unique name of an existing web or desktop target. Check **Tests → Cases** with filters cleared. A draft is not a passed run.
+
 ## The self-check failed
 
 The account of the probes, the repair loop, and the coverage loop is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` disagreed with what ATF reported. Read the FAIL lines. The disposable library path is printed and kept. A repair task for the Software Engineer is under `tasks/` in that library, status **founder review**. It has not changed product code. A planted failure that ATF reported correctly is a pass of the self-check and does not open a task. In a library you use for ordinary runs, each distinct failure is an investigation task. A repeat updates that task instead of opening another one.
@@ -30,11 +34,11 @@ Install Chromium for Playwright: `npx playwright install chromium`. Browser QA i
 
 ## The org chart is still one Test Desk, or still shows Quality Assurance
 
-Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id. Engineering homes on Cursor.
+Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The Test Lead’s chart line becomes **Cursor · auto**. Everyone else becomes **JEV** (Model Router, no pinned provider).
 
 ## Sidebar groups are still visible
 
-Restart the Electron app after pulling the flat sidebar. The list is Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills. Settings stays in the top bar.
+Restart the Electron app after pulling the flat sidebar. The list is Tests, Flows, Workforce, Wiki, AI, Skills. Settings stays in the top bar. Jarvis is not in that list. An old `/jarvis` address opens Workforce.
 
 ## CLI skipped my visual flow or Windows UIA case
 

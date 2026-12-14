@@ -1,0 +1,2 @@
+# Workforce parity contracts
+WorkforceService owns ephemeral task phases (desk presence phase/phaseLabel, absent when inactive). Domain parseAssignmentBlocks returns assignments or [] and attention resolves missing conditions. Composers await staging before sending claimed IDs. Verify desk-to-presence with workforceService.livePhase.test.ts and composer timing with workforceComposerSendGuard.test.ts offline.

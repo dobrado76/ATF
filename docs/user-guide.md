@@ -1,8 +1,10 @@
 # User guide — Automated Testing Framework
 
-The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **Workforce**, **Jarvis**, **Wiki**, **AI**, **Skills**. **Settings** is in the top bar, not a sidebar group. There are no Run, Wiki, or Setup headings.
+The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **Workforce**, **Wiki**, **AI**, **Skills**. **Settings** is in the top bar, not a sidebar group. There are no Run, Wiki, or Setup headings. Jarvis is not a screen. Talk to people on Workforce. An old `/jarvis` address opens Workforce.
 
 ## Tests & Flows
+
+In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 
 - **Tests (`/tests`)** manages Targets (with live health probes), Cases (HTTP API, Playwright, Vitest, CLI, Visual Flows, NX `.scr` / RPC with CSV data rows, Computer Use, Manual), Suites, Runs & Reports (JUnit XML / Markdown copy, failure classification, flake quarantine, visual baselines), and the **Objects / UIA** Element Spy (**Assert** checkpoint, self-healing repository).
 - **Flows (`/flows`)** provides a visual node canvas (`@xyflow/react`) for composing multi-step workflows (HTTP, Browser, CLI, UIA action/checkpoint, Subflow, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, HITL Computer Use, and Flowise/Webhook bridge), **Record UIA**, **Load NX examples**, **Run from this step**, **Copy Playwright**, and **Promote Trace**. Copy Playwright puts the generated spec on the clipboard. Promote Trace opens a box in the window for Computer Use step JSON. Record UIA asks for a length in seconds in that same window.
@@ -18,9 +20,15 @@ Settings → Library Manager opens, creates, renames, or relocates a library. It
 - **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** independently verifies that branch, reads the diff and the checks, and does not edit the branch. The QA Engineer does not merge unless you grant Approve engineering QA.
 - **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while that suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases scripts cannot cover. The session stays pending until you approve it. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true, and keeps category notes separate from this product’s facts.
 
-Everyone else reports to the Test Lead. Each employee is virtual and uses model selection **JEV**. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio (shown on the chart as Lm Studio · JEV). Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, and sets the same reporting line.
+Everyone else reports to the Test Lead. Each employee is virtual. The Test Lead uses Cursor with the account default, shown as **Cursor · auto**. Everyone else uses Model Router, shown as **JEV**, with no pinned provider. Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, sets that reporting line, and applies the same model choice.
 
 ## Workforce
+
+In **Agent** mode, tell the Test Lead `Add a test for Viewer.exe in C:\Apps\Viewer` or name an existing desktop or web target. The Software Engineer saves a Computer Use smoke-test draft in **Tests → Cases → Smoke**. Review the goal and target before running. For desktop tests, open the product yourself. A session requires **Approve**. Creating the case does not launch anything.
+
+On desktop and phone, the engineering status pill shows Coding, Committing, Running checks, QA reviewing or Auto-merging while that phase is active. A phase is not an approval.
+
+Assignment blocks accept the existing line format or a fenced `assignment json` block with a title, assignee and instructions.
 
 Pick a person and write to them. Dispatch is what calls a model. A request that asks to drive the UI, click through a screen, or run a GUI test is routed to the Computer Use Operator when that role is active. A software request sent to someone who cannot write code is routed to the Software Engineer. A request you send to the Scripted Tester stays with the Scripted Tester. The Test Lead plans and reviews. Saving a failed run opens one investigation task for that distinct failure, with the build, fixture, rerun command, and evidence. A repeat updates the same task. An ATF defect that fails twice on the same build and configuration, and has a rerun command, also opens a repair task for the Software Engineer and leaves it in **founder review** until you approve it. An NX assertion failure stays with the Test Lead as a reproduction for the NX team. A broken fixture goes to the Scripted Tester. A timeout, a worker problem, or a case that passes and fails on the same build stays open for investigation. A pass on an older build and a fail on a new build stays a regression. The Test Lead also gets a task for each specified workflow the suite does not prove yet. A linked case stays open until a run executes it and a passing run verifies it. **Dispatch** on an approved repair queues one Cursor job and does not queue a second while that job is open. Merge stays on the existing approval and leaves the repair open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row, and until the assignment has the test and diff evidence a software task already requires. Completing the repair also closes the investigation. Three failed repair jobs return the investigation to the Test Lead.
 
@@ -39,17 +47,13 @@ Fill the software pages before you ask anyone to drive the product. The UI map i
 
 A product map for ATF can live under `projects/ATF` in the same vault. The sources for that map are `scripts/mcc-wiki/` in this repository.
 
-## Jarvis
-
-Jarvis is the owner dialog. It is not a second workforce and it does not bypass Approve on Computer Use.
-
 ## Skills
 
 Skills are written procedures assigned by reference. Installing a skill does not grant a shell, a filesystem, or the right to start Computer Use.
 
 ## AI
 
-**Providers & API Keys** holds connections. The default is LM Studio at `http://127.0.0.1:1234/v1`, with no API key. **Models & Routing** is where local-first routing is turned on. Frontier providers stay optional for the small share of passes that need them.
+**Providers & API Keys** holds model connections. The default is LM Studio at `http://127.0.0.1:1234/v1`, with no API key. **AI Connection Manager** has the active connection and its model. It does not list posting destinations (Buffer, Bluesky, LinkedIn, X, YouTube, Spotify) and it does not have a Jarvis model or a Jarvis connection. **Models & Routing** is where local-first routing is turned on. Frontier providers stay optional for the small share of passes that need them.
 
 ## Computer Use
 

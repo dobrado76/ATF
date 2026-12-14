@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Briefcase, Building2, ChevronDown, ChevronRight, ClipboardList, LayoutList, Rows3, Settings2, ShieldAlert, User } from 'lucide-react';
 import { employeeLabel } from '@mmg/domain/workforce/labels';
-import { presenceWord } from '../modules/workforce/workforceLabels';
+import {
+  presencePillModifier,
+  presenceWord,
+  resolvePresencePhase,
+} from '../modules/workforce/workforceLabels';
 import {
   compactEmployeeDisplay,
   normalizeSidebarDetail,
@@ -58,7 +62,13 @@ export type PhoneOrgDesk = {
     title: string;
     note?: string;
     sessionLine?: string;
+    assignmentTaskId?: string;
+    phase?: string;
+    phaseLabel?: string;
   }>;
+  engineering?: {
+    phases?: Record<string, { phase: string; label: string; qaName?: string }>;
+  };
   workload?: Array<{
     employeeId: string;
     openAssignments: Array<{ id: string; title: string }>;
@@ -150,7 +160,9 @@ export function PhoneTeamOverview({
   const renderEmployeeRow = (emp: PhoneOrgDesk['snapshot']['employees'][number], posTitle?: string) => {
     const row = presenceById.get(emp.id);
     const presenceKey = row?.presence ?? 'idle';
-    const label = presenceWord(presenceKey);
+    const { phase, phaseLabel } = resolvePresencePhase(row, desk.engineering?.phases);
+    const label = presenceWord(presenceKey, phaseLabel);
+    const pillModifier = presencePillModifier(presenceKey, phase);
     const detailLine = row?.sessionLine || row?.note || '';
     const modelLine = providerModelLine(emp);
     const openCount = workloadById.get(emp.id) ?? 0;
@@ -162,7 +174,7 @@ export function PhoneTeamOverview({
     return (
       <div
         key={emp.id}
-        className={`phone-org-person${isCompact ? ' is-compact' : ''}${isSelected ? ' is-selected' : ''}${presenceKey === 'working' ? ' is-working' : ''}${paused ? ' is-paused' : ''}`}
+        className={`phone-org-person${isCompact ? ' is-compact' : ''}${isSelected ? ' is-selected' : ''}${presenceKey === 'working' || Boolean(phase) ? ' is-working' : ''}${paused ? ' is-paused' : ''}`}
       >
         <button
           type="button"
@@ -181,7 +193,7 @@ export function PhoneTeamOverview({
                   {openCount}
                 </span>
               ) : null}
-              <span className={`workforce-presence-tag is-${presenceKey}`}>{label}</span>
+              <span className={`workforce-presence-tag${pillModifier ? ` ${pillModifier}` : ''}`}>{label}</span>
             </span>
           </div>
           {!isCompact && modelLine ? <p className="phone-org-person-line phone-org-person-model">{modelLine}</p> : null}

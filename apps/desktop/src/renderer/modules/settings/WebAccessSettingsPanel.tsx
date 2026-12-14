@@ -120,8 +120,8 @@ export function WebAccessSettingsPanel() {
       </div>
       <div className="panel-titled-body">
         <p className="page-sub" style={{ marginTop: 0 }}>
-          SSRF-guarded live web search (<code>searchWeb</code>) and page reading (<code>fetchWebPage</code>) for
-          Jarvis across Desktop and Phone (text chat and Live Voice). Works out of the box with DuckDuckGo; add a
+          SSRF-guarded live web search (<code>searchWeb</code>) and page reading (<code>fetchWebPage</code>).
+          Works out of the box with DuckDuckGo; add a
           Tavily or Brave Search API key to upgrade search quality. Keys are stored in OS-encrypted user data and
           never written to your library or repository.
         </p>
@@ -139,7 +139,7 @@ export function WebAccessSettingsPanel() {
               checked={enabled}
               onChange={(event) => setEnabled(event.target.checked)}
             />
-            <span>Enable Live Web Access for Jarvis</span>
+            <span>Enable live web access</span>
           </label>
 
           <label className="form-field">

@@ -4,11 +4,11 @@
 
 ## Who is already here
 
-A new library seeds three departments. Everyone is virtual and uses JEV for model choice.
+A new library seeds three departments. Everyone is virtual. The Test Lead uses Cursor with the account default. Everyone else uses Model Router.
 
-- **Management** — **Test Lead** supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews. The lead does not drive the product under test. Homes on LM Studio. The chart line is **Lm Studio · JEV**.
-- **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** verifies that branch, reads the diff and the checks, and does not edit it. The QA Engineer does not merge unless Approve engineering QA has been granted. Both home on Cursor.
-- **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while the suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases a script cannot cover. The session waits for Approve. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true. These three home on LM Studio.
+- **Management** — **Test Lead** supervises the whole workforce. Plans the pass, splits scripted work from GUI work, and reviews. The lead does not drive the product under test. The chart line is **Cursor · auto**.
+- **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** verifies that branch, reads the diff and the checks, and does not edit it. The QA Engineer does not merge unless Approve engineering QA has been granted. Both use Model Router. The chart line is **JEV**. An approved repair still queues one Cursor job.
+- **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while the suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases a script cannot cover. The session waits for Approve. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true. These three use Model Router. The chart line is **JEV**.
 
 Everyone else reports to the Test Lead. There is no QA Lead and no Quality Assurance department. Opening an older library applies this chart.
 

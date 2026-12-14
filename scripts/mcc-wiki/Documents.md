@@ -1,6 +1,6 @@
 # Documents
 
-Automated Testing Framework does not show a Documents catalogue. The sidebar is Tests, Flows, Workforce, Jarvis, Wiki, AI, and Skills.
+Automated Testing Framework does not show a Documents catalogue. The sidebar is Tests, Flows, Workforce, Wiki, AI, and Skills. Jarvis is not a screen.
 
 A folder watcher or outside-file catalogue is not part of this desktop cut. Do not tell a person those controls are in this app.
 

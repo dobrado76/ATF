@@ -2,7 +2,7 @@
 
 Automated Testing Framework (ATF) is a Windows desktop app for automating tests against web apps and Windows desktop software. You open one library at a time. That library is a folder of JSON and Markdown on disk. The files are the records.
 
-ATF is a desktop-only testing suite with Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings. Legacy code for unrelated modules may still exist in the repository; it is not part of the product.
+ATF is a desktop-only testing suite with Tests, Flows, Workforce, Wiki, AI, Skills, and Settings. Jarvis is not a screen. Legacy code for unrelated modules may still exist in the repository; it is not part of the product.
 
 ## What a person can do
 
@@ -27,7 +27,8 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 
 ## What this cut does not include
 
+- Jarvis, an owner dialog, or a voice button in the top bar. Talk to people on Workforce. An old `/jarvis` address opens Workforce.
 - An Android phone shell, Tailscale home server, or `/#/phone` UI as a supported ATF feature.
-- A marketing, news, channel, journal, or IP-catalogue product.
+- A marketing, news, channel, journal, or IP-catalogue product. The AI tab does not list posting destinations such as Buffer, Bluesky, LinkedIn, X, YouTube, or Spotify.
 - A Quality Assurance department or a QA Lead. The QA Engineer sits in Engineering and does not merge unless Approve engineering QA has been granted.
 - Computer Use that starts by itself.

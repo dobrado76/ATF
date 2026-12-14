@@ -34,7 +34,7 @@ The command does not call a model. There is no in-app scheduler. Put it on the s
 
 The desktop Tests runner and `scripts/atf-run.ts` both save a run through the same store. After `run.json` is written, the store opens or updates the failure tasks and the coverage tasks. A problem writing a task does not hide the run. A library with no `organization.json` is left unchanged.
 
-An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, home on Cursor, and report to the Test Lead in Management.
+An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, use Model Router, and report to the Test Lead in Management. The Test Lead uses Cursor with the account default.
 
 | Command | What it writes |
 |---------|----------------|

@@ -21,6 +21,9 @@ export type OrgFile = {
     status?: string;
     actorKind?: string;
     reportsToEmployeeId?: string;
+    preferredProviderId?: string;
+    preferredModelId?: string;
+    modelSelection?: 'fixed' | 'router';
   }>;
 };
 
@@ -91,7 +94,6 @@ function addSeat(
     responsibilities: string[];
     requiredCapabilities: string[];
     allowedCapabilities: string[];
-    preferredProviderId: string;
   },
 ): boolean {
   const existing = org.positions?.find((position) => position.templateKey === input.templateKey);
@@ -117,11 +119,46 @@ function addSeat(
     ...(org.organizationId ? { organizationId: org.organizationId } : {}),
     actorKind: 'virtual',
     status: 'active',
-    preferredProviderId: input.preferredProviderId,
     modelSelection: 'router',
     allowedCapabilities: input.allowedCapabilities,
   }];
   return true;
+}
+
+/** Test Lead uses Cursor with no pinned model (account default). Everyone else uses Model Router with no pinned provider. */
+function applyEmployeeModelPolicy(org: OrgFile, leadId: string): boolean {
+  let changed = false;
+  for (const employee of org.employees ?? []) {
+    if (!employee.id) continue;
+    if (employee.id === leadId) {
+      if (employee.preferredProviderId !== 'cursor') {
+        employee.preferredProviderId = 'cursor';
+        changed = true;
+      }
+      if (employee.preferredModelId) {
+        delete employee.preferredModelId;
+        changed = true;
+      }
+      if (employee.modelSelection === 'router') {
+        delete employee.modelSelection;
+        changed = true;
+      }
+      continue;
+    }
+    if (employee.modelSelection !== 'router') {
+      employee.modelSelection = 'router';
+      changed = true;
+    }
+    if (employee.preferredProviderId) {
+      delete employee.preferredProviderId;
+      changed = true;
+    }
+    if (employee.preferredModelId) {
+      delete employee.preferredModelId;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /**
@@ -152,7 +189,6 @@ export function ensureWorkforceDepartments(libraryRoot: string): { changed: bool
     responsibilities: SOFTWARE_ENGINEER_RESPONSIBILITIES,
     requiredCapabilities: ['code', 'tests'],
     allowedCapabilities: ['code', 'tests'],
-    preferredProviderId: 'cursor',
   }) || changed;
   changed = addSeat(org, {
     templateKey: 'qa_engineer',
@@ -162,7 +198,6 @@ export function ensureWorkforceDepartments(libraryRoot: string): { changed: bool
     responsibilities: QA_ENGINEER_RESPONSIBILITIES,
     requiredCapabilities: ['review', 'tests'],
     allowedCapabilities: ['review', 'tests'],
-    preferredProviderId: 'cursor',
   }) || changed;
   if (leadId) {
     for (const employee of org.employees ?? []) {
@@ -178,6 +213,7 @@ export function ensureWorkforceDepartments(libraryRoot: string): { changed: bool
         changed = true;
       }
     }
+    changed = applyEmployeeModelPolicy(org, leadId) || changed;
   }
   if (!changed) return { changed: false };
   fs.writeFileSync(organizationPath(libraryRoot), serializeCanonicalJson(org), 'utf8');

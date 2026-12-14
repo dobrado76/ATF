@@ -217,12 +217,275 @@ export function resolveAssigneeFromText(
   });
 }
 
-/** Parse Cosner/CTO fenced ```assignment blocks, including optional TaskId / Amend / Assignee lines. */
+const STRUCTURAL_ONLY_TITLE_RE = /^[\s{}\[\],;:"'`\-–—]+$/;
+
+function isUsableAssignmentTitle(title: string): boolean {
+  const trimmed = title.trim();
+  return Boolean(trimmed) && !STRUCTURAL_ONLY_TITLE_RE.test(trimmed);
+}
+
+function normalizeJsonKey(key: string): string {
+  return key.trim().toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+function formatJsonFieldLabel(key: string): string {
+  const spaced = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!spaced) return key;
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function tryParseJsonValue(body: string): unknown {
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    // Tolerate trailing commas before } or ], a common LLM JSON slip.
+    const withoutTrailingCommas = body.replace(/,\s*([}\]])/g, '$1');
+    if (withoutTrailingCommas !== body) {
+      try {
+        return JSON.parse(withoutTrailingCommas) as unknown;
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+}
+
+function extractAssigneeFromJsonValue(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed || undefined;
+  }
+  if (!isPlainRecord(value)) return undefined;
+  const lookup = new Map<string, string>();
+  for (const [k, v] of Object.entries(value)) {
+    if (typeof v === 'string' && v.trim()) {
+      lookup.set(normalizeJsonKey(k), v.trim());
+    }
+  }
+  const name = lookup.get('name') ?? lookup.get('displayname') ?? lookup.get('codename');
+  const title = lookup.get('title') ?? lookup.get('role');
+  const id = lookup.get('id') ?? lookup.get('employeeid') ?? lookup.get('assigneeid');
+  const label = [name, title].filter((part): part is string => Boolean(part)).join(' · ');
+  if (label && id) return label.includes(id) ? label : `${label} (${id})`;
+  return label || id || undefined;
+}
+
+function formatJsonDetailValue(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) {
+    const lines: string[] = [];
+    for (const item of value) {
+      const formatted = formatJsonDetailValue(item);
+      if (!formatted) continue;
+      if (formatted.includes('\n')) {
+        lines.push(`- ${formatted.replace(/\n/g, '\n  ')}`);
+      } else {
+        lines.push(`- ${formatted}`);
+      }
+    }
+    return lines.join('\n');
+  }
+  if (isPlainRecord(value)) {
+    const lines: string[] = [];
+    for (const [k, v] of Object.entries(value)) {
+      const formatted = formatJsonDetailValue(v);
+      if (!formatted) continue;
+      const label = formatJsonFieldLabel(k);
+      lines.push(formatted.includes('\n') ? `${label}:\n${formatted}` : `${label}: ${formatted}`);
+    }
+    return lines.join('\n');
+  }
+  return '';
+}
+
+const JSON_TITLE_KEYS = ['title', 'tasktitle', 'name', 'summary', 'subject', 'objective'] as const;
+const JSON_TASK_ID_KEYS = ['taskid', 'amend', 'amendtask', 'amendtaskid', 'targettaskid'] as const;
+const JSON_ASSIGNEE_KEYS = ['assignee', 'assigneetext', 'assigneename', 'employee', 'owner'] as const;
+const JSON_ASSIGNEE_ID_KEYS = ['assigneeid', 'assigneeemployeeid', 'employeeid'] as const;
+const JSON_PRIMARY_DETAIL_KEYS = [
+  'detail',
+  'details',
+  'description',
+  'instructions',
+  'body',
+  'brief',
+  'prompt',
+  'content',
+] as const;
+
+function parseJsonAssignmentObject(obj: Record<string, unknown>): ParsedAssignmentBlock | undefined {
+  const entries = Object.entries(obj).map(([key, value]) => ({
+    key,
+    norm: normalizeJsonKey(key),
+    value,
+  }));
+  const consumed = new Set<string>();
+
+  let title = '';
+  for (const candidate of JSON_TITLE_KEYS) {
+    const entry = entries.find((item) => item.norm === candidate && typeof item.value === 'string' && item.value.trim());
+    if (entry && typeof entry.value === 'string' && isUsableAssignmentTitle(entry.value)) {
+      title = entry.value.trim();
+      consumed.add(entry.key);
+      break;
+    }
+  }
+  if (!isUsableAssignmentTitle(title)) return undefined;
+
+  let taskId: string | undefined;
+  for (const entry of entries) {
+    if ((JSON_TASK_ID_KEYS as readonly string[]).includes(entry.norm)) {
+      consumed.add(entry.key);
+      if (!taskId && typeof entry.value === 'string') {
+        taskId = normalizeParsedTaskId(entry.value);
+      }
+    }
+  }
+
+  let assigneeText: string | undefined;
+  let assigneeId: string | undefined;
+  for (const entry of entries) {
+    if ((JSON_ASSIGNEE_KEYS as readonly string[]).includes(entry.norm)) {
+      consumed.add(entry.key);
+      if (!assigneeText) {
+        assigneeText = extractAssigneeFromJsonValue(entry.value);
+      }
+    } else if ((JSON_ASSIGNEE_ID_KEYS as readonly string[]).includes(entry.norm)) {
+      consumed.add(entry.key);
+      if (!assigneeId && typeof entry.value === 'string' && entry.value.trim()) {
+        assigneeId = entry.value.trim();
+      }
+    }
+  }
+  if (assigneeId) {
+    if (!assigneeText) assigneeText = assigneeId;
+    else if (!assigneeText.toLowerCase().includes(assigneeId.toLowerCase())) {
+      assigneeText = `${assigneeText} (${assigneeId})`;
+    }
+  }
+
+  const remaining = entries.filter((entry) => !consumed.has(entry.key));
+  const detailSections: string[] = [];
+  const usedPrimary = new Set<string>();
+
+  for (const candidate of JSON_PRIMARY_DETAIL_KEYS) {
+    const entry = remaining.find((item) => item.norm === candidate);
+    if (!entry) continue;
+    const formatted = formatJsonDetailValue(entry.value);
+    usedPrimary.add(entry.key);
+    if (!formatted) continue;
+    if (detailSections.length === 0) {
+      detailSections.push(formatted);
+    } else {
+      const label = formatJsonFieldLabel(entry.key);
+      detailSections.push(formatted.includes('\n') ? `${label}:\n${formatted}` : `${label}: ${formatted}`);
+    }
+  }
+
+  for (const entry of remaining) {
+    if (usedPrimary.has(entry.key)) continue;
+    const formatted = formatJsonDetailValue(entry.value);
+    if (!formatted) continue;
+    const label = formatJsonFieldLabel(entry.key);
+    detailSections.push(formatted.includes('\n') ? `${label}:\n${formatted}` : `${label}: ${formatted}`);
+  }
+
+  const detail = detailSections.join('\n\n').trim() || title;
+  return {
+    title,
+    detail,
+    ...(taskId ? { taskId } : {}),
+    ...(assigneeText ? { assigneeText } : {}),
+  };
+}
+
+function unescapeJsonString(raw: string): string {
+  try {
+    return JSON.parse(`"${raw}"`) as string;
+  } catch {
+    return raw;
+  }
+}
+
+function extractJsonStringField(body: string, keyPattern: string): string | undefined {
+  const re = new RegExp(`"(?:${keyPattern})"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'i');
+  const match = re.exec(body);
+  if (!match) return undefined;
+  const decoded = unescapeJsonString(match[1]!).trim();
+  return decoded || undefined;
+}
+
+function parseJsonAssignmentBody(body: string): ParsedAssignmentBlock[] {
+  const parsed = tryParseJsonValue(body);
+  if (Array.isArray(parsed)) {
+    const out: ParsedAssignmentBlock[] = [];
+    for (const item of parsed) {
+      if (!isPlainRecord(item)) continue;
+      const block = parseJsonAssignmentObject(item);
+      if (block) out.push(block);
+    }
+    return out;
+  }
+  if (isPlainRecord(parsed)) {
+    const direct = parseJsonAssignmentObject(parsed);
+    if (direct) return [direct];
+    const nested = parsed.assignments ?? parsed.tasks;
+    if (Array.isArray(nested)) {
+      const out: ParsedAssignmentBlock[] = [];
+      for (const item of nested) {
+        if (!isPlainRecord(item)) continue;
+        const block = parseJsonAssignmentObject(item);
+        if (block) out.push(block);
+      }
+      return out;
+    }
+    return [];
+  }
+
+  // Malformed or truncated JSON: salvage fields if a real title is present, but never fall back to "{".
+  const salvagedTitle = extractJsonStringField(body, 'title|task_?title|name|summary|subject|objective');
+  if (!salvagedTitle || !isUsableAssignmentTitle(salvagedTitle)) return [];
+  const salvagedTaskId = normalizeParsedTaskId(
+    extractJsonStringField(body, 'task_?id|amend(?:_?task(?:_?id)?)?|target_?task_?id'),
+  );
+  const salvagedAssignee = extractJsonStringField(
+    body,
+    'assignee(?:_?(?:text|name|id|employee_?id))?|employee(?:_?id)?',
+  );
+  const salvagedDetail = extractJsonStringField(
+    body,
+    'details?|description|instructions|body|brief|prompt|content|acceptance_?criteria',
+  );
+  return [{
+    title: salvagedTitle,
+    detail: salvagedDetail || salvagedTitle,
+    ...(salvagedTaskId ? { taskId: salvagedTaskId } : {}),
+    ...(salvagedAssignee ? { assigneeText: salvagedAssignee } : {}),
+  }];
+}
+
+/** Parse Cosner/CTO fenced ```assignment blocks (line-based or JSON), including optional TaskId / Amend / Assignee metadata. */
 export function parseAssignmentBlocks(reply: string): ParsedAssignmentBlock[] {
   const found: ParsedAssignmentBlock[] = [];
-  for (const match of reply.matchAll(/```assignment[ \t]*\r?\n([\s\S]*?)```/g)) {
+  for (const match of reply.matchAll(/```assignment(?:[ \t]+json)?[ \t]*\r?\n([\s\S]*?)```/gi)) {
     const body = (match[1] ?? '').trim();
     if (!body) continue;
+
+    if (body.startsWith('{') || body.startsWith('[')) {
+      found.push(...parseJsonAssignmentBody(body));
+      continue;
+    }
 
     // Use [ \t]* (not \s*) after ':' so a blank `TaskId:` line never swallows the next line (e.g. `Assignee: ...`).
     const taskIdLine = /^(?:task[ \t]*id|taskid|amend(?:[ \t]+task)?)[ \t]*:[ \t]*([^\r\n]*)$/im.exec(body);
@@ -233,9 +496,20 @@ export function parseAssignmentBlocks(reply: string): ParsedAssignmentBlock[] {
       taskId = normalizeParsedTaskId(taskIdLine[1]);
       working = working.replace(taskIdLine[0], '').trim();
     }
+
+    if (!titleLine && (working.startsWith('{') || working.startsWith('['))) {
+      for (const block of parseJsonAssignmentBody(working)) {
+        found.push({
+          ...block,
+          ...(taskId && !block.taskId ? { taskId } : {}),
+        });
+      }
+      continue;
+    }
+
     const titleFromLine = titleLine ? titleLine[1]!.trim() : '';
     const title = titleFromLine || working.split(/\r?\n/)[0]?.trim() || '';
-    if (!title) continue;
+    if (!isUsableAssignmentTitle(title)) continue;
     if (titleLine) working = working.replace(titleLine[0], '').trim();
     else working = working.split(/\r?\n/).slice(1).join('\n').trim();
     // Drop a leftover TaskId line if it appeared after Title.

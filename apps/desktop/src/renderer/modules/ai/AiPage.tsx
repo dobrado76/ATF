@@ -7,7 +7,6 @@ import { PageTitle, SectionTitle } from '../../components/PageTitle';
 import { usePersistedTab } from '../../hooks/useModuleMemory';
 import { ModelIntelligencePanel } from './ModelIntelligencePanel';
 import { AiConnectionManager } from '../settings/AiConnectionManager';
-import { ProviderReadinessPanel } from '../settings/ProviderReadinessPanel';
 import { JevSettingsPanel } from '../settings/JevSettingsPanel';
 import { ContextSeedsPanel } from '../settings/ContextSeedsPanel';
 import { formatLabel } from '../../lib/formatLabel';
@@ -342,7 +341,6 @@ export function AiPage() {
             backendMissing={backendMissing}
             patch={patchSettings}
           />
-          <ProviderReadinessPanel />
         </div>
       ) : null}
 

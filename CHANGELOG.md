@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Jarvis is not an ATF screen. The sidebar is Tests, Flows, Workforce, Wiki, AI, and Skills. An old `/jarvis` address opens Workforce. AI Connection Manager has no Jarvis model or Jarvis connection.
+- The Test Lead uses Cursor with the account default (**Cursor · auto**). Every other employee uses Model Router (**JEV**) with no pinned provider. Opening a library applies that choice.
+- The AI tab no longer lists posting-destination readiness (Buffer, Bluesky, LinkedIn, and the rest). Providers is the model connection list.
+
 ### Added
 
 - **Tests** module (`/tests`): Test Targets (web, API, Windows desktop, Electron, CLI), TestRail-style Test Case Repository, Test Suites, deterministic 0-token runner (HTTP/API, Playwright, Vitest, CLI), HITL Computer Use runner, live Run History & Assertions viewer, JUnit XML & Markdown export, 80/15/5 tier & flake analytics, and headless CLI runner (`scripts/atf-run.ts`).

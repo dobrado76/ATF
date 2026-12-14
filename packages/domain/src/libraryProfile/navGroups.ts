@@ -23,15 +23,15 @@ export type NavGroupDef = {
 };
 
 /**
- * ATF v1: Run (QA team + Jarvis) and Setup (models, skills).
+ * ATF v1: Run (tests, flows, workforce) and Setup (models, skills).
  * Unused group ids remain for AppShell icon maps.
  */
 export const NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'command',
     label: 'Run',
-    description: 'Tests, QA workforce, and Jarvis',
-    moduleIds: ['tests', 'flows', 'workforce', 'jarvis'],
+    description: 'Tests, flows, and the QA workforce',
+    moduleIds: ['tests', 'flows', 'workforce'],
   },
   {
     id: 'knowledge',

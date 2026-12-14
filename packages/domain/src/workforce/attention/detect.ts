@@ -79,9 +79,49 @@ const OPEN_LIFECYCLE = new Set(['proposed', 'accepted', 'planned', 'delegated', 
 
 const STALL_WATCH_LIFECYCLE = new Set(['accepted', 'delegated', 'queued']);
 
+const CLOSED_TASK_STATUS = new Set([
+  'done',
+  'completed',
+  'canceled',
+  'cancelled',
+  'archived',
+  'discarded',
+  'rejected',
+  'merged',
+]);
+
+const TERMINAL_ASSIGNMENT_LIFECYCLE = new Set(['completed', 'canceled']);
+
+function isTaskClosedOrTerminal(
+  task: { status?: string; assignment?: { lifecycle?: string } } | undefined,
+): boolean {
+  if (!task) return false;
+  const st = (task.status ?? '').toLowerCase();
+  if (CLOSED_TASK_STATUS.has(st)) return true;
+  const life = (task.assignment?.lifecycle ?? '').toLowerCase();
+  if (TERMINAL_ASSIGNMENT_LIFECYCLE.has(life)) return true;
+  return false;
+}
+
+function isAssignmentResolved(
+  taskId: string,
+  snapshot: AttentionInputs['snapshot'],
+  records: readonly LibraryWorkRecord[],
+): boolean {
+  const snapTask = snapshot.tasks.find((t) => t.id === taskId);
+  if (isTaskClosedOrTerminal(snapTask)) return true;
+  const rec = records.find((r) => r.id === taskId);
+  if (rec && !isOpenWorkStatus(rec.status)) return true;
+  const execs = snapshot.executions.filter((e) => e.assignmentTaskId === taskId);
+  if (execs.length > 0 && execs[execs.length - 1]!.processState === 'completed') return true;
+  return false;
+}
+
+const RESOLUTION_EVENT_RE = /completed|merged|discarded|rejected|canceled|cancelled|resolved/i;
+
 const taskHealth: AttentionDetector = {
   id: 'task_health',
-  run: ({ snapshot, now, stallThresholdMs }) => {
+  run: ({ snapshot, records, now, stallThresholdMs }) => {
     const out: AttentionObservation[] = [];
     const nowMs = Date.parse(now);
     const threshold = typeof stallThresholdMs === 'number' && Number.isFinite(stallThresholdMs) && stallThresholdMs >= 0
@@ -92,6 +132,7 @@ const taskHealth: AttentionDetector = {
     for (const task of snapshot.tasks) {
       const life = task.assignment?.lifecycle;
       if (!life) continue;
+      if (isTaskClosedOrTerminal(task)) continue;
       const assignee = task.assignment?.assigneeEmployeeId;
       const base = { subject: { kind: 'task', id: task.id, title: task.title }, affected: { projectIds: task.projectId ? [task.projectId] : [], employeeIds: assignee ? [assignee] : [], taskIds: [task.id] }, observedAt: now, detector: 'task_health' };
       if (life === 'blocked' || life === 'awaiting_credentials') {
@@ -108,6 +149,7 @@ const taskHealth: AttentionDetector = {
           facts: { life, reason },
         }));
       } else if (life === 'failed') {
+        if (isAssignmentResolved(task.id, snapshot, records)) continue;
         out.push(obs({
           ...base,
           type: 'task_failed',
@@ -121,7 +163,7 @@ const taskHealth: AttentionDetector = {
         }));
       } else if (STALL_WATCH_LIFECYCLE.has(life)) {
         const hasExecution = snapshot.executions.some((exec) => exec.assignmentTaskId === task.id);
-        if (hasExecution) continue;
+        if (hasExecution || isAssignmentResolved(task.id, snapshot, records)) continue;
         const acceptedAt =
           task.assignment?.acceptedAt
           ?? snapshot.events.find((ev) => ev.assignmentTaskId === task.id && (ev.category === 'objective_created' || ev.category === 'instruction'))?.at
@@ -429,11 +471,29 @@ const knowledge: AttentionDetector = {
 
 const people: AttentionDetector = {
   id: 'people',
-  run: ({ snapshot, now }) => {
+  run: ({ snapshot, records, now }) => {
     const out: AttentionObservation[] = [];
     for (const employee of snapshot.employees.filter((item) => item.status === 'active')) {
-      const failedTasks = snapshot.tasks.filter((task) => task.assignment?.assigneeEmployeeId === employee.id && task.assignment.lifecycle === 'failed');
-      const failedRuns = snapshot.executions.filter((run) => run.employeeId === employee.id && run.processState === 'failed');
+      const failedTasks = snapshot.tasks.filter(
+        (task) =>
+          task.assignment?.assigneeEmployeeId === employee.id
+          && task.assignment.lifecycle === 'failed'
+          && !isAssignmentResolved(task.id, snapshot, records),
+      );
+      const empRuns = snapshot.executions.filter((run) => run.employeeId === employee.id);
+      let lastSuccessIdx = -1;
+      for (let idx = empRuns.length - 1; idx >= 0; idx -= 1) {
+        if (empRuns[idx]!.processState === 'completed') {
+          lastSuccessIdx = idx;
+          break;
+        }
+      }
+      const trailingRuns = lastSuccessIdx >= 0 ? empRuns.slice(lastSuccessIdx + 1) : empRuns;
+      const failedRuns = trailingRuns.filter(
+        (run) =>
+          run.processState === 'failed'
+          && (!run.assignmentTaskId || !isAssignmentResolved(run.assignmentTaskId, snapshot, records)),
+      );
       const total = failedTasks.length + failedRuns.length;
       if (total < 3) continue;
       out.push(obs({
@@ -585,9 +645,23 @@ const work: AttentionDetector = {
   id: 'work',
   run: ({ workSpecs, now }) => {
     const out: AttentionObservation[] = [];
-    for (const spec of workSpecs ?? []) {
+    const specs = workSpecs ?? [];
+    for (const spec of specs) {
       const stale = spec.state === 'awaiting_approval' && spec.approvals.some((item) => item.state === 'pending' && Date.parse(now) - Date.parse(item.requestedAt) > DAY);
       if (spec.state !== 'blocked' && spec.state !== 'failed' && !stale) continue;
+      if (spec.state === 'failed') {
+        const normTitle = normaliseTitle(spec.title);
+        const specMs = Date.parse(spec.updatedAt);
+        const superseded = normTitle.length > 0 && specs.some(
+          (other) =>
+            other.id !== spec.id
+            && other.state === 'delivered'
+            && normaliseTitle(other.title) === normTitle
+            && Number.isFinite(Date.parse(other.updatedAt))
+            && (!Number.isFinite(specMs) || Date.parse(other.updatedAt) > specMs),
+        );
+        if (superseded) continue;
+      }
       const step = spec.steps.find((item) => item.state === 'blocked' || item.state === 'failed');
       out.push(obs({
         detector: 'work',
@@ -610,7 +684,7 @@ const work: AttentionDetector = {
 
 const gaps: AttentionDetector = {
   id: 'gaps',
-  run: ({ snapshot, now }) => {
+  run: ({ snapshot, records, now }) => {
     const out: AttentionObservation[] = [];
     for (const gap of snapshot.gaps.filter((item) => item.status === 'identified' || item.status === 'assessed')) {
       out.push(obs({
@@ -630,10 +704,41 @@ const gaps: AttentionDetector = {
       }));
     }
     for (const event of snapshot.events.filter((item) => item.category === 'blocker' && Date.parse(now) - Date.parse(item.at) <= 7 * DAY)) {
+      const eventMs = Date.parse(event.at);
+      if (event.assignmentTaskId) {
+        if (isAssignmentResolved(event.assignmentTaskId, snapshot, records)) continue;
+        const laterResolvedEvent = snapshot.events.some(
+          (ev) =>
+            ev.id !== event.id
+            && ev.assignmentTaskId === event.assignmentTaskId
+            && Date.parse(ev.at) > eventMs
+            && (RESOLUTION_EVENT_RE.test(ev.category) || RESOLUTION_EVENT_RE.test(ev.title)),
+        );
+        if (laterResolvedEvent) continue;
+      } else if (event.actorEmployeeId) {
+        const hasOpenBlockedOrFailed = snapshot.tasks.some(
+          (t) =>
+            t.assignment?.assigneeEmployeeId === event.actorEmployeeId
+            && (t.assignment?.lifecycle === 'blocked' || t.assignment?.lifecycle === 'failed' || t.assignment?.lifecycle === 'awaiting_credentials')
+            && !isTaskClosedOrTerminal(t),
+        );
+        if (!hasOpenBlockedOrFailed) {
+          const empExecs = snapshot.executions.filter((e) => e.employeeId === event.actorEmployeeId);
+          const latestExecSucceeded = empExecs.length > 0 && empExecs[empExecs.length - 1]!.processState === 'completed';
+          const laterEmployeeSuccess = snapshot.events.some(
+            (ev) =>
+              ev.id !== event.id
+              && ev.actorEmployeeId === event.actorEmployeeId
+              && Date.parse(ev.at) > eventMs
+              && RESOLUTION_EVENT_RE.test(ev.category),
+          );
+          if (latestExecSucceeded || laterEmployeeSuccess) continue;
+        }
+      }
       out.push(obs({
         detector: 'gaps',
         type: 'blocker_event',
-        kind: 'occurrence',
+        kind: 'condition',
         correlationKey: `blocker:${event.title.toLowerCase()}`,
         title: `Blocker reported: ${event.title}`,
         summary: event.description ?? event.title,
@@ -642,9 +747,8 @@ const gaps: AttentionDetector = {
         affected: { employeeIds: [event.actorEmployeeId ?? ''], projectIds: [event.projectId ?? ''], taskIds: [event.assignmentTaskId ?? ''] },
         evidence: [{ kind: 'workforce_event', ref: event.id, note: event.title, at: event.at }],
         observedAt: now,
-        ttlHours: 7 * 24,
         proposalSeed: `blocker:${event.title.toLowerCase()}`,
-        resolutionCondition: 'Expires 7 days after the last report, or when handled.',
+        resolutionCondition: 'The underlying assignment resolves, a newer run succeeds, or 7 days pass.',
       }));
     }
     return out;

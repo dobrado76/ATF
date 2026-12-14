@@ -3,7 +3,7 @@
 - It will not start Computer Use by itself. The session stays `pending_approval` until Approve.
 - It will not spend a model on every step of a scripted suite.
 - It will not treat JEV’s model choice as permission to inject input.
-- It will not open a phone UI, a Tailscale home server, or a marketing desk.
+- It will not open a Jarvis screen, a phone UI, a Tailscale home server, or a marketing desk.
 - It will not catalogue IP, run Daily Checks, or publish.
 - It keeps its settings isolated in `%APPDATA%\automated-testing-framework`.
 - It will not delete a library folder when the app is uninstalled.

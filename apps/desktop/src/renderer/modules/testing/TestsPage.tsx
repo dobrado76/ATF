@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './caseEditor.css';
 import {
   Activity,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   Square,
   Target,
   Trash2,
+  X,
   XCircle,
   AlertTriangle,
 } from 'lucide-react';
@@ -127,6 +129,10 @@ export function TestsPage() {
   const [healthStatus, setHealthStatus] = useState<Record<string, { ok: boolean; message: string }>>({});
 
   // Case form state
+  const caseDialog = useRef<HTMLDialogElement>(null);
+  const caseTitle = useRef<HTMLInputElement>(null);
+  const [savingCase, setSavingCase] = useState(false);
+  const [caseError, setCaseError] = useState('');
   const [editingCaseId, setEditingCaseId] = useState<string | null>(null);
   const [cTitle, setCTitle] = useState('');
   const [cFolder, setCFolder] = useState('Smoke');
@@ -322,7 +328,12 @@ export function TestsPage() {
     setCDataTable('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   };
 
-  const startEditCase = (tc: TestCase) => {
+  const openCaseEditor = (tc?: TestCase) => {
+    resetCaseForm();
+    setCaseError('');
+    caseDialog.current?.showModal();
+    caseTitle.current?.focus();
+    if (!tc) return;
     setEditingCaseId(tc.id);
     setCTitle(tc.title);
     setCFolder(tc.folder);
@@ -359,6 +370,19 @@ export function TestsPage() {
 
   const handleSaveCase = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingCase) return;
+    setSavingCase(true);
+    setCaseError('');
+    try {
+      await saveCaseDraft();
+    } catch (error) {
+      setCaseError(error instanceof Error ? error.message : 'Could not save this test case.');
+    } finally {
+      setSavingCase(false);
+    }
+  };
+
+  const saveCaseDraft = async () => {
     const table = parseDataTable(cDataTable);
     const jsonAssertions: HttpJsonAssertion[] = cJsonPath.trim()
       ? [{ path: cJsonPath.trim(), op: cJsonExpected.trim() ? 'equals' : 'exists', expected: cJsonExpected.trim() || undefined }]
@@ -415,11 +439,11 @@ export function TestsPage() {
       dataRows: cKind === 'nx_adapter' && table.rows.length > 0 ? table.rows : undefined,
     });
     if (!res.ok) {
-      flashStatus(res.errors.join(' '));
+      setCaseError(res.errors.join(' '));
       return;
     }
     flashStatus(`Saved test case "${res.testCase.title}".`);
-    resetCaseForm();
+    caseDialog.current?.close();
     void loadAll();
   };
 
@@ -698,12 +722,21 @@ export function TestsPage() {
 
       {/* ── CASES TAB ───────────────────────────────────────────────────────── */}
       {tab === 'cases' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 400px) 1fr', gap: 16, alignItems: 'start' }}>
-          <form onSubmit={(e) => void handleSaveCase(e)} className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h3 style={{ margin: 0, fontSize: 15 }}>{editingCaseId ? 'Edit Test Case' : 'New Test Case'}</h3>
+        <div style={{ minWidth: 0 }}>
+          <dialog ref={caseDialog} className="modal-dialog test-case-editor" aria-labelledby="case-editor-heading"
+            onCancel={(event) => { if (savingCase) event.preventDefault(); }}>
+          <form onSubmit={handleSaveCase}>
+            <header>
+              <FlaskConical size={18} aria-hidden />
+              <h3 id="case-editor-heading">{editingCaseId ? 'Edit Test Case' : 'New Test Case'}</h3>
+              <button type="button" className="btn icon" aria-label="Close" disabled={savingCase} onClick={() => caseDialog.current?.close()}>
+                <X size={16} />
+              </button>
+            </header>
+            <fieldset disabled={savingCase}>
             <label style={{ fontSize: 12 }}>
               Title
-              <input value={cTitle} onChange={(e) => setCTitle(e.target.value)} placeholder="e.g. Health endpoint returns 200 ok" required style={{ width: '100%', marginTop: 4 }} />
+              <input ref={caseTitle} value={cTitle} onChange={(e) => setCTitle(e.target.value)} placeholder="e.g. Health endpoint returns 200 ok" required style={{ width: '100%', marginTop: 4 }} />
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <label style={{ fontSize: 12 }}>
@@ -896,37 +929,39 @@ export function TestsPage() {
               </>
             )}
 
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="submit" className="btn btn-primary">
-                <Plus size={14} /> {editingCaseId ? 'Update Case' : 'Add Case'}
+            </fieldset>
+            {caseError && <div role="alert">{caseError}</div>}
+            <footer>
+              <button type="button" className="btn btn-secondary" disabled={savingCase} onClick={() => caseDialog.current?.close()}>Cancel</button>
+              <button type="submit" className="btn btn-primary" disabled={savingCase}>
+                {savingCase ? 'Saving…' : editingCaseId ? 'Save Changes' : 'Create Case'}
               </button>
-              {editingCaseId && (
-                <button type="button" className="btn btn-secondary" onClick={resetCaseForm}>
-                  Cancel
-                </button>
-              )}
-            </div>
+            </footer>
           </form>
+          </dialog>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input
                 value={caseSearch}
                 onChange={(e) => setCaseSearch(e.target.value)}
                 placeholder="Filter cases by title or folder…"
-                style={{ flex: 1 }}
+                style={{ flex: '1 1 240px', minWidth: 0 }}
               />
-              <select value={caseKindFilter} onChange={(e) => setCaseKindFilter(e.target.value)}>
+              <select aria-label="Filter by case kind" value={caseKindFilter} onChange={(e) => setCaseKindFilter(e.target.value)}>
                 <option value="all">All kinds</option>
                 {Object.entries(KIND_LABELS).map(([k, lbl]) => (
                   <option key={k} value={k}>{lbl}</option>
                 ))}
               </select>
+              <button type="button" className="btn btn-primary" onClick={() => openCaseEditor()}>
+                <Plus size={14} /> New Test Case
+              </button>
             </div>
 
             {groupedCases.length === 0 ? (
-              <div className="card" style={{ padding: 20, color: 'var(--text-muted)' }}>
-                No test cases match. Add an HTTP API, Playwright, Vitest, CLI, or Computer Use case on the left.
+              <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                {cases.length ? 'No cases match these filters.' : 'No test cases yet. Select New Test Case to create your first case.'}
               </div>
             ) : (
               groupedCases.map(([folder, items]) => (
@@ -963,7 +998,7 @@ export function TestsPage() {
                           <button type="button" className="btn btn-primary" onClick={() => void handleRunCase(tc)} title="Run this test case">
                             <Play size={13} /> Run
                           </button>
-                          <button type="button" className="btn btn-secondary" onClick={() => startEditCase(tc)}>
+                          <button type="button" className="btn btn-secondary" onClick={() => openCaseEditor(tc)}>
                             Edit
                           </button>
                           <button

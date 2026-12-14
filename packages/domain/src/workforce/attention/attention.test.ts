@@ -90,6 +90,18 @@ function scan(store: AttentionStore, input: AttentionInputs, extra: Partial<Atte
 }
 
 describe('Attention Engine — detection', () => {
+  it('ignores a stale queued assignment when its library task has closed', () => {
+    const tasks = ['open', 'closed'].map((id) => task(id, 'queued', {
+      assignment: { lifecycle: 'queued', assigneeEmployeeId: 'emp-eng', acceptedAt: hours(-48) },
+    }));
+    const result = detectAttentionSignals(inputs({
+      snapshot: snapshot({ tasks, executions: [] }),
+      records: [{ id: 'closed', title: 'Closed', entityType: 'task', status: 'completed' }],
+      stallThresholdMs: 1000,
+    }));
+    expect(result.observations.filter((o) => o.type === 'assignment_stalled').map((o) => o.correlationKey)).toEqual(['task:open:stalled']);
+  });
+
   it('detects blocked, failed and overdue work deterministically, with traceable evidence', () => {
     const detected = detectAttentionSignals(inputs({
       snapshot: snapshot({ tasks: [task('t-1', 'blocked', { assignment: { lifecycle: 'blocked', assigneeEmployeeId: 'emp-eng', blockedReason: 'Missing API key' } }), task('t-2', 'failed')] }),
@@ -403,6 +415,91 @@ describe('Attention Engine — durability, permissions and cost', () => {
       }],
     }));
     expect(ignored.observations.some((item) => item.type === 'assumption_invalidated')).toBe(false);
+  });
+
+  it('auto-resolves stale blocker events and failure items when work completes or a newer run succeeds, while keeping open overdue tasks', () => {
+    const blockerEvent = {
+      id: 'ev-blk-1',
+      title: 'Build failed on branch',
+      organizationId: 'o',
+      at: hours(-2),
+      category: 'blocker',
+      severity: 'exception' as const,
+      actorEmployeeId: 'emp-eng',
+      assignmentTaskId: 't-blk',
+    };
+    const overdueRecord: LibraryWorkRecord = {
+      id: 'lib-overdue',
+      entityType: 'task',
+      title: 'Renew domain',
+      status: 'in_progress',
+      dueAt: hours(-48),
+      projectId: 'proj-a',
+    };
+
+    // Initial scan: blocker, failed task, employee failures, and overdue task are open.
+    const failedExecs = [1, 2, 3].map((n) => ({
+      id: `exec-fail-${n}`,
+      title: `Run ${n}`,
+      organizationId: 'o',
+      assignmentTaskId: 't-blk',
+      employeeId: 'emp-eng',
+      providerId: 'local',
+      processState: 'failed' as const,
+    }));
+    const first = scan(
+      emptyAttentionStore(T0),
+      inputs({
+        records: [...RECORDS, overdueRecord],
+        snapshot: snapshot({
+          tasks: [task('own', 'executing'), task('t-blk', 'failed')],
+          events: [blockerEvent],
+          executions: failedExecs,
+        }),
+      }),
+    );
+    expect(first.store.items.find((i) => i.type === 'blocker_event')?.state).toBe('open');
+    expect(first.store.items.find((i) => i.type === 'task_failed')?.state).toBe('open');
+    expect(first.store.items.find((i) => i.type === 'employee_failures')?.state).toBe('open');
+    expect(first.store.items.find((i) => i.type === 'task_overdue')?.state).toBe('open');
+
+    // Simulate legacy occurrence blocker item in store to verify it also auto-resolves.
+    const withLegacyKind: AttentionStore = {
+      ...first.store,
+      items: first.store.items.map((item) =>
+        item.type === 'blocker_event' ? { ...item, kind: 'occurrence' as const, expiresAt: hours(168) } : item,
+      ),
+    };
+
+    // Now the assignment completes and a newer run for the employee succeeds; overdue task remains open.
+    const second = scan(
+      withLegacyKind,
+      inputs({
+        now: hours(1),
+        records: [...RECORDS, overdueRecord],
+        snapshot: snapshot({
+          tasks: [task('own', 'executing'), task('t-blk', 'completed', { status: 'completed' })],
+          events: [blockerEvent],
+          executions: [
+            ...failedExecs,
+            {
+              id: 'exec-ok-4',
+              title: 'Run 4',
+              organizationId: 'o',
+              assignmentTaskId: 't-blk',
+              employeeId: 'emp-eng',
+              providerId: 'local',
+              processState: 'completed',
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(second.store.items.find((i) => i.type === 'blocker_event')?.state).toBe('resolved');
+    expect(second.store.items.find((i) => i.type === 'task_failed')?.state).toBe('resolved');
+    expect(second.store.items.find((i) => i.type === 'employee_failures')?.state).toBe('resolved');
+    expect(second.store.items.find((i) => i.type === 'task_overdue')?.state).toBe('open');
   });
 });
 

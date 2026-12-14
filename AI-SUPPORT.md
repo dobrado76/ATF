@@ -27,7 +27,6 @@ Links written as `docs/...` are files in this repository. When this file is used
   - Library
   - Workforce
   - Wiki
-  - Jarvis
   - Skills
   - AI
   - Computer Use
@@ -104,13 +103,14 @@ Links written as `docs/...` are files in this repository. When this file is used
     - 23. Where do software pages live?
     - 24. What are the category packs?
     - 25. Can workforce employees edit the wiki?
-    - 26. What is Jarvis?
+    - 26. Where is Jarvis?
     - 27. What is the Skills screen?
     - 28. How do I connect LM Studio?
     - 29. Do I need an API key for LM Studio?
     - 30. When should I add a frontier provider?
     - 31. How do I start the app in development?
     - 32. Why did logs say No library open?
+    - 32a. Where is the test case form?
     - 33. Are Tests and Flows built?
     - 33a. Can I record a Windows NX session like TestComplete?
     - 33b. Does the CLI replay Windows UIA against NX?
@@ -150,6 +150,7 @@ Use this index to find a section in this knowledge base.
 | What is this app? | Product · FAQ 1 |
 | Docs look outdated or stale | Product · FAQ 2 · Troubleshooting · FAQ 38 |
 | Where did the sidebar groups go? | User guide · FAQ 3 |
+| Where is Jarvis? | FAQ 26 · Product |
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
@@ -163,7 +164,7 @@ Use this index to find a section in this knowledge base.
 | Org chart is still one Test Desk | Troubleshooting · FAQ 8 |
 | Self-check failed, or a failure should become a fix | Self-test and improvement loop · Troubleshooting · FAQ 43 · User guide · Configuration |
 | Complete refuses a repair | Troubleshooting · FAQ 43 · User guide |
-| Chart says Lm Studio · JEV | Reference · FAQ 14 |
+| Chart says Cursor · auto or JEV | Reference · FAQ 14 |
 | Scripted test seems to call a model | User guide · FAQ 17 |
 | Computer Use does not start | HITL protocol · FAQ 18 |
 | Need Emergency Stop | HITL protocol · FAQ 19 |
@@ -186,20 +187,20 @@ Answer from this knowledge base. The product is **Automated Testing Framework (A
 ## Identity
 
 - Call it Automated Testing Framework or ATF.
-- Describe only the desktop testing suite screens: Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings. Do not invent phone clients, marketing tools, journals, or IP catalogues.
+- Describe only the desktop testing suite screens: Tests, Flows, Workforce, Wiki, AI, Skills, and Settings. Do not describe Jarvis as a screen. Do not invent phone clients, marketing tools, journals, or IP catalogues.
 - Internal packages are still named `@mmg/*`. That is not the product name.
 
 ## Facts you should keep
 
-- Sidebar: Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills. Settings is in the top bar.
-- A new library seeds Management (Test Lead, who supervises the whole workforce), Engineering (Software Engineer and QA Engineer), and Test Desk (Scripted Tester, Computer Use Operator, Product Librarian). All virtual. Engineering homes on Cursor. The Test Lead and the Test Desk home on LM Studio. Model selection JEV. Opening an older library applies that chart. There is no QA Lead and no Quality Assurance department. The QA Engineer does not merge unless Approve engineering QA has been granted. There is no Demo libraries catalogue. `npm run self-check` is an external gate. The account of the self-test and both loops is the page Self-test and improvement loop. A planted failure that ATF reports correctly passes that gate and does not open a product fix. A disagreement writes a repair task in founder review. Every other distinct failure saved with a run becomes one investigation task; repeats update it. An NX assertion failure is a reproduction for the NX team, not an ATF code change. Do not say the script merged a change, closed a repair before a passing rerun, or opened a second ATF window. Dispatch on an approved repair queues one Cursor job. A repeated approval does not start a second job. Workforce Complete refuses a repair until the case passes on the merge commit with the same case revision, fixture, and data row. Do not say a linked case is verified before a run has passed.
+- Sidebar: Tests, Flows, Workforce, Wiki, AI, Skills. Settings is in the top bar. Jarvis is not a screen. Talk to people on Workforce. An old `/jarvis` address opens Workforce.
+- A new library seeds Management (Test Lead, who supervises the whole workforce), Engineering (Software Engineer and QA Engineer), and Test Desk (Scripted Tester, Computer Use Operator, Product Librarian). All virtual. The Test Lead uses Cursor with the account default (chart line Cursor · auto). Every other employee uses Model Router with no pinned provider (chart line JEV). Opening an older library applies that chart. There is no QA Lead and no Quality Assurance department. The QA Engineer does not merge unless Approve engineering QA has been granted. There is no Demo libraries catalogue. `npm run self-check` is an external gate. The account of the self-test and both loops is the page Self-test and improvement loop. A planted failure that ATF reports correctly passes that gate and does not open a product fix. A disagreement writes a repair task in founder review. Every other distinct failure saved with a run becomes one investigation task; repeats update it. An NX assertion failure is a reproduction for the NX team, not an ATF code change. Do not say the script merged a change, closed a repair before a passing rerun, or opened a second ATF window. Dispatch on an approved repair queues one Cursor job. A repeated approval does not start a second job. Workforce Complete refuses a repair until the case passes on the merge commit with the same case revision, fixture, and data row. Do not say a linked case is verified before a run has passed.
 - JEV chooses the model. JEV does not approve input. Computer Use stays `pending_approval` until the person clicks Approve. Emergency Stop is on the same banner.
 - Per-push CI is 100% deterministic (zero LLM calls). 80/15/5 is the planning estimate for overall QA effort. Tests (`/tests`), Flows (`/flows`), and `scripts/atf-run.ts` are shipped. Record UIA and Spy Assert create **draft** flows. New libraries include eight NX examples; **Load NX examples** adds them to an existing library. `--flow --row` is an **NX command sweep**, not a full flow run. A viewport step with click off is projection only. A click or window drag verifies `nx.getSelection` after the gesture. Snap, undo, redo, and import fail clearly when the host has no that command. Suite purpose sweep is scheduled outside ATF. Purpose release writes `testing/releases`. Do not claim a real NX trial unless the person has run IntelliCAD. Do not claim a Windows worker runs the full flow graph. Do not claim ATF probes a licence dongle.
 - The software wiki (`software/overview.md`, `user-manual.md`, `ui-map.md`) describes the product under test, not ATF, unless the page says so. Category packs are genre notes.
 
 ## What you must not do
 
-- Do not invent a phone client, Tailscale home server, Buffer connection, mailing list, or audience review board for ATF.
+- Do not invent a phone client, Tailscale home server, Buffer connection, mailing list, audience review board, or a Jarvis screen for ATF.
 - Do not say a Computer Use session starts automatically.
 - Do not tell the person to edit `AI-SUPPORT.md` by hand. The source files are under `docs/`. Rebuild with `npm run docs:support`. Follow `.cursor/rules/support-docs.mdc` whenever behaviour that users can see or recover changes.
 - Do not invent screens that are not in the ATF sidebar or top bar. Say when a feature is outside the current cut.
@@ -213,7 +214,7 @@ Answer from this knowledge base. The product is **Automated Testing Framework (A
 
 Automated Testing Framework (ATF) is a Windows desktop app for automating tests against web apps and Windows desktop software. You open one library at a time. That library is a folder of JSON and Markdown on disk. The files are the records.
 
-ATF is a desktop-only testing suite with Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings. Legacy code for unrelated modules may still exist in the repository; it is not part of the product.
+ATF is a desktop-only testing suite with Tests, Flows, Workforce, Wiki, AI, Skills, and Settings. Jarvis is not a screen. Legacy code for unrelated modules may still exist in the repository; it is not part of the product.
 
 ## What a person can do
 
@@ -238,8 +239,9 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 
 ## What this cut does not include
 
+- Jarvis, an owner dialog, or a voice button in the top bar. Talk to people on Workforce. An old `/jarvis` address opens Workforce.
 - An Android phone shell, Tailscale home server, or `/#/phone` UI as a supported ATF feature.
-- A marketing, news, channel, journal, or IP-catalogue product.
+- A marketing, news, channel, journal, or IP-catalogue product. The AI tab does not list posting destinations such as Buffer, Bluesky, LinkedIn, X, YouTube, or Spotify.
 - A Quality Assurance department or a QA Lead. The QA Engineer sits in Engineering and does not merge unless Approve engineering QA has been granted.
 - Computer Use that starts by itself.
 
@@ -253,11 +255,12 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 2. `npx playwright install chromium` (browser Computer Use).
 3. Start LM Studio’s local server at `http://127.0.0.1:1234/v1` if you want zero-token chat / basic Computer Use.
 4. `npm run supervisor` (or `npm run dev`).
-5. Create or open a library from Settings → Library Manager. There are no shipped demo organisations. A new library seeds Management (Test Lead), Engineering (Software Engineer and QA Engineer), Test Desk (Scripted Tester, Computer Use Operator, Product Librarian), and a software wiki. The Test Lead supervises the whole workforce. JEV chooses the model per pass. Engineering homes on Cursor. The Test Lead and the Test Desk home on LM Studio. Opening an older library applies that chart.
+5. Create or open a library from Settings → Library Manager. There are no shipped demo organisations. A new library seeds Management (Test Lead), Engineering (Software Engineer and QA Engineer), Test Desk (Scripted Tester, Computer Use Operator, Product Librarian), and a software wiki. The Test Lead supervises the whole workforce and uses Cursor with the account default (**Cursor · auto**). Everyone else uses Model Router (**JEV**). Opening an older library applies that chart.
 6. Open **Wiki** and fill `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md`. Copy a pack under `categories/` when the product is CAD, a video editor, a web app, or a desktop app.
 7. Open **Tests** to define targets, cases, and suites (NX cases can use a CSV of drawings; a new library already contains NX examples), or **Flows** to draw a workflow, **Record UIA**, **Load NX examples**, or load **NX framing showcase**. Run a model-free suite with `node --import tsx scripts/atf-run.ts --library <path>`. `--flow <id> --row <n>` is an **NX command sweep**, not a full desktop replay. `npm run self-check` checks a candidate of ATF from outside the runner. IntelliCAD behaviour is **not trialled**.
-8. Open **AI** to confirm the LM Studio connection, then **Workforce** to assign work that still needs a person or a model. Agents may create, update, move, and remove wiki pages.
-9. When a Computer Use session is requested, **Approve** on the live banner. Sessions never auto-start. Per-push CI stays 100% deterministic (zero LLM calls).
+8. In **Tests → Cases**, choose **New Test Case**, fill in the dialog and select **Create Case**. Use **Edit** on a row to change it.
+9. Open **AI** to confirm the LM Studio connection, then **Workforce** to assign work that still needs a person or a model. Agents may create, update, move, and remove wiki pages.
+10. When a Computer Use session is requested, **Approve** on the live banner. Sessions never auto-start. Per-push CI stays 100% deterministic (zero LLM calls).
 
 <!-- END docs/getting-started.md -->
 
@@ -265,9 +268,11 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 
 # User guide — Automated Testing Framework
 
-The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **Workforce**, **Jarvis**, **Wiki**, **AI**, **Skills**. **Settings** is in the top bar, not a sidebar group. There are no Run, Wiki, or Setup headings.
+The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **Workforce**, **Wiki**, **AI**, **Skills**. **Settings** is in the top bar, not a sidebar group. There are no Run, Wiki, or Setup headings. Jarvis is not a screen. Talk to people on Workforce. An old `/jarvis` address opens Workforce.
 
 ## Tests & Flows
+
+In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 
 - **Tests (`/tests`)** manages Targets (with live health probes), Cases (HTTP API, Playwright, Vitest, CLI, Visual Flows, NX `.scr` / RPC with CSV data rows, Computer Use, Manual), Suites, Runs & Reports (JUnit XML / Markdown copy, failure classification, flake quarantine, visual baselines), and the **Objects / UIA** Element Spy (**Assert** checkpoint, self-healing repository).
 - **Flows (`/flows`)** provides a visual node canvas (`@xyflow/react`) for composing multi-step workflows (HTTP, Browser, CLI, UIA action/checkpoint, Subflow, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, HITL Computer Use, and Flowise/Webhook bridge), **Record UIA**, **Load NX examples**, **Run from this step**, **Copy Playwright**, and **Promote Trace**. Copy Playwright puts the generated spec on the clipboard. Promote Trace opens a box in the window for Computer Use step JSON. Record UIA asks for a length in seconds in that same window.
@@ -283,9 +288,13 @@ Settings → Library Manager opens, creates, renames, or relocates a library. It
 - **Engineering** — **Software Engineer** implements an approved repair on a branch and does not merge. **QA Engineer** independently verifies that branch, reads the diff and the checks, and does not edit the branch. The QA Engineer does not merge unless you grant Approve engineering QA.
 - **Test Desk** — **Scripted Tester** authors and repairs Playwright or other algorithmic tests. No model runs while that suite executes. **Computer Use Operator** drives a browser or a Windows desktop for cases scripts cannot cover. The session stays pending until you approve it. **Product Librarian** keeps `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md` true, and keeps category notes separate from this product’s facts.
 
-Everyone else reports to the Test Lead. Each employee is virtual and uses model selection **JEV**. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio (shown on the chart as Lm Studio · JEV). Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, and sets the same reporting line.
+Everyone else reports to the Test Lead. Each employee is virtual. The Test Lead uses Cursor with the account default, shown as **Cursor · auto**. Everyone else uses Model Router, shown as **JEV**, with no pinned provider. Opening an older library moves the Test Lead into Management, adds Engineering when that department is missing, sets that reporting line, and applies the same model choice.
 
 ## Workforce
+
+On desktop and phone, the engineering status pill shows Coding, Committing, Running checks, QA reviewing or Auto-merging while that phase is active. A phase is not an approval.
+
+Assignment blocks accept the existing line format or a fenced `assignment json` block with a title, assignee and instructions.
 
 Pick a person and write to them. Dispatch is what calls a model. A request that asks to drive the UI, click through a screen, or run a GUI test is routed to the Computer Use Operator when that role is active. A software request sent to someone who cannot write code is routed to the Software Engineer. A request you send to the Scripted Tester stays with the Scripted Tester. The Test Lead plans and reviews. Saving a failed run opens one investigation task for that distinct failure, with the build, fixture, rerun command, and evidence. A repeat updates the same task. An ATF defect that fails twice on the same build and configuration, and has a rerun command, also opens a repair task for the Software Engineer and leaves it in **founder review** until you approve it. An NX assertion failure stays with the Test Lead as a reproduction for the NX team. A broken fixture goes to the Scripted Tester. A timeout, a worker problem, or a case that passes and fails on the same build stays open for investigation. A pass on an older build and a fail on a new build stays a regression. The Test Lead also gets a task for each specified workflow the suite does not prove yet. A linked case stays open until a run executes it and a passing run verifies it. **Dispatch** on an approved repair queues one Cursor job and does not queue a second while that job is open. Merge stays on the existing approval and leaves the repair open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row, and until the assignment has the test and diff evidence a software task already requires. Completing the repair also closes the investigation. Three failed repair jobs return the investigation to the Test Lead.
 
@@ -304,17 +313,13 @@ Fill the software pages before you ask anyone to drive the product. The UI map i
 
 A product map for ATF can live under `projects/ATF` in the same vault. The sources for that map are `scripts/mcc-wiki/` in this repository.
 
-## Jarvis
-
-Jarvis is the owner dialog. It is not a second workforce and it does not bypass Approve on Computer Use.
-
 ## Skills
 
 Skills are written procedures assigned by reference. Installing a skill does not grant a shell, a filesystem, or the right to start Computer Use.
 
 ## AI
 
-**Providers & API Keys** holds connections. The default is LM Studio at `http://127.0.0.1:1234/v1`, with no API key. **Models & Routing** is where local-first routing is turned on. Frontier providers stay optional for the small share of passes that need them.
+**Providers & API Keys** holds model connections. The default is LM Studio at `http://127.0.0.1:1234/v1`, with no API key. **AI Connection Manager** has the active connection and its model. It does not list posting destinations (Buffer, Bluesky, LinkedIn, X, YouTube, Spotify) and it does not have a Jarvis model or a Jarvis connection. **Models & Routing** is where local-first routing is turned on. Frontier providers stay optional for the small share of passes that need them.
 
 ## Computer Use
 
@@ -364,7 +369,7 @@ The command does not call a model. There is no in-app scheduler. Put it on the s
 
 The desktop Tests runner and `scripts/atf-run.ts` both save a run through the same store. After `run.json` is written, the store opens or updates the failure tasks and the coverage tasks. A problem writing a task does not hide the run. A library with no `organization.json` is left unchanged.
 
-An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, home on Cursor, and report to the Test Lead in Management.
+An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, use Model Router, and report to the Test Lead in Management. The Test Lead uses Cursor with the account default.
 
 | Command | What it writes |
 |---------|----------------|
@@ -503,7 +508,7 @@ Desktop settings are stored under `%APPDATA%\automated-testing-framework`. That 
 
 The library root is chosen in Settings → Library Manager. The folder must be the one that contains `mmg.json` after it has been created. **Update location** records a path you already moved. It does not rewrite the files inside. Library Manager does not install fictional demo organisations.
 
-Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. `modelSelection` of `router` means JEV. `preferredProviderId` of `lm_studio` is the home provider for the Test Lead and the Test Desk. Engineering uses `cursor`.
+Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. The Test Lead has `preferredProviderId` `cursor` and no pinned model (chart line **Cursor · auto**). Every other employee has `modelSelection` `router` and no `preferredProviderId` (chart line **JEV**). Opening the library applies that choice again.
 
 ## LM Studio
 
@@ -550,7 +555,7 @@ There is no phone home address, Tailscale port, Buffer connection, or mailing-li
 | Management | Department of the Test Lead, who supervises the whole workforce |
 | Engineering | Department of the Software Engineer and the QA Engineer |
 | Test Desk | Department of the Scripted Tester, Computer Use Operator, and Product Librarian |
-| `lm_studio` | Home provider id for the Test Lead and the Test Desk. Engineering uses `cursor` |
+| `lm_studio` | Optional local provider at `http://127.0.0.1:1234/v1`. Not pinned on the seeded chart |
 | `router` | Stored model selection that the chart shows as JEV |
 
 The window title and product name are Automated Testing Framework (ATF).
@@ -562,7 +567,6 @@ The window title and product name are Automated Testing Framework (ATF).
 | Tests | `/tests` |
 | Flows | `/flows` |
 | Workforce | `/workforce` |
-| Jarvis | `/jarvis` |
 | Wiki | `/wiki` |
 | AI | `/ai` |
 | Skills | `/skills` |
@@ -579,7 +583,7 @@ The window title and product name are Automated Testing Framework (ATF).
 | Computer Use Operator | `computer_use_operator` | Yes, after you Approve. Test Desk |
 | Product Librarian | `knowledge_curator` | No. Test Desk. Maintains the software wiki |
 
-Chart line for a chat role: **Lm Studio · JEV**. The Software Engineer and the QA Engineer home on Cursor and still use JEV.
+The Test Lead’s chart line is **Cursor · auto** (`preferredProviderId` `cursor`, no pinned model). Every other employee uses Model Router (`modelSelection` `router`, no `preferredProviderId`). That line reads **JEV**.
 
 ## Wiki paths inside a library
 
@@ -643,11 +647,11 @@ Install Chromium for Playwright: `npx playwright install chromium`. Browser QA i
 
 ## The org chart is still one Test Desk, or still shows Quality Assurance
 
-Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The chart label for JEV is **Lm Studio · JEV**, not a hard-coded model id. Engineering homes on Cursor.
+Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The Test Lead’s chart line becomes **Cursor · auto**. Everyone else becomes **JEV** (Model Router, no pinned provider).
 
 ## Sidebar groups are still visible
 
-Restart the Electron app after pulling the flat sidebar. The list is Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills. Settings stays in the top bar.
+Restart the Electron app after pulling the flat sidebar. The list is Tests, Flows, Workforce, Wiki, AI, Skills. Settings stays in the top bar. Jarvis is not in that list. An old `/jarvis` address opens Workforce.
 
 ## CLI skipped my visual flow or Windows UIA case
 
@@ -691,9 +695,11 @@ ATF docs live in `README.md`, `docs/`, `AI-SUPPORT.md`, `CHANGELOG.md`, and `scr
 
 # FAQ — Automated Testing Framework
 
+**Why does Send wait after I paste a screenshot?** Workforce waits for pending uploads before sending the attachments still on the message. Completed assignments stop raising stale failure and blocker alerts on the next attention scan.
+
 ### 1. What is Automated Testing Framework?
 
-A Windows desktop app for automating tests against web apps and Windows software. You work in one library folder at a time. The sidebar is Tests, Flows, Workforce, Jarvis, Wiki, AI, and Skills.
+A Windows desktop app for automating tests against web apps and Windows software. You work in one library folder at a time. The sidebar is Tests, Flows, Workforce, Wiki, AI, and Skills. There is no Jarvis screen. Talk to people on Workforce.
 
 ### 2. Is ATF a standalone desktop app?
 
@@ -701,7 +707,7 @@ Yes. ATF is a standalone Windows desktop testing suite with its own userData dir
 
 ### 3. What does the sidebar show?
 
-Tests, Flows, Workforce, Jarvis, Wiki, AI, and Skills, as a flat list. There are no Run, Wiki, or Setup group headers.
+Tests, Flows, Workforce, Wiki, AI, and Skills, as a flat list. There are no Run, Wiki, or Setup group headers. Jarvis is not a screen.
 
 ### 4. Where is Settings?
 
@@ -721,7 +727,7 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Software Engineer and the QA Engineer home on Cursor. The others home on LM Studio.
+Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Test Lead uses Cursor with the account default (**Cursor · auto**). Everyone else uses Model Router, shown as **JEV**, with no pinned provider.
 
 ### 9. What does the Test Lead do?
 
@@ -745,11 +751,11 @@ JEV (Model Intelligence). The person still chooses whether Computer Use may run.
 
 ### 14. What does JEV mean on the org chart?
 
-The role’s model selection is the router. With LM Studio as the home provider the line reads **Lm Studio · JEV**.
+Model Router, for every employee except the Test Lead. With no pinned provider the line reads **JEV**. The Test Lead’s line reads **Cursor · auto**.
 
 ### 15. Why are the seeded roles virtual?
 
-So a new library can run local chat and basic Computer Use without a paid key, and so JEV can still escalate a hard pass. The Software Engineer and the QA Engineer home on Cursor because an approved code change is implemented and verified there. The Test Lead and the Test Desk roles home on LM Studio.
+So Model Router can choose a model per pass, including a local model when LM Studio is connected. The Test Lead uses Cursor with the account default. An approved repair still queues one Cursor job for the Software Engineer. That job is not a pinned model on the chart.
 
 ### 16. What is the 80/15/5 split?
 
@@ -791,9 +797,9 @@ Notes for a kind of software (CAD, video editor, web app, desktop app). They are
 
 Yes, when their knowledge scope allows it. Writes go through the wiki change path. They cannot open Settings or start Computer Use by clicking the shell.
 
-### 26. What is Jarvis?
+### 26. Where is Jarvis?
 
-The owner dialog. It is not a second Test Desk and it does not skip Approve.
+Jarvis is not a screen in ATF. Talk to the Test Lead and the rest of the workforce on **Workforce**. There is no owner-dialog row, no voice button, and no Jarvis model or Jarvis connection on **AI Connection Manager**. An old `/jarvis` address opens Workforce.
 
 ### 27. What is the Skills screen?
 
@@ -818,6 +824,10 @@ From `F:\Sites\ATF`: `npm install`, `npx playwright install chromium`, then `npm
 ### 32. Why did logs say No library open?
 
 The shell queried entities, coverage, findings, or tasks before a library was open. Those reads now return an empty list. Open a library in Settings. Restart the desktop app if the main process is still an older bundle.
+
+### 32a. Where is the test case form?
+
+Open **Tests → Cases** and choose **New Test Case** next to the filters. To change a saved case, choose **Edit** on its row. Both open a dialog. **Cancel** or **Escape** closes it without saving.
 
 ### 33. Are Tests and Flows built?
 
@@ -865,7 +875,7 @@ Category-pack notes presented as facts about ATF, and any page that describes ph
 
 ### 42. What must an assistant not invent?
 
-A QA Lead, a Quality Assurance department, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
+A QA Lead, a Quality Assurance department, a Jarvis screen, a Computer Use session that starts itself, a phone client, a self-check that merged its own fix, or any screen that does not exist in ATF. The seeded Software Engineer and QA Engineer are real Engineering roles. A repair waits in **founder review** until a person approves it. The QA Engineer does not merge unless Approve engineering QA has been granted.
 
 ### 43. How does ATF check itself?
 
@@ -873,7 +883,9 @@ The full account is [Self-test and improvement loop](self-test-loop.md). `npm ru
 
 ### 44. What does the QA Engineer do?
 
-Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Homes on Cursor and uses JEV.
+During independent review, the engineer’s status can show **QA reviewing** with the reviewer’s name.
+
+Sits in Engineering next to the Software Engineer and reports to the Test Lead. Verifies the branch independently: reads the diff and the checks, and does not edit the branch. Does not merge unless you grant Approve engineering QA. Uses Model Router.
 
 <!-- END docs/FAQ.md -->
 
@@ -905,9 +917,9 @@ The in-app product map is Markdown under `scripts/mcc-wiki/`. Filling it into a 
 
 ## This cut
 
-- Desktop shell with Tests, Flows, Workforce, Jarvis, Wiki, AI, Skills, and Settings.
+- Desktop shell with Tests, Flows, Workforce, Wiki, AI, Skills, and Settings. Jarvis is not a screen.
 - Test Targets, cases, suites, runs, headless CI (`scripts/atf-run.ts` for HTTP, CLI/Playwright/Vitest, and `nx_adapter`), visual Flows (desktop UIA/NX nodes), Windows UIA Spy, visual baselines, flake quarantine, and NX adapter (`.scr` batch + optional HTTP JSON-RPC). See **Shipped but not NX-trialled** below.
-- Workforce seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Test Lead is in Management and supervises the workforce. The Software Engineer and the QA Engineer are in Engineering and home on Cursor. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
+- Workforce seed and JEV routing so scripted work stays cheap and a hard GUI pass can use a stronger model. The Test Lead is in Management, supervises the workforce, and uses Cursor with the account default. Everyone else uses Model Router. The Software Engineer and the QA Engineer are in Engineering. `npm run self-check` is the external gate for a candidate build: it reads exit codes, JUnit, and evidence itself. A distinct failure becomes an investigation task. A reproducible ATF defect becomes a repair task in founder review. The Test Lead also gets coverage tasks for workflows the suite does not prove. The script does not merge.
 
 - Computer Use with a human Approve step and Emergency Stop.
 - Software wiki stubs and category packs.

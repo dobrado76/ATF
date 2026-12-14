@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Check, Users, X } from 'lucide-react';
 import { employeeLabel } from '@mmg/domain/workforce/labels';
 import { ModalBackdrop } from '../components/ModalBackdrop';
-import { presenceWord } from '../modules/workforce/workforceLabels';
+import { presenceWord, resolvePresencePhase } from '../modules/workforce/workforceLabels';
 
 export type PhoneEmployeePickerDesk = {
   snapshot: {
@@ -20,7 +20,13 @@ export type PhoneEmployeePickerDesk = {
     employeeId: string;
     presence: string;
     note?: string;
+    assignmentTaskId?: string;
+    phase?: string;
+    phaseLabel?: string;
   }>;
+  engineering?: {
+    phases?: Record<string, { phase: string; label: string; qaName?: string }>;
+  };
   workload?: Array<{
     employeeId: string;
     openAssignments: Array<{ id: string; title: string }>;
@@ -65,12 +71,14 @@ export function groupPhoneEmployeesByDepartment(
     emp: PhoneEmployeePickerDesk['snapshot']['employees'][number],
     posTitle?: string,
   ): PhoneEmployeePickerItem => {
-    const presenceKey = presenceById.get(emp.id)?.presence ?? 'idle';
+    const row = presenceById.get(emp.id);
+    const presenceKey = row?.presence ?? 'idle';
+    const { phaseLabel } = resolvePresencePhase(row, desk.engineering?.phases);
     return {
       id: emp.id,
       label: employeeLabel(emp, posTitle),
       presenceKey,
-      presenceText: presenceWord(presenceKey),
+      presenceText: presenceWord(presenceKey, phaseLabel),
       openCount: workloadById.get(emp.id) ?? 0,
       paused: emp.status === 'paused',
     };

@@ -82,7 +82,14 @@ import {
   softengQaInProgressStatus,
 } from './pendingEngineeringReviews';
 import { hasVisibleArtifactRef } from '@mmg/domain/workforce/ownerReview';
-import { employeeLabel, formerEmployeeLabel, personStatusLine, presenceWord } from './workforceLabels';
+import {
+  employeeLabel,
+  formerEmployeeLabel,
+  personStatusLine,
+  presencePillModifier,
+  presenceWord,
+  resolvePresencePhase,
+} from './workforceLabels';
 import {
   RAIL_WIDTH_MAX,
   RAIL_WIDTH_MIN,
@@ -220,6 +227,7 @@ type Desk = {
       assignment?: {
         lifecycle?: string;
         assigneeEmployeeId?: string;
+        routedFromEmployeeId?: string;
         workKind?: string;
         acceptanceCriteria?: string;
         evidence?: Array<{ kind: string; ref: string; note?: string }>;
@@ -240,6 +248,8 @@ type Desk = {
     assignmentCount?: number;
     assignmentTaskId?: string;
     lastActivityAt?: string;
+    phase?: string;
+    phaseLabel?: string;
   }>;
   cursor?: {
     agentCliOnPath: boolean;
@@ -252,6 +262,7 @@ type Desk = {
     running: string[];
     queued: string[];
     qaReviewing?: string[];
+    phases?: Record<string, { phase: string; label: string; qaName?: string }>;
     queuedJobs?: QueuedEngineeringJob[];
     taskAttachments?: Record<string, Array<{ id: string; name: string; kind: string }>>;
     blockedBy?: {
@@ -1364,6 +1375,8 @@ export function WorkforcePage() {
                               ? employees.find((item) => item.id === employee.reportsToEmployeeId)
                               : undefined;
                             const { display, full } = compactEmployeeDisplay(employee, position.title);
+                            const { phase: rowPhase, phaseLabel: rowPhaseLabel } = resolvePresencePhase(row, desk?.engineering?.phases);
+                            const pillModifier = presencePillModifier(row?.presence, rowPhase);
                             return (
                               <button
                                 key={employee.id}
@@ -1371,7 +1384,7 @@ export function WorkforcePage() {
                                 data-testid={`workforce-person-${employee.id}`}
                                 data-employee-id={employee.id}
                                 className={`workforce-person workforce-kind is-employee${current ? ' is-selected' : ''}`}
-                                title={`${full} (${position.title}). ${personStatusLine(employee.actorKind, row?.presence, employee.status)}.${boss ? ` Reports to ${personName(boss.id)}.` : ''} ${row?.note ?? 'Open this thread.'}`}
+                                title={`${full} (${position.title}). ${personStatusLine(employee.actorKind, row?.presence, employee.status, rowPhaseLabel)}.${boss ? ` Reports to ${personName(boss.id)}.` : ''} ${row?.note ?? 'Open this thread.'}`}
                                 onClick={() => setSelectedEmployee(employee.id)}
                               >
                                 <UserRound aria-hidden="true" />
@@ -1392,8 +1405,8 @@ export function WorkforcePage() {
                                       {openCount}
                                     </span>
                                   ) : null}
-                                  <small className={`workforce-presence-tag${row?.presence ? ` is-${row.presence}` : ''}`}>
-                                    {presenceWord(row?.presence)}
+                                  <small className={`workforce-presence-tag${pillModifier ? ` ${pillModifier}` : ''}`}>
+                                    {presenceWord(row?.presence, rowPhaseLabel)}
                                   </small>
                                 </span>
                               </button>
@@ -1415,6 +1428,8 @@ export function WorkforcePage() {
                         ? employees.find((item) => item.id === employee.reportsToEmployeeId)
                         : undefined;
                       const full = personName(employee.id);
+                      const { phase: rowPhase, phaseLabel: rowPhaseLabel } = resolvePresencePhase(row, desk?.engineering?.phases);
+                      const pillModifier = presencePillModifier(row?.presence, rowPhase);
                       return (
                         <button
                           key={employee.id}
@@ -1422,7 +1437,7 @@ export function WorkforcePage() {
                           data-testid={`workforce-person-${employee.id}`}
                           data-employee-id={employee.id}
                           className={`workforce-person workforce-kind is-employee${current ? ' is-selected' : ''}`}
-                          title={`${full}. ${personStatusLine(employee.actorKind, row?.presence, employee.status)}.${boss ? ` Reports to ${personName(boss.id)}.` : ''} ${row?.note ?? 'Open this thread.'}`}
+                          title={`${full}. ${personStatusLine(employee.actorKind, row?.presence, employee.status, rowPhaseLabel)}.${boss ? ` Reports to ${personName(boss.id)}.` : ''} ${row?.note ?? 'Open this thread.'}`}
                           onClick={() => setSelectedEmployee(employee.id)}
                         >
                           <UserRound aria-hidden="true" />
@@ -1443,7 +1458,7 @@ export function WorkforcePage() {
                                 {openCount}
                               </span>
                             ) : null}
-                            <small className={`workforce-presence-tag${row?.presence ? ` is-${row.presence}` : ''}`}>{presenceWord(row?.presence)}</small>
+                            <small className={`workforce-presence-tag${pillModifier ? ` ${pillModifier}` : ''}`}>{presenceWord(row?.presence, rowPhaseLabel)}</small>
                           </span>
                         </button>
                       );
@@ -1523,7 +1538,12 @@ export function WorkforcePage() {
               <header className="workforce-thread-head" data-testid="workforce-thread">
                 <h2 className="workforce-thread-head-left">{employeeLabel(selected, selectedPosition?.title)}</h2>
                 <p className="workforce-thread-head-center">
-                  {personStatusLine(selected.actorKind, presence?.presence, selected.status)}
+                  {personStatusLine(
+                    selected.actorKind,
+                    presence?.presence,
+                    selected.status,
+                    resolvePresencePhase(presence, desk?.engineering?.phases).phaseLabel,
+                  )}
                   {selected.reportsToEmployeeId ? ` · reports to ${personName(selected.reportsToEmployeeId)}` : ''}
                 </p>
                 <div className="workforce-thread-head-right">
@@ -1601,6 +1621,19 @@ export function WorkforcePage() {
                   ) : null}
                 </div>
               </header>
+              {desk?.snapshot.tasks.filter(({ id, assignment }) =>
+                assignment?.routedFromEmployeeId === selected.id
+                && ['accepted', 'failed'].includes(assignment.lifecycle ?? '')
+                && !engineering.running.includes(id) && !engineering.queued.includes(id)
+              ).map((task) => (
+                <div key={task.id} className="queue-blocker-banner">
+                  <span>{personName(task.assignment?.assigneeEmployeeId)} · {task.title}</span>
+                  <button type="button" className="btn primary" disabled={sending}
+                    onClick={() => void run({ action: 'dispatch', taskId: task.id })}>
+                    <Play size={13} aria-hidden /> Dispatch
+                  </button>
+                </div>
+              ))}
               {engineering.blockedBy ? (
                 <div className="queue-blocker-banner" data-testid="workforce-presence-blocker-banner" role="status">
                   <ShieldAlert size={14} aria-hidden="true" />
@@ -1919,7 +1952,7 @@ export function WorkforcePage() {
                                 {!isRunning && !isQueued && task.state !== 'Awaiting review' ? (
                                   <button
                                     type="button"
-                                    className="kf-icon-btn is-accent"
+                                    className="btn primary"
                                     title={task.state === 'Failed' || task.state === 'Paused' ? 'Resume on existing branch' : 'Dispatch assignment'}
                                     aria-label={`Resume or dispatch: ${task.title}`}
                                     disabled={sending}
@@ -1933,6 +1966,7 @@ export function WorkforcePage() {
                                     })}
                                   >
                                     <Play size={13} strokeWidth={1.75} aria-hidden />
+                                    {task.state === 'Paused' ? 'Resume' : 'Dispatch'}
                                   </button>
                                 ) : null}
                                 {task.state === 'Awaiting review' || reviews.some((item) => item.id === task.id) ? (

@@ -4,6 +4,8 @@ Status: Active specification
 Version: 1.0  
 Product: Automated Testing Framework (ATF)
 
+Implemented: Agent-mode case requests for a Windows executable or named desktop/web target save a Computer Use smoke-test draft through the library store. Dispatch can recover accepted requests. Trial needed: live application behavior and window matching after human approval. Authoring alone does not verify the product.
+
 ## 1. Goals
 
 Upgrade ATF from a Workforce + Computer Use shell into a complete, local-first testing suite that combines:
@@ -62,11 +64,12 @@ All canonical data stays human-readable JSON and Markdown inside the user's open
 
 ## 3. Navigation & UI Surface
 
+**Shipped:** Tests → Cases uses a full-width list. **New Test Case** and row **Edit** share a modal editor. Save errors leave the draft open. No runner or approval changes.
+
 Sidebar modules (`packages/domain/src/libraryProfile/modules.ts`):
 - `tests` (`/tests`) — **Tests** (Targets, Repository, Runs & Reports, Objects)
 - `flows` (`/flows`) — **Flows** (Visual Test Flow Studio)
 - `workforce` (`/workforce`) — **Workforce**
-- `jarvis` (`/jarvis`) — **Jarvis**
 - `wiki` (`/wiki`) — **Wiki**
 - `ai` (`/ai`) — **AI**
 - `skills` (`/skills`) — **Skills**

@@ -346,11 +346,13 @@ export function applyOrganizationDocument(
         : {}),
       actorKind,
       status,
-      preferredProviderId: employee.preferredProviderId ?? existing?.preferredProviderId,
-      preferredModelId: employee.preferredModelId ?? existing?.preferredModelId,
-      modelSelection: employee.modelSelection === 'router' || employee.modelSelection === 'fixed'
-        ? employee.modelSelection
-        : (existing?.modelSelection ?? 'fixed'),
+      ...(typeof employee.preferredProviderId === 'string' && employee.preferredProviderId.trim()
+        ? { preferredProviderId: employee.preferredProviderId.trim() }
+        : {}),
+      ...(typeof employee.preferredModelId === 'string' && employee.preferredModelId.trim()
+        ? { preferredModelId: employee.preferredModelId.trim() }
+        : {}),
+      modelSelection: employee.modelSelection === 'router' ? 'router' : 'fixed',
       fallbackProviderId: employee.fallbackProviderId ?? existing?.fallbackProviderId,
       instructionsDocumentId: employee.instructionsDocumentId ?? existing?.instructionsDocumentId,
       allowedCapabilities: Array.isArray(employee.allowedCapabilities)

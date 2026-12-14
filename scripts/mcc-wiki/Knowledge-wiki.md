@@ -13,7 +13,7 @@ Those pages describe the product under test. They do not describe ATF unless a s
 
 ## This map
 
-The ATF product map lives under `projects/ATF` (start at [[projects/ATF/Software-Architecture|A guide to Automated Testing Framework]]). Sources are `scripts/mcc-wiki/` in the repository. Do not invent sidebar items that this map does not list. Workforce, Jarvis, Wiki, AI, and Skills are the sidebar. Settings is in the top bar.
+The ATF product map lives under `projects/ATF` (start at [[projects/ATF/Software-Architecture|A guide to Automated Testing Framework]]). Sources are `scripts/mcc-wiki/` in the repository. Do not invent sidebar items that this map does not list. Tests, Flows, Workforce, Wiki, AI, and Skills are the sidebar. Settings is in the top bar. Jarvis is not a screen.
 
 Employees with wiki scope may create, update, move, and remove pages. `index.md` is a catalogue. Do not maintain it by hand. A wiki write is not approval to start Computer Use.
 

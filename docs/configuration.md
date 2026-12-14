@@ -6,9 +6,11 @@ Desktop settings are stored under `%APPDATA%\automated-testing-framework`. That 
 
 ## Library
 
+Workforce smoke-test drafts use the open library’s `testing/cases` folder. A Windows executable path reuses a matching desktop target or adds one under `testing/targets`. Check the path before running: authoring does not check whether the executable is installed.
+
 The library root is chosen in Settings → Library Manager. The folder must be the one that contains `mmg.json` after it has been created. **Update location** records a path you already moved. It does not rewrite the files inside. Library Manager does not install fictional demo organisations.
 
-Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. `modelSelection` of `router` means JEV. `preferredProviderId` of `lm_studio` is the home provider for the Test Lead and the Test Desk. Engineering uses `cursor`.
+Organisation for a new library is written to `workforce/organization.json`. The running app applies that file onto the chart and aligns an older file: Test Lead in Management, Software Engineer and QA Engineer in Engineering, and every other employee reporting to the Test Lead. Employees are virtual. The Test Lead has `preferredProviderId` `cursor` and no pinned model (chart line **Cursor · auto**). Every other employee has `modelSelection` `router` and no `preferredProviderId` (chart line **JEV**). Opening the library applies that choice again.
 
 ## LM Studio
 

@@ -274,35 +274,6 @@ export function AiConnectionManager({ settings, backendMissing, patch }: Props) 
             />
             <span>Enable AI assistance</span>
           </label>
-          <label className="form-field" style={{ margin: 0, minWidth: 160 }} title="Optional model override for Jarvis owner dialog">
-            <span className="muted">Jarvis model</span>
-            <input
-              type="text"
-              value={settings.jarvisModel ?? ''}
-              disabled={backendMissing}
-              placeholder="(active connection)"
-              aria-label="Jarvis model override"
-              onChange={(e) => void patch({ jarvisModel: e.target.value })}
-            />
-          </label>
-          <label className="form-field" style={{ margin: 0, minWidth: 180 }} title="Optional connection for Jarvis; empty uses the active connection">
-            <span className="muted">Jarvis connection</span>
-            <select
-              value={settings.jarvisConnectionId ?? ''}
-              disabled={backendMissing || connections.length === 0}
-              aria-label="Jarvis connection override"
-              onChange={(e) =>
-                void patch({ jarvisConnectionId: e.target.value.trim() ? e.target.value : null })
-              }
-            >
-              <option value="">Active connection</option>
-              {connections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name || c.id}
-                </option>
-              ))}
-            </select>
-          </label>
           <div className="toolbar icon-action-group" style={{ marginBottom: 0, marginLeft: 'auto' }}>
             <button
               type="button"

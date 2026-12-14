@@ -58,6 +58,9 @@ import { isFileDataTransfer, partitionDroppedFiles, resolveDroppedFilePath } fro
 import { ChatAttachmentTray, MessageAttachmentChips, isImageAttachmentChip, type ChatAttachmentChip } from './ChatAttachmentTray';
 import { ChatAttachmentLightbox, type LightboxAttachmentItem } from './ChatAttachmentLightbox';
 import { InlineMediaAssetGallery } from '../../components/InlineMediaAssetGallery';
+import { trackPendingPromise } from '../../lib/pendingPromiseSet';
+import { filterClaimedComposerAttachments } from './composerClaimedAttachments';
+import { sendWorkforceComposerMessageAfterPendingStaging } from './workforceComposerSendGuard';
 import {
   aggregateConsecutiveStatusMessages,
   flattenStatusTitles,
@@ -837,11 +840,19 @@ export function AgentWorkbench({
 }: Props) {
   const embedded = variant === 'embedded';
   const [mode, setMode] = useState<'agent' | 'plan' | 'ask'>('agent');
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const [editingId, setEditingId] = useState('');
   const [editingQueuedId, setEditingQueuedId] = useState('');
   const [editingQueuedText, setEditingQueuedText] = useState('');
   const isEditing = Boolean(editingId || editingAssignment);
   const [attachments, setAttachments] = useState<ChatAttachmentChip[]>([]);
+  const attachmentsRef = useRef<ChatAttachmentChip[]>([]);
+  const pendingStagingPromisesRef = useRef<Set<Promise<unknown>>>(new Set());
+  const [waitingToSend, setWaitingToSend] = useState(false);
+  const waitingToSendRef = useRef(false);
+  const [composerSending, setComposerSending] = useState(false);
+  const composerSendingRef = useRef(false);
   const [summaryLabel, setSummaryLabel] = useState('');
   const [trayCollapsed, setTrayCollapsed] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<LightboxAttachmentItem | null>(null);
@@ -979,6 +990,12 @@ export function AgentWorkbench({
   const claimedAttachmentIdsRef = useRef<Set<string>>(new Set());
   /** Only persist prompt edits for the currently hydrated thread — prevents cross-thread draft leakage. */
   const hydratedThreadKeyRef = useRef<string | null>(null);
+
+  const setComposerAttachments = (next: ChatAttachmentChip[]) => {
+    attachmentsRef.current = next;
+    setAttachments(next);
+  };
+
   const enqueueDraftWrite = (work: () => Promise<unknown>) => {
     draftWriteChain.current = draftWriteChain.current
       .then(async () => { await work(); })
@@ -1044,7 +1061,7 @@ export function AgentWorkbench({
   useEffect(() => {
     hydratedThreadKeyRef.current = null;
     if (!conversationId) {
-      setAttachments([]);
+      setComposerAttachments([]);
       setSummaryLabel('');
       return;
     }
@@ -1075,9 +1092,10 @@ export function AgentWorkbench({
         }
       }
       if (draftRow?.mode) setMode(draftRow.mode);
-      setAttachments(Array.isArray(draftRow?.attachments) ? draftRow.attachments : []);
-      setSummaryLabel(summary?.label ?? '');
-      setTrayCollapsed((Array.isArray(draftRow?.attachments) ? draftRow.attachments.length : 0) > 3);
+      const visible = filterClaimedComposerAttachments(draftRow?.attachments, claimedAttachmentIdsRef.current);
+      setComposerAttachments(visible);
+      setSummaryLabel(visible.length ? (summary?.label ?? '') : '');
+      setTrayCollapsed(visible.length > 3);
     });
     return () => {
       cancelled = true;
@@ -1111,25 +1129,27 @@ export function AgentWorkbench({
 
   const reloadAttachmentsFromServer = async () => {
     if (!conversationId) {
-      setAttachments([]);
+      setComposerAttachments([]);
       setSummaryLabel('');
       return;
     }
     await draftWriteChain.current;
     const result = await window.mmg.workforce.chatAttachmentsGetDraft({ employeeId, conversationId });
     if (!result.ok) {
-      setAttachments([]);
+      setComposerAttachments([]);
       setSummaryLabel('');
       return;
     }
     const draftRow = result.draft as { attachments?: ChatAttachmentChip[] } | undefined;
     const summary = result.summary as { label?: string } | undefined;
-    setAttachments(attachmentsAfterSendFailure(draftRow?.attachments) as ChatAttachmentChip[]);
-    setSummaryLabel(summary?.label ?? '');
+    const repaired = attachmentsAfterSendFailure(draftRow?.attachments) as ChatAttachmentChip[];
+    const visible = filterClaimedComposerAttachments(repaired, claimedAttachmentIdsRef.current);
+    setComposerAttachments(visible);
+    setSummaryLabel(visible.length ? (summary?.label ?? '') : '');
   };
 
   const clearComposerAttachments = (opts?: { persist?: boolean }) => {
-    setAttachments([]);
+    setComposerAttachments([]);
     setSummaryLabel('');
     setTrayCollapsed(false);
     if (opts?.persist && conversationId) {
@@ -1285,6 +1305,20 @@ export function AgentWorkbench({
   const suggestion = attachments[0]?.suggestions?.[0] ?? null;
   const phoneFileInputId = `workforce-attach-input-${employeeId}`;
 
+  const sendFromComposer = async () => {
+    await sendWorkforceComposerMessageAfterPendingStaging({
+      pendingStagingPromises: pendingStagingPromisesRef.current,
+      attachmentsRef,
+      draftRef,
+      modeRef,
+      waitingToSendRef,
+      setWaitingToSend,
+      sendingRef: composerSendingRef,
+      setSending: setComposerSending,
+      sendWithComposerClear: (attachmentIds, sendMode) => sendWithComposerClear(attachmentIds, sendMode),
+    });
+  };
+
   const amendTip = openTask
     ? 'Change the open assignment. An idle assignment updates now. A running one keeps its current text until that run finishes.'
     : 'There is no open assignment to change.';
@@ -1305,121 +1339,131 @@ export function AgentWorkbench({
     }
     const draftRow = result.draft as { attachments?: ChatAttachmentChip[] } | undefined;
     const summary = result.summary as { label?: string } | undefined;
-    const visibleAttachments = Array.isArray(draftRow?.attachments)
-      ? draftRow.attachments.filter((item) => !claimedAttachmentIdsRef.current.has(item.id))
-      : [];
-    setAttachments(visibleAttachments);
+    const visibleAttachments = filterClaimedComposerAttachments(draftRow?.attachments, claimedAttachmentIdsRef.current);
+    setComposerAttachments(visibleAttachments);
     setSummaryLabel(visibleAttachments.length ? (summary?.label ?? '') : '');
     if (typeof result.message === 'string' && result.message && !phoneAttach) {
       flashStatus(result.message, 'warning');
     }
   };
 
-  const stagePaths = async (paths: string[]) => {
-    if (!conversationId || !paths.length) return;
-    const result = await window.mmg.workforce.chatAttachmentsStagePaths({
-      employeeId,
-      conversationId,
-      paths,
-    });
-    applyDraftResult(result);
-    setTrayCollapsed(false);
-  };
-
-  const stageDataUrl = async (dataUrl: string, name?: string): Promise<boolean> => {
-    if (!conversationId || !dataUrl) return false;
-    try {
-      const result = await window.mmg.workforce.chatAttachmentsStageClipboard({
+  const stagePaths = (paths: string[]) => trackPendingPromise(
+    pendingStagingPromisesRef.current,
+    (async () => {
+      if (!conversationId || !paths.length) return;
+      const result = await window.mmg.workforce.chatAttachmentsStagePaths({
         employeeId,
         conversationId,
-        dataUrl,
-        ...(name ? { name } : {}),
+        paths,
       });
       applyDraftResult(result);
       setTrayCollapsed(false);
-      if (!result.ok) {
-        const message = String(result.message ?? 'Could not attach that file.');
+    })(),
+  );
+
+  const stageDataUrl = (dataUrl: string, name?: string): Promise<boolean> => trackPendingPromise(
+    pendingStagingPromisesRef.current,
+    (async () => {
+      if (!conversationId || !dataUrl) return false;
+      try {
+        const result = await window.mmg.workforce.chatAttachmentsStageClipboard({
+          employeeId,
+          conversationId,
+          dataUrl,
+          ...(name ? { name } : {}),
+        });
+        applyDraftResult(result);
+        setTrayCollapsed(false);
+        if (!result.ok) {
+          const message = String(result.message ?? 'Could not attach that file.');
+          throw new Error(friendlyAttachMessage(message));
+        }
+        return true;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not attach that file.';
         throw new Error(friendlyAttachMessage(message));
       }
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not attach that file.';
-      throw new Error(friendlyAttachMessage(message));
-    }
-  };
+    })(),
+  );
 
-  const stageBrowserFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files);
-    if (!conversationId || !list.length) return;
-    setAttaching(true);
-    const progress = phoneAttachProgressHint(list.length);
-    setLiveHint(progress);
-    // Progress stays in the live composer hint — do not also flashStatus (covers Send on phone).
-    let okCount = 0;
-    let lastError = '';
-    try {
-      for (const file of list) {
-        try {
-          const prepared = await preparePhoneUpload(file);
-          await stageDataUrl(prepared.dataUrl, prepared.name);
-          okCount += 1;
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : 'Could not attach that file.';
-          setLiveHint(lastError);
+  const stageBrowserFiles = (files: FileList | File[]) => trackPendingPromise(
+    pendingStagingPromisesRef.current,
+    (async () => {
+      const list = Array.from(files);
+      if (!conversationId || !list.length) return;
+      setAttaching(true);
+      const progress = phoneAttachProgressHint(list.length);
+      setLiveHint(progress);
+      // Progress stays in the live composer hint — do not also flashStatus (covers Send on phone).
+      let okCount = 0;
+      let lastError = '';
+      try {
+        for (const file of list) {
+          try {
+            const prepared = await preparePhoneUpload(file);
+            await stageDataUrl(prepared.dataUrl, prepared.name);
+            okCount += 1;
+          } catch (error) {
+            lastError = error instanceof Error ? error.message : 'Could not attach that file.';
+            setLiveHint(lastError);
+          }
         }
+        const done = phoneAttachResultHint({
+          okCount,
+          total: list.length,
+          lastError,
+          singleName: list[0]?.name,
+        });
+        setLiveHint('');
+        const tone = okCount === list.length ? 'success' : 'warning';
+        notifyComposerResult(done, tone, okCount === list.length ? 8_000 : 12_000, okCount === list.length ? 5_000 : 8_000);
+      } finally {
+        setAttaching(false);
+        setLiveHint('');
       }
-      const done = phoneAttachResultHint({
-        okCount,
-        total: list.length,
-        lastError,
-        singleName: list[0]?.name,
-      });
-      setLiveHint('');
-      const tone = okCount === list.length ? 'success' : 'warning';
-      notifyComposerResult(done, tone, okCount === list.length ? 8_000 : 12_000, okCount === list.length ? 5_000 : 8_000);
-    } finally {
-      setAttaching(false);
-      setLiveHint('');
-    }
-  };
+    })(),
+  );
 
-  const pasteClipboardImage = async () => {
-    if (!conversationId) {
-      notifyComposerResult('Select a conversation first.', 'warning', 5_000, 5_000);
-      return;
-    }
-    setAttaching(true);
-    setLiveHint('Attaching…');
-    try {
-      if (navigator.clipboard && 'read' in navigator.clipboard) {
-        const items = await navigator.clipboard.read();
-        for (const item of items) {
-          const type = item.types.find((entry) => entry.startsWith('image/'));
-          if (!type) continue;
-          const blob = await item.getType(type);
-          const file = new File([blob], `screenshot.${type.split('/')[1] || 'png'}`, { type });
-          const prepared = await preparePhoneUpload(file);
-          await stageDataUrl(prepared.dataUrl, prepared.name);
-          const done = `Attached ${prepared.name}.`;
-          setLiveHint('');
-          notifyComposerResult(done, 'success', 8_000, 5_000);
-          return;
-        }
+  const pasteClipboardImage = () => trackPendingPromise(
+    pendingStagingPromisesRef.current,
+    (async () => {
+      if (!conversationId) {
+        notifyComposerResult('Select a conversation first.', 'warning', 5_000, 5_000);
+        return;
       }
-      setLiveHint('');
-      notifyComposerResult(PHONE_ATTACH_PASTE_EMPTY_HINT, 'warning', 12_000, 8_000);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Clipboard access was refused.';
-      const friendly = /denied|permission|secure/i.test(message)
-        ? 'Allow clipboard access, or long-press in the message box and paste the screenshot.'
-        : message;
-      setLiveHint('');
-      notifyComposerResult(friendly, 'warning', 12_000, 8_000);
-    } finally {
-      setAttaching(false);
-      setLiveHint('');
-    }
-  };
+      setAttaching(true);
+      setLiveHint('Attaching…');
+      try {
+        if (navigator.clipboard && 'read' in navigator.clipboard) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const type = item.types.find((entry) => entry.startsWith('image/'));
+            if (!type) continue;
+            const blob = await item.getType(type);
+            const file = new File([blob], `screenshot.${type.split('/')[1] || 'png'}`, { type });
+            const prepared = await preparePhoneUpload(file);
+            await stageDataUrl(prepared.dataUrl, prepared.name);
+            const done = `Attached ${prepared.name}.`;
+            setLiveHint('');
+            notifyComposerResult(done, 'success', 8_000, 5_000);
+            return;
+          }
+        }
+        setLiveHint('');
+        notifyComposerResult(PHONE_ATTACH_PASTE_EMPTY_HINT, 'warning', 12_000, 8_000);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Clipboard access was refused.';
+        const friendly = /denied|permission|secure/i.test(message)
+          ? 'Allow clipboard access, or long-press in the message box and paste the screenshot.'
+          : message;
+        setLiveHint('');
+        notifyComposerResult(friendly, 'warning', 12_000, 8_000);
+      } finally {
+        setAttaching(false);
+        setLiveHint('');
+      }
+    })(),
+  );
 
   const onDragEnter = (event: DragEvent) => {
     if (!event.dataTransfer?.types.includes('Files')) return;
@@ -1777,9 +1821,7 @@ export function AgentWorkbench({
               void submit('follow_up');
               return;
             }
-            if (!draft.trim() && !attachments.length) return;
-            const ids = attachments.map((item) => item.id);
-            void sendWithComposerClear(ids, mode);
+            void sendFromComposer();
           }}
         >
           {/* Stable slot: polls that add or drop the attachment row must not shift the textarea and drop focus. */}
@@ -2021,7 +2063,7 @@ export function AgentWorkbench({
                   const file = blob instanceof File
                     ? blob
                     : new File([blob], `paste.${item.type.split('/')[1] || 'png'}`, { type: item.type });
-                  void (async () => {
+                  void trackPendingPromise(pendingStagingPromisesRef.current, (async () => {
                     try {
                       const prepared = phoneAttach
                         ? await preparePhoneUpload(file)
@@ -2035,7 +2077,7 @@ export function AgentWorkbench({
                       if (phoneAttach) notifyComposerResult(msg, 'warning', 12_000, 8_000);
                       else flashStatus(msg, 'warning');
                     }
-                  })();
+                  })());
                   return;
                 }
               }}
@@ -2060,9 +2102,8 @@ export function AgentWorkbench({
                   }
                   event.preventDefault();
                   if (isEditing) void submit('follow_up');
-                  else if (canSend) {
-                    const ids = attachments.map((item) => item.id);
-                    void sendWithComposerClear(ids, mode);
+                  else if (canSend && !waitingToSendRef.current && !composerSendingRef.current) {
+                    void sendFromComposer();
                   }
                 }
               }}
@@ -2086,10 +2127,10 @@ export function AgentWorkbench({
                   <button
                     className="btn primary"
                     type="submit"
-                    disabled={!canSend}
+                    disabled={!canSend || waitingToSend || composerSending}
                     data-testid="workforce-send"
                   >
-                    {isTurnActive ? 'Queue' : 'Send'}
+                    {waitingToSend ? 'Attaching…' : (isTurnActive ? 'Queue' : 'Send')}
                   </button>
                 </ActionTip>
               )}

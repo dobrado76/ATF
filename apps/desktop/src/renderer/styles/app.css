@@ -193,6 +193,18 @@ textarea {
   background: color-mix(in srgb, var(--color-surface) 82%, #065f46 18%);
 }
 
+.phone-chat-presence.is-phase-checking {
+  background: color-mix(in srgb, var(--color-surface) 82%, #0369a1 18%);
+}
+
+.phone-chat-presence.is-phase-qa_reviewing {
+  background: color-mix(in srgb, var(--color-surface) 82%, #5b21b6 18%);
+}
+
+.phone-chat-presence.is-phase-auto_merging {
+  background: color-mix(in srgb, var(--color-surface) 82%, #0f766e 18%);
+}
+
 .phone-session-line {
   flex: 1 1 auto;
   min-width: 0;
@@ -20360,6 +20372,8 @@ body.is-resizing-columns * {
   align-items: center;
   gap: 5px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .workforce-presence-tag.is-working {
@@ -20373,6 +20387,26 @@ body.is-resizing-columns * {
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 6px currentColor;
+}
+
+.workforce-presence-tag.is-phase-coding {
+  color: var(--color-success, #34d399);
+}
+
+.workforce-presence-tag.is-phase-committing {
+  color: #2dd4bf;
+}
+
+.workforce-presence-tag.is-phase-checking {
+  color: #38bdf8;
+}
+
+.workforce-presence-tag.is-phase-qa_reviewing {
+  color: #a78bfa;
+}
+
+.workforce-presence-tag.is-phase-auto_merging {
+  color: #2dd4bf;
 }
 
 .workforce-presence-tag.is-failed,
@@ -24605,6 +24639,65 @@ body.is-resizing-columns * {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.mi-catalog-scroll {
+  overflow-x: auto;
+}
+
+.mi-catalog-table {
+  min-width: 720px;
+}
+
+.mi-catalog-table th,
+.mi-catalog-table td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mi-catalog-table .mi-catalog-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 160px;
+}
+
+.mi-catalog-table .mi-catalog-name strong {
+  font-weight: 600;
+}
+
+.mi-catalog-table .mi-catalog-name span,
+.mi-catalog-table .mi-catalog-caps {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.mi-catalog-table .mi-catalog-caps {
+  white-space: normal;
+  max-width: 280px;
+  line-height: 1.35;
+}
+
+.mi-catalog-table tr.is-disabled td {
+  opacity: 0.55;
+}
+
+.mi-catalog-table .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.mi-catalog-price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mi-catalog-price input {
+  width: 72px;
+  padding: 2px 6px;
+  font-size: 12px;
 }
 
 .mi-compare-list {

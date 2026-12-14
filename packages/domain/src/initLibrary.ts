@@ -78,7 +78,6 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
   const routed = {
     actorKind: 'virtual' as const,
     status: 'active' as const,
-    preferredProviderId: 'lm_studio',
     modelSelection: 'router' as const,
   };
   fs.mkdirSync(path.join(root, 'workforce'), { recursive: true });
@@ -187,7 +186,10 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           name: 'Test Lead',
           positionId: leadPositionId,
           unitId: managementUnitId,
-          ...routed,
+          actorKind: 'virtual' as const,
+          status: 'active' as const,
+          preferredProviderId: 'cursor',
+          modelSelection: 'fixed' as const,
           allowedCapabilities: ['plan', 'delegate', 'review'],
         },
         {
@@ -197,10 +199,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           positionId: engineerPositionId,
           unitId: engineeringUnitId,
           reportsToEmployeeId: leadEmployeeId,
-          actorKind: 'virtual' as const,
-          status: 'active' as const,
-          preferredProviderId: 'cursor',
-          modelSelection: 'router' as const,
+          ...routed,
           allowedCapabilities: ['code', 'tests'],
         },
         {
@@ -210,10 +209,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           positionId: qaPositionId,
           unitId: engineeringUnitId,
           reportsToEmployeeId: leadEmployeeId,
-          actorKind: 'virtual' as const,
-          status: 'active' as const,
-          preferredProviderId: 'cursor',
-          modelSelection: 'router' as const,
+          ...routed,
           allowedCapabilities: ['review', 'tests'],
         },
         {

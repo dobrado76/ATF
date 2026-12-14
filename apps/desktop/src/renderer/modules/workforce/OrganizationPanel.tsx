@@ -81,7 +81,7 @@ type Employee = {
   executionPolicyId?: string;
   knowledgeScope?: { organization?: boolean; projectIds?: string[]; restricted?: boolean };
 };
-type Presence = { employeeId: string; presence: string; note: string };
+type Presence = { employeeId: string; presence: string; note: string; phase?: string; phaseLabel?: string };
 type Provider = { id: string; billing: string; liveVerified: boolean; note: string };
 type BudgetPolicy = {
   id: string;
@@ -1543,7 +1543,7 @@ export function OrganizationPanel({
                 key={employee.id}
                 type="button"
                 className={`workforce-person workforce-kind is-employee${current ? ' is-selected' : ''}`}
-                title={`${personLabel(employee)}. ${personStatusLine(employee.actorKind, row?.presence, employee.status)}.${boss ? ` Reports to ${personLabel(boss)}.` : ''}`}
+                title={`${personLabel(employee)}. ${personStatusLine(employee.actorKind, row?.presence, employee.status, row?.phaseLabel)}.${boss ? ` Reports to ${personLabel(boss)}.` : ''}`}
                 onClick={() => loadEmployee(employee)}
               >
                 <UserRound aria-hidden="true" />
@@ -1551,7 +1551,7 @@ export function OrganizationPanel({
                   <span>{personLabel(employee)}</span>
                   <small>{providerModelLine(employee)}</small>
                 </span>
-                <small>{presenceWord(row?.presence)}</small>
+                <small>{presenceWord(row?.presence, row?.phaseLabel)}</small>
               </button>
             );
           })}
@@ -1572,7 +1572,7 @@ export function OrganizationPanel({
               <span>{personLabel(employee)}</span>
               <small>{providerModelLine(employee)}</small>
             </span>
-            <small>{presenceWord(row?.presence)}</small>
+            <small>{presenceWord(row?.presence, row?.phaseLabel)}</small>
           </button>
         );
       })}
