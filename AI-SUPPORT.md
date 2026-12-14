@@ -115,6 +115,7 @@ Links written as `docs/...` are files in this repository. When this file is used
     - 33. Are Tests and Flows built?
     - 33a. Can I record a Windows NX session like TestComplete?
     - 33b. Does the CLI replay Windows UIA against NX?
+    - 33c. Where is the NX launch checklist?
     - 34. Does ATF include a phone app?
     - 35. Does ATF include marketing, a journal, or an IP explorer?
     - 36. What are the `@mmg/*` package names?
@@ -154,6 +155,7 @@ Use this index to find a section in this knowledge base.
 | Where did the sidebar groups go? | User guide · FAQ 3 |
 | Where is Jarvis? | FAQ 26 · Product |
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
+| Where is the NX launch checklist? | FAQ 33c · `docs/specs/nx-launch-checklist.md` |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
 | Copy Playwright or Promote Trace throws | Troubleshooting |
@@ -259,7 +261,7 @@ Per-push CI suites target **100% deterministic execution** (zero model calls, no
 4. `npm run supervisor` (or `npm run dev`).
 5. Create or open a library from Settings → Library Manager. There are no shipped demo organisations. A new library seeds Management (Test Lead), Engineering (Software Engineer and QA Engineer), Test Desk (Scripted Tester, Computer Use Operator, Product Librarian), and a software wiki. The Test Lead supervises the whole workforce and uses Cursor with the account default (**Cursor · auto**). Everyone else uses Model Router (**JEV**). Opening an older library applies that chart.
 6. Open **Wiki** and fill `software/overview.md`, `software/user-manual.md`, and `software/ui-map.md`. Copy a pack under `categories/` when the product is CAD, a video editor, a web app, or a desktop app.
-7. Open **Tests** to define targets, cases, and suites (NX cases can use a CSV of drawings; a new library already contains NX examples), or **Flows** to draw a workflow, **Record UIA**, **Load NX examples**, or load **NX framing showcase**. Run a model-free suite with `node --import tsx scripts/atf-run.ts --library <path>`. `--flow <id> --row <n>` is an **NX command sweep**, not a full desktop replay. `npm run self-check` checks a candidate of ATF from outside the runner. IntelliCAD behaviour is **not trialled**.
+7. Open **Tests** to define targets, cases, and suites (NX cases can use a CSV of drawings; a new library already contains NX examples), or **Flows** to draw a workflow, **Record UIA**, **Load NX examples**, or load **NX framing showcase**. Run a model-free suite with `node --import tsx scripts/atf-run.ts --library <path>`. `--flow <id> --row <n>` is an **NX command sweep**, not a full desktop replay. `npm run self-check` checks a candidate of ATF from outside the runner. IntelliCAD behaviour is **not trialled**. The day-one NX tester audit is `docs/specs/nx-launch-checklist.md`.
 8. In **Tests → Cases**, choose **New Test Case**, fill in the dialog and select **Create Case**. Use **Edit** on a row to change it.
    Alternatively, send the Test Lead `Add a test for C:\Apps\Viewer.exe` in Agent mode. Test Desk writes the draft in **Tests → Cases**. This does not run the test. Engineering is used only if Test Desk cannot perform it.
 9. Open **AI** to confirm the LM Studio connection, then **Workforce** to assign work that still needs a person or a model. Agents may create, update, move, and remove wiki pages.
@@ -281,7 +283,7 @@ In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** 
 - **Flows (`/flows`)** provides a visual node canvas (`@xyflow/react`) for composing multi-step workflows (HTTP, Browser, CLI, UIA action/checkpoint, Subflow, NX Command, Visual Diff, Accessibility Audit, Perf Budget, Branch, Assertion, HITL Computer Use, and Flowise/Webhook bridge), **Record UIA**, **Load NX examples**, **Run from this step**, **Copy Playwright**, and **Promote Trace**. Copy Playwright puts the generated spec on the clipboard. Promote Trace opens a box in the window for Computer Use step JSON. Record UIA asks for a length in seconds in that same window.
 - **Headless CI (`scripts/atf-run.ts`)** runs deterministic HTTP, CLI/Vitest/Playwright, and `nx_adapter` cases (including data-driven drawing rows) with zero LLM calls and outputs JUnit XML and Markdown PR summaries. `--flow <id> [--row <n>]` is an **NX command sweep**: NX command nodes only, labeled as such in the report. It does not run UIA, viewport picks, branches, or subflows.
 - **Self-check (`npm run self-check`)** launches that runner against a disposable library and reads the exit code, JUnit file, and saved evidence itself. A planted failure, such as a missing joist, makes the self-check pass when ATF reports it. A report that turns that failure green fails the self-check and writes a repair task for the Software Engineer. The task waits for approval. The script does not edit the product or merge. Both loops are described in [Self-test and improvement loop](self-test-loop.md).
-- **Record UIA**, **Assert** (Spy), **NX framing showcase**, and **Load NX examples** produce flows a tester can edit. New libraries already contain the eight NX examples. The NX node can set a known view, an expected diagnostic, save/reopen, unchanged-outside, geometry fields from the model dump, undo/redo, import, and a second drawing. The golden file is the independent check. A UIA step can name an expected dialog and button. A checkpoint can wait until a control is closed. Viewport pick can be a point or a window, with snap, and can store a plot baseline. Edit expected counts before running on NX. IntelliCAD behaviour is **not trialled**.
+- **Record UIA**, **Assert** (Spy), **NX framing showcase**, and **Load NX examples** produce flows a tester can edit. New libraries already contain the eight NX examples. The NX node can set a known view, an expected diagnostic, save/reopen, unchanged-outside, geometry fields from the model dump, undo/redo, import, and a second drawing. The golden file is the independent check. A UIA step can name an expected dialog and button. A checkpoint can wait until a control is closed. Viewport pick can be a point or a window, with snap, and can store a plot baseline. Edit expected counts before running on NX. IntelliCAD behaviour is **not trialled**. The day-one NX tester audit is [NX launch checklist](specs/nx-launch-checklist.md).
 
 ## Library
 
@@ -853,6 +855,10 @@ Partially. **Flows → Record UIA** polls the focused Windows control for a few 
 ### 33b. Does the CLI replay Windows UIA against NX?
 
 UIA clicks stay in the desktop **Flows** runner. `scripts/atf-run.ts --flow <id> --row <n>` is an **NX command sweep**. The report title says so. It runs `nx_command` nodes for that row and does not follow branches, subflows, UIA, or viewport picks. A viewport step with click off is projection only. A viewport step with click on reads `nx.getSelection` from the NX JSON-RPC endpoint after the click or window drag. Snap is `NX_SET_SNAP` and fails clearly if the host has no such command. Real IntelliCAD attach still needs a Windows-worker trial. There is no unattended Windows worker that runs the full flow graph. Suite purpose **sweep** is the command you schedule outside ATF. There is no in-app scheduler.
+
+### 33c. Where is the NX launch checklist?
+
+`docs/specs/nx-launch-checklist.md` in this repository. GitHub Copilot can read that file. It is not a Cursor Canvas and is not a screen in ATF.
 
 ### 34. Does ATF include a phone app?
 

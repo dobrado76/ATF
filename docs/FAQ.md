@@ -148,6 +148,10 @@ Partially. **Flows → Record UIA** polls the focused Windows control for a few 
 
 UIA clicks stay in the desktop **Flows** runner. `scripts/atf-run.ts --flow <id> --row <n>` is an **NX command sweep**. The report title says so. It runs `nx_command` nodes for that row and does not follow branches, subflows, UIA, or viewport picks. A viewport step with click off is projection only. A viewport step with click on reads `nx.getSelection` from the NX JSON-RPC endpoint after the click or window drag. Snap is `NX_SET_SNAP` and fails clearly if the host has no such command. Real IntelliCAD attach still needs a Windows-worker trial. There is no unattended Windows worker that runs the full flow graph. Suite purpose **sweep** is the command you schedule outside ATF. There is no in-app scheduler.
 
+### 33c. Where is the NX launch checklist?
+
+`docs/specs/nx-launch-checklist.md` in this repository. GitHub Copilot can read that file. It is not a Cursor Canvas and is not a screen in ATF.
+
 ### 34. Does ATF include a phone app?
 
 No. `apps/phone-shell` is leftover from the fork and is not launched by `npm run supervisor`.

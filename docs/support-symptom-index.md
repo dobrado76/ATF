@@ -10,6 +10,7 @@ Use this index to find a section in this knowledge base.
 | Where did the sidebar groups go? | User guide · FAQ 3 |
 | Where is Jarvis? | FAQ 26 · Product |
 | Cannot find Tests or Flows | User guide · FAQ 3 · FAQ 33 |
+| Where is the NX launch checklist? | FAQ 33c · `docs/specs/nx-launch-checklist.md` |
 | Library Manager still shows Demo libraries | Troubleshooting · FAQ 5 |
 | Record UIA captured nothing / CLI skipped a flow | Troubleshooting · FAQ 33a · FAQ 33b |
 | Copy Playwright or Promote Trace throws | Troubleshooting |

@@ -72,3 +72,5 @@ Internal workspace packages still use `@mmg/*` names in this cut (thousands of i
 ## Need help? Ask an AI assistant
 
 Download [AI-SUPPORT.md](./AI-SUPPORT.md) and give it to an assistant. It describes this desktop app, the Test Desk, JEV, and Computer Use. Rebuild it with `npm run docs:support` after a documentation change. Do not edit the generated file by hand.
+
+The day-one NX tester audit is [docs/specs/nx-launch-checklist.md](./docs/specs/nx-launch-checklist.md). GitHub Copilot can read that file.
