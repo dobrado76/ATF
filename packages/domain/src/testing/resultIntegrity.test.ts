@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getRunVerdict, summarizeResults, toJUnitXml, type TestCaseResult, type TestRun } from './index.js';
+import { aggregateNodeStatuses, getRunVerdict, summarizeResults, toJUnitXml, toMarkdownReport, type TestCaseResult, type TestRun } from './index.js';
 
 const now = '2026-01-01T00:00:00.000Z';
 function result(status: TestCaseResult['status']): TestCaseResult {
@@ -27,6 +27,7 @@ describe('required test result integrity', () => {
     },
   );
 
+  // Reachable in the desktop: recordManualResult keeps a persisted run's declared total (see testRunnerService.verdict.test.ts).
   it('rejects missing results and accounts for explicit stop', () => {
     const counts = { ...summarizeResults([result('passed')]).counts, total: 2 };
     expect(getRunVerdict(counts)).toBe('error');
@@ -45,5 +46,25 @@ describe('required test result integrity', () => {
   it('does not add a synthetic error for complete passing or failing validation', () => {
     expect(toJUnitXml(run('passed', [result('passed')]))).toContain('tests="1" failures="0" errors="0"');
     expect(toJUnitXml(run('failed', [result('failed')]))).toContain('tests="1" failures="1" errors="0"');
+  });
+
+  it('marks incomplete Markdown reports and leaves complete ones unmarked', () => {
+    const marker = '**Completeness:** INCOMPLETE';
+    expect(toMarkdownReport(run('error', [result('passed'), result('blocked')]))).toContain(marker);
+    expect(toMarkdownReport(run('stopped', [result('failed')]))).toContain(marker);
+    expect(toMarkdownReport(run('error', []))).toContain(marker);
+    expect(toMarkdownReport(run('error', [result('passed')], 2))).toContain(marker);
+    expect(toMarkdownReport(run('passed', [result('passed')]))).not.toContain(marker);
+    expect(toMarkdownReport(run('failed', [result('failed')]))).not.toContain(marker);
+  });
+
+  it('aggregates NX sweep node statuses worst-first so skipped nodes never pass a row', () => {
+    expect(aggregateNodeStatuses(['passed', 'passed'])).toBe('passed');
+    expect(aggregateNodeStatuses(['passed', 'skipped'])).toBe('skipped');
+    expect(aggregateNodeStatuses(['failed', 'skipped'])).toBe('skipped');
+    expect(aggregateNodeStatuses(['passed', 'blocked', 'failed'])).toBe('blocked');
+    expect(aggregateNodeStatuses(['failed', 'error'])).toBe('error');
+    expect(aggregateNodeStatuses(['passed', 'failed'])).toBe('failed');
+    expect(aggregateNodeStatuses([])).toBe('error');
   });
 });

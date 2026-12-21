@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe('test run deletion IPC', () => {
-  it.each([undefined, null, '', '!!!', 'RUN-/A', { toString: () => 'RUN-A' }])('rejects invalid IPC value %j without deleting history', (id) => {
+  it.each([undefined, null, '', '!!!', 'RUN-/A', 'run-a', 'RUN-A ', 'RUN-C', { toString: () => 'RUN-A' }])('rejects invalid IPC value %j without deleting history', (id) => {
     const runs = fixture();
     const handler = state.handlers.get(IPC.testingDeleteRun);
     expect(handler).toBeDefined();

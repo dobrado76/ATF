@@ -1,6 +1,6 @@
 # Remediation roadmap
 
-**Gate:** WP-00 was the first approved implementation phase; WP-01/02 are now approved and the user delegated policy decisions. Further packages require explicit approval. A complete audit is not claimed; later discoveries may reorder packages. Find evidence and reproductions in the [register](TECHNICAL_DEBT_REGISTER.md). Case-runner false-success fixes are being verified; flow completeness and other P0 risks remain open. Separate P0 risks must not be used to defer one another indefinitely.
+**Gate:** WP-00 was the first approved implementation phase; WP-01/02 are now approved and the user delegated policy decisions. Further packages require explicit approval. A complete audit is not claimed; later discoveries may reorder packages. Find evidence and reproductions in the [register](TECHNICAL_DEBT_REGISTER.md). Case-runner false-success fixes, including the pre-merge review findings (manual review, CLI argument parsing, crash handling and the NX sweep's report and aggregation), are implemented with mutation-checked regression tests; desktop flow traversal completeness and other P0 risks remain open. Separate P0 risks must not be used to defer one another indefinitely.
 
 ## Sequencing and dependencies
 
@@ -28,8 +28,8 @@ WP-00 (independent) -> WP-01 policy and safety characterization -> WP-02 common 
 ## WP-02 — Enforce mandatory result integrity
 
 - Findings: AUDIT-001/002/003; objective: prevent unperformed required validation from becoming green.
-- Scope: shared selection/aggregation policy, desktop/CLI/report consumers; excludes unrelated adapters. Dependencies: WP-01; complexity L; **PARTIALLY IMPLEMENTED — VERIFICATION PENDING**.
-- Approach: shared case-run verdicts fail closed for empty, skipped, blocked and incomplete results; JUnit retains skips and adds a run-level error. Unsupported suite flow references and CLI job matrices are rejected. No new persisted completeness field or historical migration is provided. Broader consumers and flow completeness remain to be verified.
+- Scope: shared selection/aggregation policy, desktop/CLI/report consumers; excludes unrelated adapters. Dependencies: WP-01; complexity L; **IMPLEMENTED FOR STANDARD CASE RUNS — consumer inventory, lint and build gate pending**.
+- Approach: shared case-run verdicts fail closed for empty, skipped, blocked and incomplete results; JUnit retains skips and adds a run-level error. Unsupported suite flow references and CLI job matrices are rejected. Pre-merge review fixes: manual review (`recordManualResult`) uses `getRunVerdict`, accepts only passed/failed for blocked rows on finished runs and rewrites release JSON/JUnit; strict CLI argument parsing exits 2 for missing, empty, unknown or ambiguous selectors; unexpected CLI or per-case exceptions finalise an `error` run with `endedAt` instead of leaving it `running`; Markdown has an incompleteness marker. No new persisted completeness field or historical migration is provided. Broader consumers and flow completeness remain to be verified.
 - Risks/compatibility: changed public statuses/exit codes/report parsing; version/document any unavoidable break. Acceptance: contract and integration tests verify equivalent CLI/desktop outcomes, persisted evidence and report/exit consistency. Verify focused suites, no-AI tests, CLI isolated probes, typecheck/lint. Rollback: reversible code changes and compatibility policy; preserve past historical data.
 
 ## WP-03 — Process lifecycle and bounded output
@@ -40,7 +40,7 @@ WP-00 (independent) -> WP-01 policy and safety characterization -> WP-02 common 
 
 ## WP-04 — Explicit flow completeness and partial modes
 
-- Findings: AUDIT-005; scope: desktop traversal limits, CLI NX subset output/report flags, tests and docs. Dependencies: WP-01; complexity L; PROPOSED, NOT STARTED.
+- Findings: AUDIT-005; scope: desktop traversal limits, CLI NX subset output/report flags, tests and docs. Dependencies: WP-01; complexity L; **CLI SWEEP PART DONE** (sweep honours `--junit`/`--markdown` and skipped/blocked/error nodes no longer pass); desktop traversal limits NOT STARTED.
 - Approach: failing cycle/visit-cap and subset tests; encode partial coverage and fail/inconclusive complete-run verdicts per contract; honor or reject report options explicitly.
 - Risks/compatibility: users may rely on partial sweep exit 0; explicit named subset may remain useful, but cannot represent full-flow validation. Acceptance: deterministic traversal and machine-readable coverage; report/exit consistency and no false green. Verify targeted graph/CLI tests and typecheck/lint. Rollback: reversible status/CLI change with migration guidance.
 

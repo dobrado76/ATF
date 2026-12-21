@@ -3751,7 +3751,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   );
   ipcMain.handle(IPC.testingStopRun, (_event, runId: unknown) => testRunnerService.stopRun(String(runId ?? '')));
   ipcMain.handle(IPC.testingRecordManualResult, (_event, input: unknown) =>
-    testRunnerService.recordManualResult(input as Parameters<typeof testRunnerService.recordManualResult>[0]),
+    testRunnerService.recordManualResult(input),
   );
   ipcMain.handle(IPC.testingGetAnalytics, () => testRunnerService.getAnalytics());
   ipcMain.handle(IPC.testingExportJUnit, (_event, runId: unknown) => testRunnerService.exportRunJUnit(String(runId ?? '')));
