@@ -747,6 +747,17 @@ const EventMessageBubble = memo(function EventMessageBubble({
   onOpenAttachment: (item: ChatAttachmentChip, at?: string) => void;
 }) {
   const attached = useMemo(() => readChatAttachments(event.detail), [event.detail]);
+  let reviewCaseId: string | undefined;
+  let deleteReviewCaseId: string | undefined;
+  if (event.category === 'reply' && event.detail) {
+    try {
+      const detail = JSON.parse(event.detail) as { testCaseReviewId?: unknown; testCaseDeleteReviewId?: unknown };
+      if (typeof detail.testCaseReviewId === 'string' && /^TC-[A-Z0-9_-]+$/.test(detail.testCaseReviewId)) reviewCaseId = detail.testCaseReviewId;
+      if (typeof detail.testCaseDeleteReviewId === 'string' && /^TC-[A-Z0-9_-]+$/.test(detail.testCaseDeleteReviewId)) deleteReviewCaseId = detail.testCaseDeleteReviewId;
+    } catch {
+      // Older events may contain non-JSON detail.
+    }
+  }
   if (event.category === 'context_reset') {
     return (
       <div
@@ -764,6 +775,8 @@ const EventMessageBubble = memo(function EventMessageBubble({
     <article className={`workforce-bubble ${workforceBubbleClassName(event.category)}`}>
       <span>{workforceBubbleHeader(event.category, employeeTitle)}</span>
       <MessageBody category={event.category} text={event.title} />
+      {reviewCaseId && <Link to={`/tests?case=${encodeURIComponent(reviewCaseId)}`}>Review test case in Tests</Link>}
+      {deleteReviewCaseId && <Link to={`/tests?case=${encodeURIComponent(deleteReviewCaseId)}&intent=delete`}>Review case deletion in Tests</Link>}
       <MessageAttachmentChips
         attachments={attached}
         onOpenAttachment={(chip) => onOpenAttachment(chip, event.at)}

@@ -1318,6 +1318,17 @@ const api: MmgDesktopApi = {
     readUiaProperties: (input: { windowTitlePattern?: string; locator: string }) =>
       ipcRenderer.invoke(IPC.testingReadUiaProperties, input),
     sampleFocusedUia: () => ipcRenderer.invoke(IPC.testingSampleFocusedUia),
+    listOpenWindows: () => ipcRenderer.invoke(IPC.testingListOpenWindows),
+    startUiaRecorder: () => ipcRenderer.invoke(IPC.testingStartUiaRecorder),
+    stopUiaRecorder: () => ipcRenderer.invoke(IPC.testingStopUiaRecorder),
+    onUiaRecordSample: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, ev: import('@mmg/domain/testing').UiaRecordedEvent) => {
+        callback(ev);
+      };
+      ipcRenderer.on(IPC.eventsTestingUiaRecordSample, listener);
+      return () => ipcRenderer.removeListener(IPC.eventsTestingUiaRecordSample, listener);
+    },
+    testLaunchTarget: (input) => ipcRenderer.invoke(IPC.testingTestLaunchTarget, input),
     compileUiaRecording: (input: {
       name: string;
       events: import('@mmg/domain/testing').UiaRecordedEvent[];

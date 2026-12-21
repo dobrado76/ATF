@@ -9,6 +9,8 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking CI change:** standard case runs no longer pass when the selection is empty or selected cases are skipped or blocked. Those runs use status `error` and CLI exit 2; product failures use exit 1 unless an error or incomplete validation also occurs. JUnit retains skipped cases and adds a synthetic run-level error for incomplete runs. Existing saved statuses are not migrated.
+- The CLI rejects suite job matrices, suite flow references, and `--suite` combined with `--case`, `--tag`, or `--flow`; the desktop case runner also rejects suite flow references. Review CI selectors before upgrading. The separate NX command sweep remains partial and does not write requested JUnit or Markdown files.
 - Jarvis is not an ATF screen. The sidebar is Tests, Flows, Workforce, Wiki, AI, and Skills. An old `/jarvis` address opens Workforce. AI Connection Manager has no Jarvis model or Jarvis connection.
 - The Test Lead uses Cursor with the account default (**Cursor · auto**). Every other employee uses Model Router (**JEV**) with no pinned provider. Opening a library applies that choice.
 - The AI tab no longer lists posting-destination readiness (Buffer, Bluesky, LinkedIn, and the rest). Providers is the model connection list.

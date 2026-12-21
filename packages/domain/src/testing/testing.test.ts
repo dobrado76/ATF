@@ -85,6 +85,23 @@ describe('testing domain store & validation', () => {
     expect(listTestTargets(root)).toHaveLength(0);
   });
 
+  it('blocks case deletion while a suite references it or a suite cannot be read', () => {
+    const root = tempRoot();
+    const tc = saveTestCase(root, { id: 'TC-GUARD', title: 'Guarded case', kind: 'cli', command: 'echo test' });
+    if (!tc.ok) throw new Error(tc.errors.join(' '));
+    const suite = saveTestSuite(root, { name: 'Guard suite', caseIds: [tc.testCase.id] });
+    if (!suite.ok) throw new Error(suite.errors.join(' '));
+    expect(deleteTestCase(root, tc.testCase.id)).toBe(false);
+    expect(listTestCases(root)).toHaveLength(1);
+    expect(deleteTestSuite(root, suite.suite.id)).toBe(true);
+    const corrupt = path.join(root, 'testing', 'suites', 'broken.json');
+    fs.writeFileSync(corrupt, '{invalid');
+    expect(deleteTestCase(root, tc.testCase.id)).toBe(false);
+    expect(listTestCases(root)).toHaveLength(1);
+    fs.unlinkSync(corrupt);
+    expect(deleteTestCase(root, tc.testCase.id)).toBe(true);
+  });
+
   it('evaluates JSON dot-path assertions accurately', () => {
     const payload = { ok: true, data: { items: [{ id: 42, label: 'alpha-beta' }] }, count: 5 };
     const results = evaluateJsonAssertions(payload, [

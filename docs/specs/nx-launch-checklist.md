@@ -1,6 +1,6 @@
 # NX launch checklist
 
-Audit of the ATF repository against a day-one tester checklist. No IntelliCAD run. Nothing in this review was added to the product.
+Historical audit of the ATF repository against a day-one tester checklist. No IntelliCAD run. Nothing in this review was added to the product. The counts, capability rows, and example descriptions below are a snapshot of the December 2026 audit, not a current feature inventory; later releases added suite purposes, release records, and seeded NX examples. See [configuration](../configuration.md#headless-ci), [user guide](../user-guide.md#tests--flows), and the [roadmap](../roadmap.md) for current descriptions and limitations.
 
 This file is the git copy of the Cursor Canvas `nx-launch-checklist`. GitHub and GitHub Copilot can read it. The Canvas is Cursor-only and is not in the repository.
 

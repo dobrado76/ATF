@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './caseEditor.css';
 import {
   Activity,
@@ -37,6 +38,7 @@ import type {
 import { hasMmg } from '../../mmg/api';
 import { useAppStore } from '../../state/appStore';
 import { flashStatus } from '../../state/statusBar';
+import { CaseExecutionReview } from './CaseExecutionReview';
 
 type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects';
 
@@ -95,6 +97,9 @@ export function TestsPage() {
   const libraryOpen = useAppStore((s) => Boolean(s.status?.open));
   const libraryRoot = useAppStore((s) => s.status?.root ?? '');
   const appReady = useAppStore((s) => s.ready);
+  const [searchParams] = useSearchParams();
+  const requestedCaseId = searchParams.get('case') ?? '';
+  const deletionReview = searchParams.get('intent') === 'delete';
 
   const [tab, setTab] = useState<TabKey>('cases');
   const [targets, setTargets] = useState<TestTarget[]>([]);
@@ -104,6 +109,7 @@ export function TestsPage() {
   const [objects, setObjects] = useState<UiObject[]>([]);
   const [analytics, setAnalytics] = useState<TestAnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(false);
+  const [reviewRunError, setReviewRunError] = useState<{ libraryRoot: string; caseId: string; message: string } | null>(null);
 
   // Object Repository + UIA Spy state
   const [oName, setOName] = useState('');
@@ -113,6 +119,7 @@ export function TestsPage() {
   const [spyPattern, setSpyPattern] = useState('');
   const [spyResults, setSpyResults] = useState<{ windowTitle: string; controls: Array<{ name: string; automationId: string; controlType: string; uiaSelector: string }> } | null>(null);
   const [spying, setSpying] = useState(false);
+  const [openWindows, setOpenWindows] = useState<Array<{ title: string; processName: string; processId: number }>>([]);
 
   // Target form state
   const [editingTargetId, setEditingTargetId] = useState<string | null>(null);
@@ -126,6 +133,9 @@ export function TestsPage() {
   const [tProfileName, setTProfileName] = useState('');
   const [tTemplateName, setTTemplateName] = useState('');
   const [tAlternateExe, setTAlternateExe] = useState('');
+  const [tLaunchArgs, setTLaunchArgs] = useState('');
+  const [launchTest, setLaunchTest] = useState<{ ok: boolean; message: string } | null>(null);
+  const [launchTesting, setLaunchTesting] = useState(false);
   const [healthStatus, setHealthStatus] = useState<Record<string, { ok: boolean; message: string }>>({});
 
   // Case form state
@@ -167,6 +177,7 @@ export function TestsPage() {
   const [sDesc, setSDesc] = useState('');
   const [sTargetId, setSTargetId] = useState('');
   const [sCaseIds, setSCaseIds] = useState<string[]>([]);
+  const [sJobs, setSJobs] = useState<Array<{ id: string; name: string; variablesText: string }>>([]);
   const [sStopOnFailure, setSStopOnFailure] = useState(false);
   const [sPurpose, setSPurpose] = useState<TestSuite['purpose']>('smoke');
   const [approvedBy, setApprovedBy] = useState('tester');
@@ -267,6 +278,8 @@ export function TestsPage() {
     setTProfileName('');
     setTTemplateName('');
     setTAlternateExe('');
+    setTLaunchArgs('');
+    setLaunchTest(null);
   };
 
   const handleSaveTarget = async (e: React.FormEvent) => {
@@ -283,6 +296,7 @@ export function TestsPage() {
       profileName: tProfileName.trim() || undefined,
       templateName: tTemplateName.trim() || undefined,
       alternateExecutablePath: tAlternateExe.trim() || undefined,
+      launchArgs: tLaunchArgs.trim() ? tLaunchArgs.trim().split(/\s+/) : undefined,
     });
     if (!res.ok) {
       flashStatus(res.errors.join(' '));
@@ -447,16 +461,50 @@ export function TestsPage() {
     void loadAll();
   };
 
-  const handleRunCase = async (tc: TestCase) => {
+  const handleDeleteCase = async (id: string) => {
+    try {
+      const [currentCases, currentSuites] = await Promise.all([window.mmg.testing.listCases(), window.mmg.testing.listSuites()]);
+      const current = currentCases.find((item) => item.id === id);
+      if (!current) {
+        flashStatus(`Test case ${id} was not found. No case was deleted.`);
+        void loadAll();
+        return;
+      }
+      const references = currentSuites.filter((suite) => suite.caseIds.includes(id));
+      if (references.length) {
+        flashStatus(`Cannot delete "${current.title}" while referenced by: ${references.map((suite) => suite.name).join(', ')}.`);
+        return;
+      }
+      if (!window.confirm(`Permanently delete test case "${current.title}" (${current.id})? Existing run history will be kept. This cannot be undone.`)) return;
+      const deleted = await window.mmg.testing.deleteCase(current.id);
+      flashStatus(deleted ? `Deleted "${current.title}".` : `Could not delete "${current.title}". Check suite references and reload Tests.`);
+      void loadAll();
+    } catch (error) {
+      flashStatus(`Could not delete test case: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleRunCase = async (tc: TestCase, reviewed = false) => {
+    if (reviewed) setReviewRunError(null);
     setTab('runs');
-    const promise = window.mmg.testing.runCases({
-      suiteName: tc.title,
-      targetId: tc.targetId,
-      caseIds: [tc.id],
-    });
-    const run = await promise;
-    setSelectedRunId(run.id);
-    flashStatus(`Run ${run.id}: ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total} passed).`);
+    try {
+      const commandCase = ['cli', 'vitest', 'playwright'].includes(tc.kind);
+      const run = await window.mmg.testing.runCases({
+        suiteName: tc.title,
+        targetId: tc.targetId,
+        caseIds: [tc.id],
+        ...(reviewed && commandCase ? { reviewedCommand: { libraryRoot, testCase: tc, target: targets.find((target) => target.id === tc.targetId) } } : {}),
+      });
+      setSelectedRunId(run.id);
+      flashStatus(`Run ${run.id}: ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total} passed).`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (reviewed) {
+        setReviewRunError({ libraryRoot, caseId: tc.id, message });
+        setTab('cases');
+      }
+      flashStatus(`Test run request failed: ${message}`);
+    }
   };
 
   // ── Suite Actions ─────────────────────────────────────────────────────────
@@ -466,6 +514,7 @@ export function TestsPage() {
     setSDesc('');
     setSTargetId('');
     setSCaseIds([]);
+    setSJobs([]);
     setSStopOnFailure(false);
     setSPurpose('smoke');
   };
@@ -478,6 +527,23 @@ export function TestsPage() {
       description: sDesc.trim() || undefined,
       targetId: sTargetId || undefined,
       caseIds: sCaseIds,
+      jobs: sJobs
+        .filter((j) => j.name.trim())
+        .map((j) => ({
+          id: j.id,
+          name: j.name.trim(),
+          variables: Object.fromEntries(
+            j.variablesText
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter((line) => line.includes('='))
+              .map((line) => {
+                const idx = line.indexOf('=');
+                return [line.slice(0, idx).trim(), line.slice(idx + 1).trim()] as [string, string];
+              })
+              .filter(([key]) => key),
+          ),
+        })),
       stopOnFailure: sStopOnFailure,
       purpose: sPurpose,
     });
@@ -492,12 +558,16 @@ export function TestsPage() {
 
   const handleRunSuite = async (suite: TestSuite) => {
     setTab('runs');
-    const run = await window.mmg.testing.runCases({
-      suiteId: suite.id,
-      caseIds: suite.caseIds,
-    });
-    setSelectedRunId(run.id);
-    flashStatus(`Suite "${suite.name}": ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total}).`);
+    try {
+      const run = await window.mmg.testing.runCases({
+        suiteId: suite.id,
+        caseIds: suite.caseIds,
+      });
+      setSelectedRunId(run.id);
+      flashStatus(`Suite "${suite.name}": ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total}).`);
+    } catch (error) {
+      flashStatus(`Could not start suite: ${error instanceof Error ? error.message : String(error)}`);
+    }
   };
 
   const handleCopyExport = async (kind: 'junit' | 'markdown', runId: string) => {
@@ -619,13 +689,60 @@ export function TestsPage() {
             {(tKind === 'windows_desktop' || tKind === 'electron') && (
               <>
                 <label style={{ fontSize: 12 }}>
-                  Executable path
-                  <input value={tExecPath} onChange={(e) => setTExecPath(e.target.value)} placeholder="C:\Path\To\App.exe" style={{ width: '100%', marginTop: 4 }} />
+                  Application (.exe)
+                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                    <input value={tExecPath} onChange={(e) => setTExecPath(e.target.value)} placeholder="C:\Path\To\App.exe" style={{ flex: 1 }} />
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={async () => {
+                        const picked = await window.mmg.shell.pickFiles({
+                          title: 'Select the application to test',
+                          filters: [{ name: 'Applications', extensions: ['exe', 'bat', 'cmd', 'lnk'] }],
+                        });
+                        if (picked[0]) setTExecPath(picked[0]);
+                      }}
+                    >
+                      Browse…
+                    </button>
+                  </div>
                 </label>
                 <label style={{ fontSize: 12 }}>
-                  Window title pattern (for Computer Use lock)
+                  Launch arguments (optional)
+                  <input value={tLaunchArgs} onChange={(e) => setTLaunchArgs(e.target.value)} placeholder="/nosplash" style={{ width: '100%', marginTop: 4 }} />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Window title to wait for (optional)
                   <input value={tWindowTitle} onChange={(e) => setTWindowTitle(e.target.value)} placeholder="My App" style={{ width: '100%', marginTop: 4 }} />
                 </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={launchTesting || !tExecPath.trim()}
+                    onClick={async () => {
+                      setLaunchTesting(true);
+                      setLaunchTest(null);
+                      try {
+                        setLaunchTest(
+                          await window.mmg.testing.testLaunchTarget({
+                            executablePath: tExecPath.trim(),
+                            launchArgs: tLaunchArgs.trim() ? tLaunchArgs.trim().split(/\s+/) : undefined,
+                            workingDirectory: tWorkDir.trim() || undefined,
+                            windowTitlePattern: tWindowTitle.trim() || undefined,
+                          }),
+                        );
+                      } finally {
+                        setLaunchTesting(false);
+                      }
+                    }}
+                  >
+                    {launchTesting ? 'Launching…' : 'Test launch'}
+                  </button>
+                  {launchTest && (
+                    <span style={{ fontSize: 12, color: launchTest.ok ? '#4ade80' : '#f87171' }}>{launchTest.message}</span>
+                  )}
+                </div>
               </>
             )}
             <label style={{ fontSize: 12 }}>
@@ -698,6 +815,8 @@ export function TestsPage() {
                         setTProfileName(t.profileName ?? '');
                         setTTemplateName(t.templateName ?? '');
                         setTAlternateExe(t.alternateExecutablePath ?? '');
+                        setTLaunchArgs((t.launchArgs ?? []).join(' '));
+                        setLaunchTest(null);
                       }}
                     >
                       Edit
@@ -723,6 +842,30 @@ export function TestsPage() {
       {/* ── CASES TAB ───────────────────────────────────────────────────────── */}
       {tab === 'cases' && (
         <div style={{ minWidth: 0 }}>
+          {requestedCaseId && (
+            <section className="card" style={{ padding: 16, marginBottom: 12 }} aria-label="Requested test case review">
+              <h3>Requested test case review</h3>
+              {(() => {
+                const requested = cases.find((tc) => tc.id === requestedCaseId);
+                if (!requested) return <p>{loading ? 'Loading test case…' : `Test case ${requestedCaseId} was not found in this library.`}</p>;
+                return <>
+                  {deletionReview ? <>
+                    <p><strong>{requested.title}</strong> ({requested.id}) — {KIND_LABELS[requested.kind]}</p>
+                    <p>Opening this review does not delete the case. Deletion requires your confirmation.</p>
+                  </> : <CaseExecutionReview
+                    testCase={requested}
+                    target={targets.find((target) => target.id === requested.targetId)}
+                    loading={loading}
+                    runError={reviewRunError?.libraryRoot === libraryRoot && reviewRunError.caseId === requested.id ? reviewRunError.message : undefined}
+                    onRefresh={() => { setReviewRunError(null); void loadAll(); }}
+                    onRun={() => void handleRunCase(requested, true)}
+                  />}
+                  <button type="button" className="btn btn-secondary" onClick={() => openCaseEditor(requested)}>Review or edit case</button>
+                  {deletionReview && <button type="button" className="btn btn-secondary" onClick={() => void handleDeleteCase(requested.id)}>Delete case…</button>}
+                </>;
+              })()}
+            </section>
+          )}
           <dialog ref={caseDialog} className="modal-dialog test-case-editor" aria-labelledby="case-editor-heading"
             onCancel={(event) => { if (savingCase) event.preventDefault(); }}>
           <form onSubmit={handleSaveCase}>
@@ -1021,10 +1164,8 @@ export function TestsPage() {
                           <button
                             type="button"
                             className="btn btn-secondary"
-                            onClick={async () => {
-                              await window.mmg.testing.deleteCase(tc.id);
-                              void loadAll();
-                            }}
+                            aria-label={`Delete ${tc.title}`}
+                            onClick={() => void handleDeleteCase(tc.id)}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -1103,6 +1244,45 @@ export function TestsPage() {
                 )}
               </div>
             </div>
+            <div style={{ fontSize: 12 }}>
+              Jobs ({sJobs.length}) — every case runs once per job
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+                {sJobs.map((job, idx) => (
+                  <div key={job.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 8, borderRadius: 6, border: '1px solid var(--border, rgba(255,255,255,0.1))' }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        value={job.name}
+                        onChange={(e) => setSJobs((prev) => prev.map((j, i) => (i === idx ? { ...j, name: e.target.value } : j)))}
+                        placeholder="Job name, e.g. Two storey house"
+                        style={{ flex: 1 }}
+                      />
+                      <button type="button" className="btn btn-secondary" onClick={() => setSJobs((prev) => prev.filter((_, i) => i !== idx))}>
+                        Remove
+                      </button>
+                    </div>
+                    <textarea
+                      value={job.variablesText}
+                      onChange={(e) => setSJobs((prev) => prev.map((j, i) => (i === idx ? { ...j, variablesText: e.target.value } : j)))}
+                      placeholder={'One per line, e.g.\ndrawing=C:\\Jobs\\TwoStorey.dwg'}
+                      rows={3}
+                      style={{ fontFamily: 'monospace', fontSize: 11 }}
+                    />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setSJobs((prev) => [...prev, { id: `job_${Date.now()}_${prev.length}`, name: '', variablesText: '' }])}
+                >
+                  <Plus size={14} /> Add job
+                </button>
+                {sJobs.length > 0 && sCaseIds.length > 0 && (
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {sCaseIds.length} case{sCaseIds.length === 1 ? '' : 's'} × {sJobs.length} job{sJobs.length === 1 ? '' : 's'} = {sCaseIds.length * sJobs.length} runs
+                  </span>
+                )}
+              </div>
+            </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="btn btn-primary">
                 <Plus size={14} /> {editingSuiteId ? 'Update Suite' : 'Create Suite'}
@@ -1127,6 +1307,7 @@ export function TestsPage() {
                     <div style={{ fontWeight: 600, fontSize: 15 }}>{s.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                       {s.caseIds.length} case{s.caseIds.length === 1 ? '' : 's'}
+                      {s.jobs?.length ? ` × ${s.jobs.length} job${s.jobs.length === 1 ? '' : 's'}` : ''}
                       {s.description ? ` · ${s.description}` : ''}
                     </div>
                   </div>
@@ -1144,6 +1325,13 @@ export function TestsPage() {
                         setSPurpose(s.purpose ?? 'smoke');
                         setSTargetId(s.targetId ?? '');
                         setSCaseIds(s.caseIds);
+                        setSJobs(
+                          (s.jobs ?? []).map((j) => ({
+                            id: j.id,
+                            name: j.name,
+                            variablesText: Object.entries(j.variables).map(([k, v]) => `${k}=${v}`).join('\n'),
+                          })),
+                        );
                         setSStopOnFailure(Boolean(s.stopOnFailure));
                       }}
                     >
@@ -1570,6 +1758,26 @@ export function TestsPage() {
                 Read-only inspection of any open Windows desktop application&apos;s UI Automation tree.
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
+                <select
+                  aria-label="Open windows"
+                  value=""
+                  onFocus={() => {
+                    void window.mmg.testing.listOpenWindows().then((res) => {
+                      if (res.ok) setOpenWindows(res.windows);
+                    });
+                  }}
+                  onChange={(e) => {
+                    if (e.target.value) setSpyPattern(e.target.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+                  }}
+                  style={{ maxWidth: 190 }}
+                >
+                  <option value="">Pick open window…</option>
+                  {openWindows.map((w) => (
+                    <option key={`${w.processId}-${w.title}`} value={w.title}>
+                      {w.title} ({w.processName})
+                    </option>
+                  ))}
+                </select>
                 <input
                   value={spyPattern}
                   onChange={(e) => setSpyPattern(e.target.value)}

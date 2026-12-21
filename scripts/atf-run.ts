@@ -3,13 +3,15 @@
  * Usage:
  *   node --import tsx scripts/atf-run.ts --library <path> [--suite <suiteId>] [--case <caseId>] [--tag <tag>] [--flow <flowId> --row <index>] [--junit <report.xml>] [--markdown <report.md>]
  * Exit codes:
- *   0 = passed
+ *   0 = all selected required validation passed
  *   1 = product_failure (deterministic assertion or golden diff failed)
- *   2 = infra / fixture / licence / timeout / config error
+ *   2 = incomplete validation / infra / fixture / licence / timeout / config error
  */
 import { spawn } from 'node:child_process';
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import {
   buildFlowRowRerunCommand,
   buildRerunCommand,
@@ -27,6 +29,7 @@ import {
   getTestFlow,
   getTestSuite,
   getTestTarget,
+  getRunVerdict,
   nxCaseFromFlowNode,
   listTestCases,
   listTestRuns,
@@ -72,9 +75,21 @@ const markdownPath = argValue('--markdown');
 const resolvedRoot = path.resolve(libraryRoot);
 const runId = makeTestingId('RUN');
 
+if (suiteId && (caseIdArg || tagArg || flowIdArg)) {
+  console.error('Combining --suite with --case, --tag, or --flow is not supported. No test was run.');
+  process.exit(2);
+}
 const suite = suiteId ? getTestSuite(resolvedRoot, suiteId) : undefined;
 if (suiteId && !suite) {
   console.error(`Suite ${suiteId} not found in ${resolvedRoot}`);
+  process.exit(2);
+}
+if (!flowIdArg && !caseIdArg && suite?.flowIds?.length) {
+  console.error('Suite flow references are not supported by the headless case runner. No test was run.');
+  process.exit(2);
+}
+if (!flowIdArg && !caseIdArg && suite?.jobs?.length) {
+  console.error('Suite job matrices are not supported by the headless case runner. No test was run.');
   process.exit(2);
 }
 
@@ -87,7 +102,16 @@ if (caseIdArg) {
   }
   cases = [single];
 } else if (suite) {
-  cases = suite.caseIds.map((id) => getTestCase(resolvedRoot, id)).filter((c): c is TestCase => Boolean(c));
+  const missing: string[] = [];
+  for (const id of suite.caseIds) {
+    const testCase = getTestCase(resolvedRoot, id);
+    if (testCase) cases.push(testCase);
+    else missing.push(id);
+  }
+  if (missing.length) {
+    console.error(`Suite ${suite.id} references missing cases: ${missing.join(', ')}. No test was run.`);
+    process.exit(2);
+  }
 } else {
   cases = listTestCases(resolvedRoot).filter((c) => c.status === 'active');
 }
@@ -387,7 +411,7 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
     for (const entry of rows) {
       combined.push(await runNxCaseCli(applyDataRowToNxCase(tc, entry.row, entry.label), target));
     }
-    const failedIndex = combined.findIndex((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failedIndex = combined.findIndex((r) => r.status !== 'passed');
     const failed = failedIndex >= 0 ? combined[failedIndex] : undefined;
     const last = combined[combined.length - 1]!;
     return {
@@ -468,7 +492,12 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
       const timeoutMs = tc.timeoutMs ?? 120_000;
       const child = spawn(tc.command!, {
         cwd: tc.workingDirectory || target?.workingDirectory || process.cwd(),
-        env: { ...process.env, ...(target?.env ?? {}) },
+        env: {
+          ...process.env,
+          ...(target?.env ?? {}),
+          ATF_LIBRARY_ROOT: resolvedRoot,
+          ATF_WORKSPACE_ROOT: process.env.ATF_WORKSPACE_ROOT?.trim() || process.cwd(),
+        },
         shell: true,
       });
       const timer = setTimeout(() => {
@@ -639,7 +668,7 @@ async function main() {
     suiteId: suite?.id,
     suiteName: suite?.name ?? (caseIdArg ? `Case ${caseIdArg}` : 'Headless CI Run'),
     targetId: suite?.targetId,
-    status: counts.error > 0 ? 'error' : counts.failed > 0 ? 'failed' : 'passed',
+    status: getRunVerdict(counts),
     buildMetadata: {
       commitSha: process.env.GITHUB_SHA || process.env.GIT_COMMIT,
       productVersion: process.env.ATF_PRODUCT_VERSION,
@@ -680,7 +709,7 @@ async function main() {
   }
 
   if (run.status === 'passed') process.exit(0);
-  process.exit(hasInfraError ? 2 : 1);
+  process.exit(run.status === 'error' || hasInfraError ? 2 : 1);
 }
 
 void main();

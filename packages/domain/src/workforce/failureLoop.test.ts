@@ -11,6 +11,7 @@ import {
   captureHarnessMiss,
   classifyFailure,
   closeConfirmedRepair,
+  confirmInvestigationCause,
   confirmRepairReady,
   noteRepairJobFailed,
   queueCoverageGaps,
@@ -65,11 +66,18 @@ function readTasks(root: string): Array<Record<string, unknown>> {
   return fs.readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as Record<string, unknown>);
 }
 
+function identifyLauncherAsAtfDefect(root: string): void {
+  const dir = path.join(root, 'testing', 'cases');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'TC-LAUNCH.json'), JSON.stringify({ id: 'TC-LAUNCH', tags: ['atf-defect'] }));
+}
+
 describe('failure routing', () => {
-  it('routes a mislabeled modal to an ATF repair and an NX assertion to the NX team', () => {
+  it('routes explicitly identified ATF defects to engineering and NX assertions to the NX team', () => {
     expect(classifyFailure({
       caseId: 'TC-1',
       failureCategory: 'product_failure',
+      tags: ['atf-defect'],
       errorMessage: 'Runner reports a launcher failure when NX has reached an unexpected modal',
     })).toMatchObject({ cause: 'atf_defect', route: 'software_engineer', repair: true });
     expect(classifyFailure({
@@ -83,9 +91,90 @@ describe('failure routing', () => {
     expect(classifyFailure({ caseId: 'TC-1', seenPassAndFail: true, failureCategory: 'product_failure' })).toMatchObject({ cause: 'flaky', repair: false });
   });
 
+  it('does not turn a successfully executed product failure into an ATF repair from text or folder names', () => {
+    expect(classifyFailure({
+      caseId: 'TC-PRODUCT',
+      kind: 'nx_adapter',
+      failureCategory: 'product_failure',
+      folder: 'ATF tests',
+      errorMessage: 'launcher opened an unexpected modal',
+    })).toMatchObject({ cause: 'nx_defect', repair: false });
+    expect(classifyFailure({
+      caseId: 'TC-OTHER-PRODUCT',
+      kind: 'cli',
+      failureCategory: 'product_failure',
+      folder: 'ATF tests',
+      errorMessage: 'launcher opened an unexpected modal',
+    })).toMatchObject({ cause: 'inconclusive', route: 'test_lead', repair: false });
+    expect(classifyFailure({
+      caseId: 'TC-OTHER-PRODUCT',
+      failureCategory: 'product_failure',
+      causeConfirmed: 'atf_defect',
+    })).toMatchObject({ cause: 'atf_defect', repair: true });
+  });
+
+  it('does not create an engineering repair for repeated unclassified product failures', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    saveTestRun(root, failingRun('RUN-A', 'The product launcher displayed a modal', 'aaa'));
+    saveTestRun(root, failingRun('RUN-B', 'The product launcher displayed a modal', 'aaa'));
+    const tasks = readTasks(root);
+    expect(tasks.filter((task) => (task.fields as { loop?: string })?.loop === 'repair')).toHaveLength(0);
+    expect(tasks.some((task) => (task.fields as { loop?: string; cause?: string })?.loop === 'investigation'
+      && (task.fields as { cause?: string }).cause === 'inconclusive')).toBe(true);
+  });
+
+  it('records an evidence-backed ATF diagnosis and creates only an approval-gated reproducible repair', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    saveTestRun(root, failingRun('RUN-A', 'Runner omitted the assertion result', 'aaa'));
+    const investigation = readTasks(root).find((task) => (task.fields as { loop?: string })?.loop === 'investigation')!;
+    const taskId = String(investigation.id);
+    expect(confirmInvestigationCause(root, { taskId, cause: 'atf_defect', evidence: ' ' }).ok).toBe(false);
+    const first = confirmInvestigationCause(root, { taskId, cause: 'atf_defect', evidence: 'The runner log shows the assertion was not executed.' });
+    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(first.message);
+    expect(first.repair).toBeUndefined();
+    expect(readTasks(root).find((task) => task.id === taskId)?.fields).toMatchObject({
+      causeConfirmed: 'atf_defect', causeEvidence: 'The runner log shows the assertion was not executed.',
+    });
+    expect(confirmInvestigationCause(root, { taskId, cause: 'atf_defect', evidence: 'Replacement text' }).ok).toBe(true);
+    expect(readTasks(root).find((task) => task.id === taskId)?.fields).toMatchObject({
+      causeEvidence: 'The runner log shows the assertion was not executed.',
+    });
+    saveTestRun(root, failingRun('RUN-B', 'Runner omitted the assertion result', 'aaa'));
+    const repair = readTasks(root).find((task) => (task.fields as { loop?: string })?.loop === 'repair');
+    expect(repair?.assignment).toMatchObject({ lifecycle: 'awaiting_approval', workKind: 'software' });
+    expect(confirmInvestigationCause(root, { taskId, cause: 'nx_defect', evidence: 'Changed diagnosis' }).ok).toBe(false);
+  });
+
+  it('does not count different failures or unknown builds as reproductions', () => {
+    for (const commit of ['aaa', undefined]) {
+      const root = tempDir();
+      initLibrary({ root, name: 'ATF' });
+      saveTestRun(root, failingRun('RUN-A', 'Runner omitted the assertion result', commit));
+      const task = readTasks(root).find((item) => (item.fields as { loop?: string })?.loop === 'investigation')!;
+      expect(confirmInvestigationCause(root, { taskId: String(task.id), cause: 'atf_defect', evidence: 'Runner log shows the missing assertion.' }).ok).toBe(true);
+      saveTestRun(root, failingRun('RUN-B', commit ? 'A different failure occurred' : 'Runner omitted the assertion result', commit));
+      expect(readTasks(root).filter((item) => (item.fields as { loop?: string })?.loop === 'repair')).toHaveLength(0);
+    }
+  });
+
+  it('keeps a confirmed product failure out of Engineering', () => {
+    const root = tempDir();
+    initLibrary({ root, name: 'ATF' });
+    saveTestRun(root, failingRun('RUN-A', 'Incorrect product result', 'aaa'));
+    saveTestRun(root, failingRun('RUN-B', 'Incorrect product result', 'aaa'));
+    const task = readTasks(root).find((item) => (item.fields as { loop?: string })?.loop === 'investigation')!;
+    const confirmed = confirmInvestigationCause(root, { taskId: String(task.id), cause: 'nx_defect', evidence: 'The test completed correctly; product output differs.' });
+    expect(confirmed.ok).toBe(true);
+    expect(readTasks(root).filter((item) => (item.fields as { loop?: string })?.loop === 'repair')).toHaveLength(0);
+  });
+
   it('creates one repair task for a reproducible ATF defect and updates it when the failure repeats', () => {
     const root = tempDir();
     initLibrary({ root, name: 'ATF' });
+    identifyLauncherAsAtfDefect(root);
     saveTestRun(root, failingRun('RUN-A', 'Runner reports a launcher failure at an unexpected modal', 'aaa'));
     saveTestRun(root, failingRun('RUN-B', 'Runner reports a launcher failure at an unexpected modal', 'aaa'));
     const tasks = readTasks(root);
@@ -162,6 +251,7 @@ describe('failure routing', () => {
   it('treats a pass on an older build as a regression and waits for a second failure on the new build', () => {
     const root = tempDir();
     initLibrary({ root, name: 'ATF' });
+    identifyLauncherAsAtfDefect(root);
     saveTestRun(root, { ...failingRun('RUN-OLD', 'Runner reports a launcher failure at an unexpected modal', 'old'), status: 'passed', counts: { total: 1, passed: 1, failed: 0, skipped: 0, blocked: 0, error: 0 }, results: [{ ...failingRun('RUN-OLD', 'ok').results[0]!, status: 'passed', failureCategory: undefined, errorMessage: undefined }] });
     saveTestRun(root, failingRun('RUN-NEW', 'Runner reports a launcher failure at an unexpected modal', 'new'));
     const tasks = readTasks(root);

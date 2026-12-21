@@ -631,7 +631,7 @@ export * from './workLogMilestones.js';
 export * from './workLogMilestonesStore.js';
 export * from './statusBubbleAggregation.js';
 export * from './systemBubblePresentation.js';
-export { confirmRepairReady, noteRepairJobFailed } from './failureLoop.js';
+export { confirmInvestigationCause, confirmRepairReady, noteRepairJobFailed, type FailureCause } from './failureLoop.js';
 export { ensureWorkforceDepartments } from './testDesk.js';
 export { markRepairJob, noteRepairMerged, prepareRepairDispatch, repairMergeGate } from './repairDispatch.js';
 export * from './amendAssignment.js';

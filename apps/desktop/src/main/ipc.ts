@@ -23,6 +23,7 @@ import {
 import { libraryService } from './libraryService.js';
 import { testRunnerService } from './testing/testRunnerService.js';
 import { flowRunnerService } from './testing/flowRunnerService.js';
+import { startUiaRecorder, stopUiaRecorder } from './testing/uiaRecorderDriver.js';
 import {
   buildInstallAuthRequest,
   getInstallAuthState,
@@ -3742,7 +3743,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     testRunnerService.listRuns(typeof limit === 'number' ? limit : 50),
   );
   ipcMain.handle(IPC.testingGetRun, (_event, runId: unknown) => testRunnerService.getRun(String(runId ?? '')));
-  ipcMain.handle(IPC.testingDeleteRun, (_event, runId: unknown) => testRunnerService.deleteRun(String(runId ?? '')));
+  ipcMain.handle(IPC.testingDeleteRun, (_event, runId: unknown) =>
+    typeof runId === 'string' ? testRunnerService.deleteRun(runId) : false,
+  );
   ipcMain.handle(IPC.testingRunCases, (_event, input: unknown) =>
     testRunnerService.runCases(input as Parameters<typeof testRunnerService.runCases>[0]),
   );
@@ -3815,5 +3818,16 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     testRunnerService.readUiaProperties(input),
   );
   ipcMain.handle(IPC.testingSampleFocusedUia, () => testRunnerService.sampleFocusedUia());
+  ipcMain.handle(IPC.testingListOpenWindows, () => testRunnerService.listOpenWindows());
+  ipcMain.handle(IPC.testingStartUiaRecorder, () =>
+    startUiaRecorder((ev) => {
+      const win = getWindow();
+      if (win && !win.isDestroyed()) win.webContents.send(IPC.eventsTestingUiaRecordSample, ev);
+    }),
+  );
+  ipcMain.handle(IPC.testingStopUiaRecorder, () => stopUiaRecorder());
+  ipcMain.handle(IPC.testingTestLaunchTarget, (_event, input) =>
+    testRunnerService.testLaunchTarget(input as Parameters<typeof testRunnerService.testLaunchTarget>[0]),
+  );
   ipcMain.handle(IPC.testingCompileUiaRecording, (_event, input) => flowRunnerService.compileUiaRecording(input));
 }

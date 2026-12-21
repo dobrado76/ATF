@@ -42,7 +42,7 @@ Restart the Electron app after pulling the flat sidebar. The list is Tests, Flow
 
 ## CLI skipped my visual flow or Windows UIA case
 
-`scripts/atf-run.ts` is model-free. A `flow` or `computer_use` **case** is skipped. `--flow <id> --row <n>` is an **NX command sweep**: the result title says so, and a pass covers NX command nodes only. Run UIA and viewport clicks from **Flows**. A viewport click needs `nxRpcUrl` so ATF can read the selection after the click. Projection-only steps say the selection was not queried.
+`scripts/atf-run.ts` is model-free. A `flow`, `computer_use`, or manual **case** is skipped in the standard case runner, so the run is an error and exits 2 even if other selected cases passed. Review the saved results and run the required validation in an appropriate desktop workflow rather than ignoring the exit code. `--flow <id> --row <n>` is a separate **NX command sweep**: it does not execute the full graph, its aggregation can treat skipped NX node results as passing, and it does not write requested `--junit` or `--markdown` files. Run UIA and viewport clicks from **Flows**. A viewport click needs `nxRpcUrl` so ATF can read the selection after the click. Projection-only steps say the selection was not queried.
 
 ## Drawing fixture missing before launch
 

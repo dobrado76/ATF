@@ -217,6 +217,19 @@ describe('resolveDispatchExecutionPath', () => {
     expect(fix.outcome).toBe('routed');
     if (fix.outcome === 'routed') expect(fix.targetEmployee.id).toBe('eng');
 
+    for (const requestText of [
+      'Add a desktop automation modality\nVerify the capability with regression tests.',
+      'Implement a new testing framework',
+      'Fix computer use',
+    ]) {
+      const capability = resolveAssignmentRouting({ snapshot, requestedEmployee: lead, requestText });
+      expect(capability.outcome).toBe('routed');
+      if (capability.outcome === 'routed') {
+        expect(capability.targetEmployee.id).toBe('eng');
+        expect(capability.workKind).toBe('software');
+      }
+    }
+
     const authored = resolveAssignmentRouting({
       snapshot,
       requestedEmployee: script,

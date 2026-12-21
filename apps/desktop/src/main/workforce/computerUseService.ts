@@ -327,9 +327,26 @@ export const computerUseService = {
       return { ok: false, code: 'NOT_FOUND', message: `Unknown Computer Use session ${sessionId}.`, durationMs: 0 };
     }
 
+    const inactiveResult = (): ComputerUseActionResult | undefined => {
+      if (live.summary.status === 'running' && !live.emergencyStopped) return undefined;
+      return {
+        ok: false,
+        code: live.summary.status === 'pending_approval' ? 'HITL_APPROVAL_REQUIRED' : 'SESSION_STOPPED',
+        message: live.summary.status === 'pending_approval'
+          ? 'Computer Use requires human approval before any action.'
+          : 'Computer Use session is no longer running.',
+        durationMs: Date.now() - started,
+      };
+    };
+    const inactive = inactiveResult();
+    if (inactive) return inactive;
+
     const activeWindowBounds = live.summary.backend === 'native_desktop'
       ? await getWindowsForegroundBounds()
       : undefined;
+
+    const stoppedWhileChecking = inactiveResult();
+    if (stoppedWhileChecking) return stoppedWhileChecking;
 
     const gate = validateComputerUseAction({
       policy: live.summary.policy,

@@ -228,14 +228,18 @@ export function resolveAssignmentRouting(input: {
   explicitWorkKind?: WorkKind;
 }): RoutingDecision {
   const { snapshot, requestedEmployee, requestText, explicitWorkKind } = input;
-  if (requestsComputerUse(requestText) || testAuthoringSubject(requestText)) {
+  const title = requestText.split(/\r?\n/, 1)[0]?.trim() ?? '';
+  const caseRequest = testAuthoringSubject(title);
+  const capabilityChange = !caseRequest
+    && /^(?:(?:please|can you|could you)\s+)*(?:implement|build|develop|add|extend|fix|repair|enable|integrate|upgrade)\b[^\r\n]*\b(?:framework|capabilit(?:y|ies)|modality|connector|driver|recorder|runner|computer use|desktop automation|uia)\b/i.test(title);
+  if (!capabilityChange && (requestsComputerUse(requestText) || caseRequest)) {
     const desk = findActiveTestDeskAuthor(snapshot, requestText);
     if (desk) {
       if (desk.id === requestedEmployee.id) {
         return { outcome: 'accepted', targetEmployee: requestedEmployee, workKind: 'general' };
       }
       const deskLabel = labelFor(desk, snapshot.positions);
-      const reason = testAuthoringSubject(requestText)
+      const reason = caseRequest
         ? 'the Test Desk authors and runs tests. Engineering only changes software when Test Desk cannot perform this test.'
         : 'this is a Computer Use pass. JEV chooses the model, and the session still waits for your approval.';
       return {
@@ -247,7 +251,7 @@ export function resolveAssignmentRouting(input: {
         reply: `Routed to ${deskLabel} because ${reason}`,
       };
     }
-    if (testAuthoringSubject(requestText)) {
+    if (caseRequest) {
       const reason = 'Test Desk has no active Scripted Tester or Computer Use Operator. Engineering is not used until Test Desk exists and cannot perform the test.';
       return {
         outcome: 'blocked_no_engineer',
@@ -259,7 +263,7 @@ export function resolveAssignmentRouting(input: {
       };
     }
   }
-  const workKind = deriveWorkKindFromRequest(
+  const workKind = capabilityChange ? 'software' : deriveWorkKindFromRequest(
     requestText,
     requestedEmployee.allowedCapabilities ?? [],
     explicitWorkKind,

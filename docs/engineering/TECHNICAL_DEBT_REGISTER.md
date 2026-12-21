@@ -1,0 +1,87 @@
+# Technical debt and findings register
+
+Evidence is from the accessible working tree, whose Git revision is unavailable. Reproduction must use an isolated temporary library, never the user's library. Findings are **OPEN** unless explicitly marked otherwise. P0/P1/P2 definitions follow the programme; confidence indicates evidence, not remediation completeness.
+
+## ATF-AUDIT-001 — Incomplete test selection can report success
+
+- Severity P0; confidence high; type confirmed defect; components CLI/desktop/report consumers.
+- Pre-change evidence: standard CLI and desktop runners determined pass from absence of failures/errors; skipped and blocked cases were separately counted but did not prevent a passing run.
+- Pre-change reproduction: a disposable empty library with `--tag NO_MATCH` produced exit 0, persisted passed and total 0; a disposable manual-only case produced exit 0, passed with 1 skipped.
+- Current status: **PARTIALLY REMEDIATED — VERIFICATION PENDING**. Shared verdicts now fail closed for empty, skipped, blocked and missing results in standard case runners; JUnit adds a run-level error while preserving case skips. The user delegated the compatibility decision. Focused disposable CLI and mocked-Electron desktop tests cover representative paths; see [contract](EXECUTION_CONTRACT.md) and [handover](SESSION_HANDOVER.md).
+- Remaining risk: `testRunnerService.recordManualResult` uses separate aggregation; it can mark a run passed with skipped results, change a stopped run's status, or mark it running when blocked results remain. It saves the run but does not refresh existing release-note JSON/JUnit snapshots. This is source-traced, not dynamically reproduced in this documentation review. Full flow traversal, untraced consumers, optional-exclusion support, historical status migration and independent release eligibility are not established.
+- Acceptance: all entry points, including manual-result updates, and reports are characterized against the selected contract; release snapshots cannot misrepresent their relationship to later edits; incomplete mandatory coverage cannot be represented as release-eligible; broader verification is complete.
+- Dependencies: WP-01, WP-02 and separately gated flow work. Complexity L.
+
+## ATF-AUDIT-002 — Missing suite references
+
+- Severity P1 as an investigation lead, not a confirmed current defect; confidence high for traced paths only.
+- Evidence: `scripts/atf-run.ts:85-99` and `testRunnerService.ts:796-808` reject missing cases before execution; `headlessMissingCases.test.ts` and `testRunnerService.missingCases.test.ts` passed in baseline.
+- Risk: untraced selection or malformed storage paths may still hide records; no blanket conclusion.
+- Remedy/acceptance: enumerate other entry paths and add tests for corruption, missing references and empty filters. Dependency WP-02. Complexity M. Status OPEN investigation, traced-path safeguard verified.
+
+## ATF-AUDIT-003 — Fragmented execution semantics
+
+- Severity P1; confidence high; confirmed architectural weakness.
+- Evidence: command implementations in `scripts/atf-run.ts` and `apps/desktop/src/main/testing/testRunnerService.ts` differ in spawn error handling and buffering. Standard case-run final verdicts now use shared `getRunVerdict`; flow and process execution remain separate.
+- Consequence: behavior and safety can diverge across entry points. Full modality equivalence not tested.
+- Remedy: characterize contracts, extract only verified shared policy/adapter boundaries incrementally. Acceptance: contract tests compare equivalent execution, failures, reports and cancellation. Dependencies WP-02/03. Complexity XL. Verification: case verdict sharing implemented; broader issue remains open.
+
+## ATF-AUDIT-004 — Incomplete process lifecycle control
+
+- Severity P1; confidence high for source behavior, medium for real-world orphan consequences; risk requiring platform verification.
+- Evidence: `testRunnerService.ts:272-288`, `scripts/atf-run.ts:477-503` spawn through shell and kill immediate child on timeout; headless command has no `child.on('error')` in that block. NX spawn uses its own process (`nxAdapterService.ts:184-225`); cancellation propagation not established.
+- Consequence: descendants may survive; spawn failures may be unhandled; precise Windows behavior unverified.
+- Remedy: characterize launch errors, cancellation, ownership, deadlines and bounded process-tree cleanup; Windows Job Objects only if justified.
+- Acceptance: independent Windows tests prove owned descendants terminate, unrelated processes remain, no run reports success after timeout; launch errors are classified and resources released. Dependency WP-03. Complexity L. Verification: static only, no live Windows process-tree test.
+
+## ATF-AUDIT-005 — Partial flows can be mistaken for complete validation
+
+- Severity P0 for silent traversal limit; confidence high statically; type confirmed source defect, dynamic repro pending. CLI subset/report issue P1.
+- Evidence: `flowRunnerService.ts:478-488,1059-1087` caps visits but has no incomplete-queue condition in verdict. `scripts/atf-run.ts:541-624` explicitly labels NX-only sweep and returns 0 when that subset passes; it bypasses normal requested JUnit/Markdown writes at `:681-694`.
+- Consequence: a bounded incomplete graph can report pass; a caller treating sweep exit as full-flow evidence may overclaim coverage, despite explicit summary.
+- Remedy: make truncation explicit/error and require partial mode/capabilities/coverage in machine-readable outputs; reject unsupported report options or implement them.
+- Acceptance: cyclic/visit-limited flow cannot pass as full; partial sweep never claims complete graph and report/exit semantics are tested. Dependencies WP-02/04. Complexity L. Verification: static, live repro pending.
+
+## ATF-AUDIT-006 — Default quality gate omits critical tests
+
+- Severity P1; confidence high; confirmed test-coverage gap.
+- Evidence: `package.json:16` hardcodes five test files, none the audited runner regressions; `test:unit` covers `packages apps/desktop/src` but omits root `tests` unless separately run. `vitest.config.ts:21-29` includes root tests for unrestricted discovery.
+- Consequence: `npm test` can pass without running core runner checks; external CI not assessed.
+- Remedy/acceptance: define fast and PR gates with explicit critical-suite inclusion and missing-test detection; document test harness side effects. Dependency WP-07. Complexity M. Verification: source confirmed.
+
+## ATF-AUDIT-007 — Inherited and cross-domain coupling
+
+- Severity P2; confidence high for coupling, low for obsolescence; architectural weakness.
+- Evidence: `packages/domain/src/testing/store.ts:3,187-195` invokes Workforce processing during persistence; `packages/domain/package.json:12-150` exports inherited marketing/media/business surfaces; `libraryProfile/modules.ts:20-29` presents a narrower UI.
+- Consequence: changed workforce behavior can affect deterministic store behavior; swallowed task failures obscure the derived workflow. Whether any inherited module is unused is unproven.
+- Remedy/acceptance: map actual importers and essential capabilities; define event/application boundary preserving failure capture and independent deterministic operation; no removal without human decision. Dependencies WP-06. Complexity L. Verification: static.
+
+## ATF-AUDIT-008 — Process output accumulated without bound
+
+- Severity P1; confidence high for implementation, unmeasured runtime impact.
+- Evidence: `scripts/atf-run.ts:503-517` and `nxAdapterService.ts:207-212,309-318` append all output then slice. Desktop command path `testRunnerService.ts:288-295` bounds approximately but may overshoot by a chunk.
+- Consequence: noisy processes may exhaust memory before final truncation.
+- Remedy/acceptance: bounded streaming capture with explicit truncation metadata, bounded disk/evidence policy and stress tests. Dependency WP-03. Complexity M. Verification: static; no memory measurement.
+
+## ATF-AUDIT-009 — Invalid run identifier removes entire run history
+
+- Severity P0; confidence high; confirmed historical defect, reproduced safely. Status: **IMPLEMENTED — VERIFICATION PENDING**.
+- Before fix: `store.ts` sanitized `''` or punctuation-only IDs to empty before recursive removal; IPC coerced missing inputs to empty. A disposable run directory was removed by `deleteTestRun(root, '')`.
+- After fix: `packages/domain/src/testing/store.ts` rejects empty or lossy IDs and requires an exact directory name; `apps/desktop/src/main/ipc.ts` rejects non-string inputs. Run deletion returns false for invalid or unknown IDs. Related save/read APIs and concurrent replacement races were not changed.
+- Verification: two new domain/registered-IPC suites failed 13 of 16 tests before the fix; after fix, 27/27 tests passed across five suites, including sibling artifacts, Windows case folding, malformed IPC values and a safe legacy ID. `npm run typecheck` passed. Configured lint and workspace build remain failing on existing unrelated diagnostics; real Electron transport was mocked. See [handover](SESSION_HANDOVER.md).
+- Compatibility: noncanonical or differently capitalized aliases that previously resolved via sanitization or filesystem case folding no longer delete. Existing private library IDs were not inspected and no migration was performed.
+- Dependency: WP-00; complexity S/M. Completion pending clean lint/build and any required real-Electron validation.
+
+## ATF-AUDIT-010 — Persistence durability and missing visibility
+
+- Severity P1 for corruption/data-loss risk; confidence medium, implementation facts high.
+- Evidence: `store.ts:11-16,22-35,90-122,187-216` uses temp+rename, no version check/lock/fsync, skips malformed list entries and swallows derived Workforce processing errors. Concurrent-writer and crash behavior not experimentally established.
+- Consequence: invisible records, lost updates or missing follow-up tasks are plausible; do not claim measured corruption.
+- Remedy/acceptance: characterize filesystem semantics, surface malformed records, design concurrency/recovery policy, test interruption and corruption while preserving data and backups. Dependency WP-06. Complexity L. Verification static.
+
+## ATF-AUDIT-011 — Security boundary and test harness require review
+
+- Severity P1 risk, confidence high for configuration and low for exploitability; no exploit claimed.
+- Evidence: Electron main window `apps/desktop/src/main/index.ts:127-135` has context isolation and no node integration but `sandbox:false` and `webviewTag:true`; `ipc.ts:3731-3750` casts testing inputs and forwards command execution; test suite aliases dependencies to stubs (`vitest.config.ts:7-22`) and setup may write into `node_modules` and temp (`tests/setup/ensureSharpStubs.ts`, `installAuth.ts`).
+- Consequence: trust boundary and fidelity need explicit review; no evidence here of a successful attack.
+- Remedy/acceptance: threat model untrusted content, path/IPC validation, user approvals and stub isolation; run real integrations separately; preserve existing safety gates. Dependency WP-08. Complexity L. Verification static.

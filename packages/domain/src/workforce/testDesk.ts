@@ -24,6 +24,7 @@ export type OrgFile = {
     preferredProviderId?: string;
     preferredModelId?: string;
     modelSelection?: 'fixed' | 'router';
+    standingAuthority?: string[];
   }>;
 };
 
@@ -131,6 +132,10 @@ function applyEmployeeModelPolicy(org: OrgFile, leadId: string): boolean {
   for (const employee of org.employees ?? []) {
     if (!employee.id) continue;
     if (employee.id === leadId) {
+      if (employee.standingAuthority === undefined) {
+        employee.standingAuthority = ['delegate_task'];
+        changed = true;
+      }
       if (employee.preferredProviderId !== 'cursor') {
         employee.preferredProviderId = 'cursor';
         changed = true;

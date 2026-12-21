@@ -191,6 +191,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           preferredProviderId: 'cursor',
           modelSelection: 'fixed' as const,
           allowedCapabilities: ['plan', 'delegate', 'review'],
+          standingAuthority: ['delegate_task'],
         },
         {
           id: engineerEmployeeId,

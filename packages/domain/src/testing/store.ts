@@ -122,13 +122,26 @@ export function saveTestCase(
 }
 
 export function deleteTestCase(libraryRoot: string, id: string): boolean {
-  const file = path.join(testingRoot(libraryRoot), 'cases', `${safeId(id)}.json`);
-  if (!fs.existsSync(file)) return false;
+  const caseId = safeId(id);
+  const file = path.join(testingRoot(libraryRoot), 'cases', `${caseId}.json`);
+  if (!caseId || !fs.existsSync(file)) return false;
+  const suitesDir = path.join(testingRoot(libraryRoot), 'suites');
+  if (fs.existsSync(suitesDir)) {
+    for (const entry of fs.readdirSync(suitesDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+      try {
+        const suite = JSON.parse(fs.readFileSync(path.join(suitesDir, entry.name), 'utf8')) as Partial<TestSuite>;
+        if (!Array.isArray(suite.caseIds) || suite.caseIds.includes(caseId)) return false;
+      } catch {
+        return false;
+      }
+    }
+  }
   fs.unlinkSync(file);
   return true;
 }
 
-// ── Suites ───────────────────────────────────────────────────────────────────
+// ── Suites
 
 export function listTestSuites(libraryRoot: string): TestSuite[] {
   return readJsonDir<TestSuite>(path.join(testingRoot(libraryRoot), 'suites'))
@@ -208,8 +221,12 @@ export function listTestRuns(libraryRoot: string, limit = 50): TestRun[] {
 }
 
 export function deleteTestRun(libraryRoot: string, runId: string): boolean {
-  const runDir = path.join(testingRoot(libraryRoot), 'runs', safeId(runId));
-  if (!fs.existsSync(runDir)) return false;
-  fs.rmSync(runDir, { recursive: true, force: true });
+  if (typeof runId !== 'string' || !runId || safeId(runId) !== runId) return false;
+  const runsDir = path.join(testingRoot(libraryRoot), 'runs');
+  if (!fs.existsSync(runsDir)) return false;
+  const entry = fs.readdirSync(runsDir, { withFileTypes: true })
+    .find((item) => item.name === runId && item.isDirectory());
+  if (!entry) return false;
+  fs.rmSync(path.join(runsDir, entry.name), { recursive: true, force: true });
   return true;
 }

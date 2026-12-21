@@ -20,3 +20,4 @@ export * from './flowEngineering.js';
 export * from './nxLaunchExamples.js';
 export * from './selfCheck.js';
 export * from './caseIdentity.js';
+export * from './suiteMatrix.js';

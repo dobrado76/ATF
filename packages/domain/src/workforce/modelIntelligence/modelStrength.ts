@@ -5,6 +5,8 @@ import type {
   TaskComplexityLevel,
 } from './types.js';
 
+export type { ModelStrengthBand } from './types.js';
+
 /**
  * Browser-safe strength bands. This file must not import discovery, records,
  * or anything that pulls node:crypto / node:fs. The renderer imports it.

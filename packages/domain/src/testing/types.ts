@@ -321,6 +321,12 @@ export type TestCase = {
   updatedAt: string;
 };
 
+export type TestSuiteJob = {
+  id: string;
+  name: string;
+  variables: Record<string, string>;
+};
+
 export type TestSuite = {
   id: string;
   name: string;
@@ -328,6 +334,8 @@ export type TestSuite = {
   targetId?: string;
   caseIds: string[];
   flowIds?: string[];
+  /** Jobs run against every case in the suite (cases x jobs). Each job's variables fill {{name}} placeholders. */
+  jobs?: TestSuiteJob[];
   tags?: string[];
   /** smoke is a short check, sweep is what CI runs on a schedule, release writes a note under testing/releases. */
   purpose?: 'smoke' | 'sweep' | 'release';
@@ -376,6 +384,8 @@ export type TestCaseResult = {
   fixtureName?: string;
   /** Data-row label when this result came from one row of a case. */
   dataRow?: string;
+  /** Suite job this result ran against, when the suite defines jobs. */
+  jobName?: string;
   quarantinedWorkspacePath?: string;
   startedAt: string;
   endedAt: string;

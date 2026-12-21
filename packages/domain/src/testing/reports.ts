@@ -7,6 +7,7 @@ import type {
   TestCaseResult,
   TestRun,
   TestRunCounts,
+  TestRunStatus,
   TestRunTierBreakdown,
 } from './types.js';
 
@@ -41,6 +42,13 @@ export function summarizeResults(results: readonly TestCaseResult[]): {
   return { counts, tierBreakdown };
 }
 
+export function getRunVerdict(counts: TestRunCounts, stopped = false): TestRunStatus {
+  if (stopped) return 'stopped';
+  const recorded = counts.passed + counts.failed + counts.skipped + counts.blocked + counts.error;
+  if (counts.total === 0 || recorded !== counts.total || counts.skipped > 0 || counts.blocked > 0 || counts.error > 0) return 'error';
+  return counts.failed > 0 ? 'failed' : 'passed';
+}
+
 function xmlEscape(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -52,10 +60,19 @@ function xmlEscape(value: string): string {
 
 /** Export a TestRun in standard JUnit XML for CI systems (GitHub Actions, Jenkins, GitLab, Azure DevOps). */
 export function toJUnitXml(run: TestRun): string {
+  const actual = summarizeResults(run.results).counts;
+  const incomplete = run.status === 'stopped' || run.status === 'running' || run.status === 'queued'
+    || run.counts.total !== actual.total || actual.total === 0 || actual.skipped > 0 || actual.blocked > 0
+    || (run.status === 'error' && actual.error === 0);
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<testsuite name="${xmlEscape(run.suiteName)}" tests="${run.counts.total}" failures="${run.counts.failed}" errors="${run.counts.error}" skipped="${run.counts.skipped + run.counts.blocked}" time="${(run.durationMs / 1000).toFixed(3)}" timestamp="${xmlEscape(run.startedAt)}">`,
+    `<testsuite name="${xmlEscape(run.suiteName)}" tests="${actual.total + Number(incomplete)}" failures="${actual.failed}" errors="${actual.error + Number(incomplete)}" skipped="${actual.skipped + actual.blocked}" time="${(run.durationMs / 1000).toFixed(3)}" timestamp="${xmlEscape(run.startedAt)}">`,
   ];
+  if (incomplete) {
+    lines.push('  <testcase classname="ATF" name="Required validation completeness" time="0.000">');
+    lines.push('    <error message="Required validation did not complete">The run was empty, interrupted, incomplete, or contained skipped or blocked required cases.</error>');
+    lines.push('  </testcase>');
+  }
   for (const r of run.results) {
     lines.push(
       `  <testcase classname="${xmlEscape(r.kind)}" name="${xmlEscape(r.caseTitle)}" time="${(r.durationMs / 1000).toFixed(3)}">`,

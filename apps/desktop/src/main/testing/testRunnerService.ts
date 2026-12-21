@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 function libraryFile(libraryRoot: string, relativePath: string): string {
   const clean = relativePath.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -26,6 +27,7 @@ import {
   getTestRun,
   getTestSuite,
   getTestTarget,
+  getRunVerdict,
   getVisualBaseline,
   listTestCases,
   listTestRuns,
@@ -37,6 +39,8 @@ import {
   mergeUiMapMarkdown,
   applyDataRowToNxCase,
   expandDataRows,
+  expandSuiteMatrix,
+  applyJobToCase,
   proposeLocatorHeal,
   resolveLocatorHeal,
   saveTestCase,
@@ -64,6 +68,7 @@ import { saveHumanPage } from '@mmg/domain/wiki';
 import { libraryService } from '../libraryService.js';
 import { computerUseService } from '../workforce/computerUseService.js';
 import { flowRunnerService } from './flowRunnerService.js';
+import { listOpenWindows, testLaunchDesktopTarget } from './desktopTargetDriver.js';
 import { runNxAdapterCase } from './nxAdapterService.js';
 import {
   inspectWindowsUia,
@@ -232,6 +237,7 @@ async function runHttpApiCase(
 }
 
 async function runCommandCase(
+  libraryRoot: string,
   tc: TestCase,
   target: TestTarget | undefined,
   active: ActiveRun,
@@ -257,7 +263,12 @@ async function runCommandCase(
 
   const cwd = tc.workingDirectory?.trim() || target?.workingDirectory?.trim() || process.cwd();
   const timeoutMs = tc.timeoutMs ?? 120_000;
-  const env = { ...process.env, ...(target?.env ?? {}) };
+  const env = {
+    ...process.env,
+    ...(target?.env ?? {}),
+    ATF_LIBRARY_ROOT: libraryRoot,
+    ATF_WORKSPACE_ROOT: process.env.ATF_WORKSPACE_ROOT?.trim() || process.cwd(),
+  };
 
   return await new Promise<TestCaseResult>((resolve) => {
     const child = spawn(command, {
@@ -424,7 +435,7 @@ async function executeSingleCase(
     for (const entry of rows) {
       combined.push(await runNxAdapterCase(root, runId, applyDataRowToNxCase(tc, entry.row, entry.label), target));
     }
-    const failedIndex = combined.findIndex((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const failedIndex = combined.findIndex((r) => r.status !== 'passed');
     const failed = failedIndex >= 0 ? combined[failedIndex] : undefined;
     const last = combined[combined.length - 1]!;
     return {
@@ -441,7 +452,7 @@ async function executeSingleCase(
     };
   }
   if (tc.kind === 'cli' || tc.kind === 'vitest' || tc.kind === 'playwright') {
-    return runCommandCase(tc, target, active);
+    return runCommandCase(root, tc, target, active);
   }
   if (tc.kind === 'computer_use') return runComputerUseCase(tc, target);
   if (tc.kind === 'flow' && tc.flowId) {
@@ -668,6 +679,14 @@ export const testRunnerService = {
     return sampleFocusedUiaControl();
   },
 
+  listOpenWindows() {
+    return listOpenWindows();
+  },
+
+  testLaunchTarget(input: Parameters<typeof testLaunchDesktopTarget>[0]) {
+    return testLaunchDesktopTarget(input);
+  },
+
   recordManualResult(input: {
     runId: string;
     caseId: string;
@@ -771,13 +790,36 @@ export const testRunnerService = {
     targetId?: string;
     caseIds: string[];
     stopOnFailure?: boolean;
+    reviewedCommand?: { libraryRoot: string; testCase: TestCase; target?: TestTarget };
   }): Promise<TestRun> {
     const root = requireRoot();
     const suite = input.suiteId ? getTestSuite(root, input.suiteId) : undefined;
+    if (input.suiteId && !suite) throw new Error(`Test suite ${input.suiteId} was not found. No test was run.`);
+    if (suite?.flowIds?.length) throw new Error('Suite flow references are not supported by the case runner. No test was run.');
     const caseIds = suite ? suite.caseIds : input.caseIds;
-    const cases = caseIds
-      .map((id) => getTestCase(root, id))
-      .filter((tc): tc is TestCase => Boolean(tc));
+    const cases: TestCase[] = [];
+    const missing: string[] = [];
+    for (const id of caseIds) {
+      const testCase = getTestCase(root, id);
+      if (testCase) cases.push(testCase);
+      else missing.push(id);
+    }
+    if (missing.length) throw new Error(`Test cases not found: ${missing.join(', ')}. No test was run.`);
+    let reviewedTarget: TestTarget | undefined;
+    if (input.reviewedCommand) {
+      const reviewed = input.reviewedCommand;
+      const current = cases[0];
+      if (input.suiteId || cases.length !== 1 || !current || !['cli', 'vitest', 'playwright'].includes(current.kind)
+        || path.resolve(reviewed.libraryRoot) !== path.resolve(root) || !isDeepStrictEqual(current, reviewed.testCase)
+        || input.targetId !== current.targetId) {
+        throw new Error('The reviewed case or library changed. Refresh and review it again. No test was run.');
+      }
+      reviewedTarget = current.targetId ? getTestTarget(root, current.targetId) : undefined;
+      if ((current.targetId && !reviewedTarget) || !isDeepStrictEqual(reviewedTarget, reviewed.target)) {
+        throw new Error('The reviewed target changed or is missing. Refresh and review it again. No test was run.');
+      }
+    }
+    const matrix = expandSuiteMatrix(cases, suite?.jobs);
 
     const startedAt = new Date().toISOString();
     const t0 = Date.now();
@@ -789,7 +831,7 @@ export const testRunnerService = {
       status: 'running',
       startedAt,
       durationMs: 0,
-      counts: { total: cases.length, passed: 0, failed: 0, skipped: 0, blocked: 0, error: 0 },
+      counts: { total: matrix.length, passed: 0, failed: 0, skipped: 0, blocked: 0, error: 0 },
       tierBreakdown: { algorithmic: 0, computerUseLocal: 0, computerUseFrontier: 0 },
       estimatedTokens: 0,
       results: [],
@@ -801,7 +843,8 @@ export const testRunnerService = {
     emitProgress(run);
 
     try {
-      for (const tc of cases) {
+      for (const entry of matrix) {
+        const tc = entry.job ? applyJobToCase(entry.testCase, entry.job) : entry.testCase;
         if (active.cancelled) {
           const now = new Date().toISOString();
           run.results.push({
@@ -821,15 +864,16 @@ export const testRunnerService = {
         }
 
         const targetId = tc.targetId ?? suite?.targetId ?? input.targetId;
-        const target = targetId ? getTestTarget(root, targetId) : undefined;
+        const target = input.reviewedCommand ? reviewedTarget : targetId ? getTestTarget(root, targetId) : undefined;
         const result = stampCaseIdentity(await executeSingleCase(root, run.id, tc, target, active), tc);
+        if (entry.job) result.jobName = entry.job.name;
         if (!result.rerunCommand) {
           result.rerunCommand = buildRerunCommand(root, { caseId: tc.id });
         }
         run.results.push(result);
 
         const summary = summarizeResults(run.results);
-        run.counts = { ...summary.counts, total: cases.length };
+        run.counts = { ...summary.counts, total: matrix.length };
         run.tierBreakdown = summary.tierBreakdown;
         run.durationMs = Date.now() - t0;
         saveTestRun(root, run);
@@ -857,11 +901,7 @@ export const testRunnerService = {
         templateName: reportTarget?.templateName,
         runnerConfig: run.buildMetadata?.runnerConfig ?? 'desktop',
       };
-      run.status = active.cancelled
-        ? 'stopped'
-        : run.counts.failed > 0 || run.counts.error > 0
-          ? 'failed'
-          : 'passed';
+      run.status = getRunVerdict(run.counts, active.cancelled);
       saveTestRun(root, run);
       if (suite?.purpose === 'release') writeReleaseNote(root, run);
       emitProgress(run);

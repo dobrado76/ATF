@@ -69,15 +69,14 @@ export function classifyFailure(input: {
   if (confirmed) return routeFor(confirmed, confirmed === 'atf_defect');
   if (input.seenPassAndFail) return routeFor('flaky', false);
   const category = input.failureCategory ?? '';
-  const message = input.errorMessage ?? '';
   if (category === 'timeout') return routeFor('inconclusive', false);
   if (category === 'fixture_error') return routeFor('broken_test', false);
   if (category === 'licence_unavailable' || category === 'aborted') return routeFor('worker_problem', false);
-  if (/launcher/i.test(message) && /modal/i.test(message)) return routeFor('atf_defect', true);
   if (category === 'infra_failure') return routeFor('worker_problem', false);
   if (input.kind === 'nx_adapter' && (category === 'product_failure' || category === 'modal_blocked')) return routeFor('nx_defect', false);
-  const ownedByAtf = (input.folder ?? '').toLowerCase().includes('atf') || (input.tags ?? []).includes('atf-defect');
-  if (category === 'product_failure' && ownedByAtf && !isPlantedSelfCheckCase(input.caseId)) return routeFor('atf_defect', true);
+  if (category === 'product_failure' && (input.tags ?? []).includes('atf-defect') && !isPlantedSelfCheckCase(input.caseId)) {
+    return routeFor('atf_defect', true);
+  }
   return routeFor('inconclusive', false);
 }
 
@@ -217,7 +216,19 @@ function readRuns(libraryRoot: string): TestRun[] {
       // Skip a corrupt run file.
     }
   }
-  return runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100);
+  return runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+function matchingFailureRuns(runs: readonly TestRun[], run: TestRun, result: TestCaseResult): number {
+  const build = buildKey(run);
+  if (!build) return 0;
+  const config = configKey(run, result);
+  const signature = failureSignature(result);
+  return new Set(runs.filter((candidate) => buildKey(candidate) === build && candidate.results.some((item) =>
+    (item.status === 'failed' || item.status === 'error')
+    && failureSignature(item) === signature
+    && configKey(candidate, item) === config,
+  )).map((candidate) => candidate.id)).size;
 }
 
 function caseFile(libraryRoot: string, caseId: string): { folder?: string; tags?: string[]; kind?: string; fixture?: string; updatedAt?: string } {
@@ -316,13 +327,48 @@ export function captureRunFailures(libraryRoot: string, run: TestRun): { investi
       testerId,
       engineerId,
       seenPassAndFail: observed.passed && observed.failures > 0,
-      reproduced: observed.failures >= REPRODUCTION_FAILURES,
+      reproduced: matchingFailureRuns(history, run, identity) >= REPRODUCTION_FAILURES,
       caseInfo,
     });
     investigations.push(saved.investigation);
     if (saved.repair) repairs.push(saved.repair);
   }
   return { investigations, repairs, skippedPlanted };
+}
+
+export function confirmInvestigationCause(libraryRoot: string, input: {
+  taskId: string;
+  cause: FailureCause;
+  evidence: string;
+}): { ok: true; investigation: LoopTaskSummary; repair?: LoopTaskSummary } | { ok: false; message: string } {
+  if (!CAUSES.has(input.cause) || !input.evidence.trim()) return { ok: false, message: 'A valid cause and supporting evidence are required.' };
+  const tasks = readTasks(libraryRoot);
+  const task = tasks.find((item) => item.id === input.taskId && item.fields?.loop === 'investigation' && isOpen(item));
+  if (!task) return { ok: false, message: 'Open failure investigation not found.' };
+  const previous = fieldString(task, 'causeConfirmed');
+  if (previous && previous !== input.cause) return { ok: false, message: 'This investigation already has a confirmed cause; review any existing repair before changing it.' };
+  const signature = fieldString(task, 'signature');
+  const runIds = Array.isArray(task.fields?.runIds) ? task.fields.runIds.map(String) : [];
+  const history = readRuns(libraryRoot);
+  const run = history.find((item) => runIds.includes(item.id) && item.results.some((result) => failureSignature(result) === signature && (result.status === 'failed' || result.status === 'error')));
+  const result = run?.results.find((item) => failureSignature(item) === signature && (item.status === 'failed' || item.status === 'error'));
+  if (!run || !result) return { ok: false, message: 'Recorded failure evidence is unavailable; no classification was changed.' };
+  const org = readOrg(libraryRoot);
+  const leadId = org && employeeByTemplate(org, 'test_lead').id;
+  if (!org || !leadId) return { ok: false, message: 'A Test Lead is required.' };
+  const testerId = employeeByTemplate(org, 'scripted_tester').id ?? leadId;
+  const engineerId = employeeByTemplate(org, 'software_engineer').id;
+  const caseInfo = { ...caseFile(libraryRoot, result.caseId), kind: result.kind };
+  const identity = withIdentity(result, caseInfo);
+  const observed = observedOnBuild(history, result.caseId, buildKey(run), configKey(run, identity));
+  task.fields = { ...task.fields, causeConfirmed: input.cause, causeEvidence: fieldString(task, 'causeEvidence') ?? input.evidence.trim() };
+  const saved = upsertFailure(libraryRoot, tasks, {
+    run, result: identity, leadId, testerId, engineerId,
+    seenPassAndFail: observed.passed && observed.failures > 0,
+    reproduced: matchingFailureRuns(history, run, identity) >= REPRODUCTION_FAILURES,
+    caseInfo,
+  });
+  return { ok: true, ...saved };
 }
 
 export function captureHarnessMiss(libraryRoot: string, input: {
@@ -456,7 +502,7 @@ function upsertFailure(libraryRoot: string, tasks: TaskFile[], input: {
     input.result.rerunCommand ? `Rerun: ${input.result.rerunCommand}` : 'No rerun command was recorded.',
     input.result.errorMessage ? `Evidence: ${input.result.errorMessage}` : '',
     input.detail ? `Harness: ${input.detail}` : '',
-    'Set fields.causeConfirmed to atf_defect, nx_defect, broken_test, worker_problem, flaky, or inconclusive to change the route.',
+    'Confirm the cause and supporting evidence with the Test Lead before routing a repair.',
   ].filter(Boolean).join('\n');
   const investigation = existing ?? blankTask(generateEntityId('TASK'), `Investigate ${input.result.caseTitle || input.result.caseId}`, 'backlog');
   investigation.title = `Investigate ${input.result.caseTitle || input.result.caseId}`;

@@ -918,6 +918,10 @@ export const IPC = {
   testingSpyWindowsUia: 'mmg:testing:uia:spy',
   testingReadUiaProperties: 'mmg:testing:uia:readProperties',
   testingSampleFocusedUia: 'mmg:testing:uia:sampleFocused',
+  testingStartUiaRecorder: 'mmg:testing:uia:recorderStart',
+  testingStopUiaRecorder: 'mmg:testing:uia:recorderStop',
+  testingListOpenWindows: 'mmg:testing:uia:listWindows',
+  testingTestLaunchTarget: 'mmg:testing:targets:testLaunch',
   testingCompileUiaRecording: 'mmg:testing:flows:compileUiaRecording',
   eventsTestingUiaRecordSample: 'mmg:events:testingUiaRecordSample',
   importScanFolder: 'mmg:import:scanFolder',
@@ -5454,6 +5458,11 @@ export type MmgDesktopApi = {
       targetId?: string;
       caseIds: string[];
       stopOnFailure?: boolean;
+      reviewedCommand?: {
+        libraryRoot: string;
+        testCase: import('@mmg/domain/testing').TestCase;
+        target?: import('@mmg/domain/testing').TestTarget;
+      };
     }): Promise<import('@mmg/domain/testing').TestRun>;
     stopRun(runId: string): Promise<boolean>;
     recordManualResult(input: {
@@ -5534,6 +5543,24 @@ export type MmgDesktopApi = {
       value?: string;
       matchedControl?: string;
     }>;
+    startUiaRecorder(): Promise<{ ok: boolean; message: string }>;
+    stopUiaRecorder(): Promise<{
+      ok: boolean;
+      events: import('@mmg/domain/testing').UiaRecordedEvent[];
+      message: string;
+    }>;
+    onUiaRecordSample(callback: (event: import('@mmg/domain/testing').UiaRecordedEvent) => void): () => void;
+    listOpenWindows(): Promise<
+      | { ok: true; windows: Array<{ title: string; processName: string; processId: number }> }
+      | { ok: false; message: string }
+    >;
+    testLaunchTarget(input: {
+      executablePath: string;
+      launchArgs?: string[];
+      workingDirectory?: string;
+      windowTitlePattern?: string;
+      timeoutMs?: number;
+    }): Promise<{ ok: boolean; message: string; windowTitle?: string }>;
     sampleFocusedUia(): Promise<
       | {
           ok: true;

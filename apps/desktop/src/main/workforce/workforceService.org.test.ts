@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initLibrary } from '@mmg/domain';
-import { listTestCases, listTestTargets } from '@mmg/domain/testing';
+import { getTestCase, listTestCases, listTestRuns, listTestTargets, saveTestCase, saveTestRun } from '@mmg/domain/testing';
 import { generateEntityId } from '@mmg/schemas';
 
 vi.mock('electron', () => ({
@@ -81,6 +81,32 @@ describe('workforce organization commands', () => {
     expect(result.desk.snapshot.executions).toHaveLength(0);
   });
 
+  it('does not author a case using an engineer when no Test Desk author is active', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const desk = call({ action: 'reloadOrganization' });
+    const engineer = desk.snapshot.employees.find((employee) => employee.title === 'Software Engineer')!;
+    for (const employee of desk.snapshot.employees.filter((item) => item.title === 'Scripted Tester' || item.title === 'Computer Use Operator')) {
+      call({ action: 'setStatus', employeeId: employee.id, status: 'disabled' });
+    }
+    const taskId = generateEntityId('TASK');
+    const created = libraryService.create({
+      entityType: 'task',
+      record: {
+        $schema: 'mmg://schemas/task/1.0.0', schemaVersion: '1.0.0', entityType: 'task',
+        id: taskId, title: String.raw`Create a test for C:\Apps\Viewer.exe`, status: 'backlog',
+        assignee: engineer.id,
+        assignment: { assigneeEmployeeId: engineer.id, lifecycle: 'accepted', workKind: 'software' },
+      },
+    });
+    if (!created.ok) throw new Error(created.message);
+    const result = await workforceService.dispatch({ taskId });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('no active Scripted Tester');
+    expect(result.desk.snapshot.tasks.find((task) => task.id === taskId)?.assignment?.lifecycle).toBe('blocked');
+    expect(listTestCases(root).some((item) => item.id === `TC-${taskId}`)).toBe(false);
+  });
+
   it('dispatches a desktop case from the lead into Tests without running the app or a coding job', async () => {
     openLibrary();
     const root = roots.at(-1)!;
@@ -113,7 +139,7 @@ describe('workforce organization commands', () => {
     expect(listTestCases(root)).toHaveLength(count + 1);
   });
 
-  it('escalates to Engineering only when Test Desk cannot author the case', async () => {
+  it('asks for a target instead of sending incomplete test requests to Engineering', async () => {
     openLibrary();
     const desk = call({ action: 'reloadOrganization' });
     const lead = desk.snapshot.employees.find((e) => e.title === 'Test Lead')!;
@@ -122,10 +148,181 @@ describe('workforce organization commands', () => {
       action: 'say', employeeId: lead.id, mode: 'agent', text: 'create a test',
     });
     if (!result.ok) throw new Error(result.message);
-    expect(result.message).toMatch(/cannot perform this test/i);
-    const enable = result.desk.snapshot.tasks.find((t) => t.assignment?.assigneeEmployeeId === engineer.id);
-    expect(enable?.title).toMatch(/^Enable Test Desk:/);
-    expect(enable?.assignment).toMatchObject({ lifecycle: 'accepted', workKind: 'software' });
+    expect(result.message).toMatch(/specify an existing desktop or web target/i);
+    const request = result.desk.snapshot.tasks.find((t) => t.title === 'create a test');
+    expect(request?.assignment?.lifecycle).toBe('blocked');
+    expect(result.desk.snapshot.tasks.some((t) => t.assignment?.assigneeEmployeeId === engineer.id && t.title.startsWith('Enable Test Desk:'))).toBe(false);
+  });
+
+  it('renames a case only from an explicit Test Lead Agent request', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const saved = saveTestCase(root, { id: 'TC-RENAME', title: 'Old name', kind: 'cli', command: 'echo unchanged' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    for (const mode of ['ask', 'plan']) {
+      const denied = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text: 'rename case TC-RENAME to New name' });
+      expect(denied.ok).toBe(true);
+      expect(getTestCase(root, 'TC-RENAME')?.title).toBe('Old name');
+    }
+    const actorRequest = await workforceService.converse({ action: 'say', employeeId: lead.id, actorEmployeeId: lead.id, mode: 'agent', text: 'rename case TC-RENAME to New name' });
+    expect(actorRequest.ok).toBe(true);
+    if (actorRequest.ok) expect(actorRequest.message).toContain('Only the owner');
+    expect(getTestCase(root, 'TC-RENAME')?.title).toBe('Old name');
+    const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'rename case TC-RENAME to New name!' });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('Renamed test case');
+    expect(getTestCase(root, 'TC-RENAME')).toMatchObject({ title: 'New name!', command: 'echo unchanged', kind: 'cli' });
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'rename case TC-MISSING to New name' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('not found');
+  });
+
+  it('changes case priority only on an explicit owner Agent request', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const saved = saveTestCase(root, { id: 'TC-PRIORITY', title: 'Priority case', kind: 'cli', command: 'echo unchanged', priority: 'medium' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const before = getTestCase(root, 'TC-PRIORITY')!;
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    const text = 'set case TC-PRIORITY priority to high';
+    for (const mode of ['ask', 'plan']) {
+      const denied = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text });
+      expect(denied.ok).toBe(true);
+      if (denied.ok) expect(denied.message).toContain('Switch to Agent');
+      expect(getTestCase(root, 'TC-PRIORITY')).toEqual(before);
+    }
+    const actorRequest = await workforceService.converse({ action: 'say', employeeId: lead.id, actorEmployeeId: lead.id, mode: 'agent', text });
+    expect(actorRequest.ok).toBe(true);
+    if (actorRequest.ok) expect(actorRequest.message).toContain('Only the owner');
+    expect(getTestCase(root, 'TC-PRIORITY')).toEqual(before);
+    const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('priority to high');
+    expect(getTestCase(root, 'TC-PRIORITY')).toEqual({ ...before, priority: 'high', updatedAt: expect.any(String) });
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'set case TC-MISSING priority to low' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('not found');
+  });
+
+  it('changes case descriptions only on an explicit owner Agent request', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const saved = saveTestCase(root, { id: 'TC-DESCRIPTION', title: 'Description case', kind: 'cli', command: 'echo unchanged', description: 'Old description' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const before = getTestCase(root, 'TC-DESCRIPTION')!;
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    const text = 'set case TC-DESCRIPTION description to "First line\nSecond line"';
+    for (const mode of ['ask', 'plan']) {
+      const denied = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text });
+      expect(denied.ok).toBe(true);
+      if (denied.ok) expect(denied.message).toContain('Switch to Agent');
+      expect(getTestCase(root, 'TC-DESCRIPTION')).toEqual(before);
+    }
+    const actorRequest = await workforceService.converse({ action: 'say', employeeId: lead.id, actorEmployeeId: lead.id, mode: 'agent', text });
+    expect(actorRequest.ok).toBe(true);
+    if (actorRequest.ok) expect(actorRequest.message).toContain('Only the owner');
+    expect(getTestCase(root, 'TC-DESCRIPTION')).toEqual(before);
+    const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('description');
+    expect(getTestCase(root, 'TC-DESCRIPTION')).toEqual({ ...before, description: 'First line\nSecond line', updatedAt: expect.any(String) });
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'set case TC-MISSING description to Missing' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('not found');
+  });
+
+  it('hands a test run request to human review without executing it', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const saved = saveTestCase(root, { id: 'TC-REVIEW', title: 'Review case', kind: 'cli', command: 'echo should-not-run' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const before = getTestCase(root, 'TC-REVIEW');
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    for (const mode of ['ask', 'plan', 'agent']) {
+      const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text: 'run case TC-REVIEW' });
+      if (!result.ok) throw new Error(result.message);
+      expect(result.message).toContain('No test was run');
+      expect(result.desk.snapshot.events.some((event) => event.category === 'reply' && event.detail && JSON.parse(event.detail).testCaseReviewId === 'TC-REVIEW')).toBe(true);
+      expect(listTestRuns(root)).toHaveLength(0);
+      expect(getTestCase(root, 'TC-REVIEW')).toEqual(before);
+    }
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'run case TC-MISSING' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('not found');
+    expect(listTestRuns(root)).toHaveLength(0);
+  });
+
+  it('hands a deletion request to human review without deleting the case', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const saved = saveTestCase(root, { id: 'TC-DELETE', title: 'Review deletion', kind: 'cli', command: 'echo unchanged' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const before = getTestCase(root, 'TC-DELETE');
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    for (const mode of ['ask', 'plan', 'agent']) {
+      const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text: 'delete case TC-DELETE' });
+      if (!result.ok) throw new Error(result.message);
+      expect(result.message).toContain('No test case was deleted');
+      expect(result.desk.snapshot.events.some((event) => event.category === 'reply' && event.detail && JSON.parse(event.detail).testCaseDeleteReviewId === 'TC-DELETE')).toBe(true);
+      expect(getTestCase(root, 'TC-DELETE')).toEqual(before);
+    }
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'delete case TC-MISSING' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('not found');
+    expect(getTestCase(root, 'TC-DELETE')).toEqual(before);
+  });
+
+  it('confirms a reproduced ATF failure only on an explicit owner Agent request', async () => {
+    openLibrary();
+    const root = roots.at(-1)!;
+    const desk = call({ action: 'reloadOrganization' });
+    const lead = desk.snapshot.employees.find((employee) => employee.title === 'Test Lead')!;
+    for (const id of ['RUN-A', 'RUN-B']) {
+      saveTestRun(root, {
+        id, suiteName: 'ATF', status: 'failed', startedAt: '2026-01-01T00:00:00Z', durationMs: 1,
+        buildMetadata: { commitSha: 'abc' },
+        counts: { total: 1, passed: 0, failed: 1, skipped: 0, blocked: 0, error: 0 },
+        tierBreakdown: { algorithmic: 1, computerUseLocal: 0, computerUseFrontier: 0 }, estimatedTokens: 0,
+        results: [{ caseId: 'TC-FAIL', caseTitle: 'Runner failure', kind: 'cli', tier: 'algorithmic',
+          status: 'failed', failureCategory: 'product_failure', errorMessage: 'Runner skipped an assertion', rerunCommand: 'npm test',
+          startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T00:00:01Z', durationMs: 1, assertions: [], artifacts: [] }],
+      });
+    }
+    const tasksDir = path.join(root, 'tasks');
+    const records = () => fs.readdirSync(tasksDir).filter((file) => file.endsWith('.json')).map((file) => JSON.parse(fs.readFileSync(path.join(tasksDir, file), 'utf8')) as { id: string; fields?: { loop?: string; causeConfirmed?: string } });
+    const investigation = records().find((item) => item.fields?.loop === 'investigation')!;
+    const text = `confirm failure ${investigation.id} as atf_defect because the runner skipped an assertion`;
+    libraryService.applyExternalChanges();
+    for (const mode of ['ask', 'plan']) {
+      const denied = await workforceService.converse({ action: 'say', employeeId: lead.id, mode, text });
+      expect(denied.ok).toBe(true);
+      if (denied.ok) expect(denied.message).toContain('Switch to Agent');
+      expect(records().find((item) => item.id === investigation.id)?.fields?.causeConfirmed).toBeUndefined();
+    }
+    const actorRequest = await workforceService.converse({ action: 'say', employeeId: lead.id, actorEmployeeId: lead.id, mode: 'agent', text });
+    expect(actorRequest.ok).toBe(true);
+    if (actorRequest.ok) expect(actorRequest.message).toContain('Only the owner');
+    expect(records().find((item) => item.id === investigation.id)?.fields?.causeConfirmed).toBeUndefined();
+    const result = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.message).toContain('awaiting approval');
+    expect(result.desk.snapshot.events.some((event) => event.title === result.message && event.category === 'reply' && event.actorEmployeeId === lead.id && event.correlationId)).toBe(true);
+    expect(records().find((item) => item.id === investigation.id)?.fields?.causeConfirmed).toBe('atf_defect');
+    expect(records().filter((item) => item.fields?.loop === 'repair')).toHaveLength(1);
+    const repeated = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text });
+    expect(repeated.ok).toBe(true);
+    if (repeated.ok) expect(repeated.message).toContain('already exists; check its current status');
+    expect(records().filter((item) => item.fields?.loop === 'repair')).toHaveLength(1);
+    const missing = await workforceService.converse({ action: 'say', employeeId: lead.id, mode: 'agent', text: 'confirm failure MMG-TASK-MISSING as atf_defect because evidence' });
+    if (!missing.ok) throw new Error(missing.message);
+    expect(missing.message).toContain('Open failure investigation not found');
+    expect(missing.desk.snapshot.events.some((event) => event.title === missing.message && event.category === 'reply' && event.correlationId)).toBe(true);
   });
 
   it('exports and reloads the chart from workforce/organization.json', () => {

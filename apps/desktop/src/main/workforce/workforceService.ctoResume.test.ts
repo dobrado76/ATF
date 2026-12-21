@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initLibrary } from '@mmg/domain';
+import { saveTestCase } from '@mmg/domain/testing';
+import { generateEntityId } from '@mmg/schemas';
 
 type ScriptedAgentResult =
   | { ok: true; text: string; sessionId: string }
@@ -186,6 +188,81 @@ afterEach(() => {
 });
 
 describe('workforce Cosner converse resume after BCC restart', () => {
+  it('lets the Test Lead delegate an ATF capability to Engineering without executive authority', async () => {
+    const { root } = openLibraryWithCosner();
+    const saved = saveTestCase(root, { id: 'TC-LEAD', title: 'Inspect this case', kind: 'cli', command: 'echo inspection' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const snapshot = workforceService.snapshot();
+    expect(snapshot.ok).toBe(true);
+    if (!snapshot.ok) throw new Error(snapshot.message);
+    const employees = snapshot.desk.snapshot.employees;
+    const lead = employees.find((employee) => employee.title === 'Test Lead');
+    const engineer = employees.find((employee) => employee.title === 'Software Engineer');
+    expect(lead).toBeDefined();
+    expect(engineer).toBeDefined();
+    if (!lead || !engineer) throw new Error('Expected Test Lead and Software Engineer');
+
+    hoisted.runAgent.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
+      expect(prompt).toContain('You are the Test Lead for ATF');
+      expect(prompt).toContain('Current testing inventory and recent run summaries');
+      expect(prompt).toContain('echo inspection');
+      expect(prompt).not.toContain('HAVE FULL EXECUTIVE AUTHORITY');
+      return {
+        ok: true,
+        text: ['```assignment', 'Title: Add a desktop automation modality', 'Assignee: Software Engineer', 'Verify the capability with regression tests.', '```'].join('\n'),
+        sessionId: 'test-lead-delegation',
+      };
+    });
+    const result = await workforceService.converse({
+      action: 'say',
+      employeeId: lead.id,
+      text: 'Implement a new desktop automation modality for ATF and inspect TC-LEAD.',
+      mode: 'agent',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.message);
+    expect(result.desk.snapshot.tasks).toContainEqual(expect.objectContaining({
+      title: 'Add a desktop automation modality',
+      assignment: expect.objectContaining({ assigneeEmployeeId: engineer.id, supervisorEmployeeId: lead.id }),
+    }));
+  });
+
+  it('dispatches an assigned Test Lead task into an Engineering assignment', async () => {
+    openLibraryWithCosner();
+    const snapshot = workforceService.snapshot();
+    if (!snapshot.ok) throw new Error(snapshot.message);
+    const lead = snapshot.desk.snapshot.employees.find((employee) => employee.title === 'Test Lead');
+    const engineer = snapshot.desk.snapshot.employees.find((employee) => employee.title === 'Software Engineer');
+    if (!lead || !engineer) throw new Error('Expected Test Lead and Software Engineer');
+    const taskId = generateEntityId('TASK');
+    const created = libraryService.create({
+      entityType: 'task',
+      record: {
+        $schema: 'mmg://schemas/task/1.0.0', schemaVersion: '1.0.0', entityType: 'task',
+        id: taskId, title: 'Improve desktop automation capability', status: 'backlog',
+        assignee: lead.id,
+        assignment: { assigneeEmployeeId: lead.id, lifecycle: 'accepted', workKind: 'general' },
+      },
+    });
+    if (!created.ok) throw new Error(created.message);
+    hoisted.runAgent.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
+      expect(prompt).toContain('You are the Test Lead for ATF');
+      return {
+        ok: true,
+        text: ['```assignment', 'Title: Implement a desktop automation driver', 'Assignee: Software Engineer', 'Add focused regression tests.', '```'].join('\n'),
+        sessionId: 'test-lead-assignment',
+      };
+    });
+    const result = await workforceService.dispatch({ taskId });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.message);
+    expect(result.desk.snapshot.tasks).toContainEqual(expect.objectContaining({
+      title: 'Implement a desktop automation driver',
+      parentTaskId: taskId,
+      assignment: expect.objectContaining({ assigneeEmployeeId: engineer.id, supervisorEmployeeId: lead.id }),
+    }));
+  });
+
   it('persists a pending turn while converse is in flight and clears it when the reply lands', async () => {
     const { root, employeeId, conversationId } = openLibraryWithCosner();
 

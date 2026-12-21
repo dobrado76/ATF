@@ -265,6 +265,8 @@ export function FlowsPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [liveRun, setLiveRun] = useState<TestFlowRun | null>(null);
   const [flowAsk, setFlowAsk] = useState<null | { mode: 'trace' | 'record'; value: string }>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordedSteps, setRecordedSteps] = useState<import('@mmg/domain/testing').UiaRecordedEvent[]>([]);
 
   const loadFlowIntoCanvas = useCallback((flow: TestFlow) => {
     setActiveFlowId(flow.id);
@@ -525,6 +527,44 @@ export function FlowsPage() {
     }
   };
 
+  const startRecording = async () => {
+    setRecordedSteps([]);
+    const res = await window.mmg.testing.startUiaRecorder();
+    if (!res.ok) {
+      flashStatus(res.message);
+      return;
+    }
+    setRecording(true);
+    flashStatus(res.message);
+  };
+
+  const stopRecording = async () => {
+    const res = await window.mmg.testing.stopUiaRecorder();
+    setRecording(false);
+    if (!res.ok || res.events.length === 0) {
+      flashStatus(res.events.length === 0 ? 'Nothing was recorded.' : res.message);
+      return;
+    }
+    const compiled = await window.mmg.testing.compileUiaRecording({
+      name: `${flowName} recording`,
+      events: res.events,
+    });
+    if (compiled.ok && compiled.flow) {
+      flashStatus(`Recorded ${res.events.length} step(s) into a draft flow. Review the steps.`);
+      await refresh();
+      loadFlowIntoCanvas(compiled.flow);
+    } else {
+      flashStatus(compiled.errors?.join(' ') ?? 'Could not build a flow from the recording.');
+    }
+  };
+
+  useEffect(() => {
+    const unsub = window.mmg.testing.onUiaRecordSample((ev) => {
+      setRecordedSteps((prev) => [...prev, ev]);
+    });
+    return unsub;
+  }, []);
+
   const recordUia = async (raw: string) => {
     const seconds = Number(raw);
     if (!Number.isFinite(seconds) || seconds <= 0) {
@@ -633,10 +673,11 @@ export function FlowsPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            title="Record focused Windows controls into a draft flow (polls UIA focus)"
-            onClick={() => setFlowAsk({ mode: 'record', value: '12' })}
+            title="Record your clicks and typing in any Windows application into a draft flow"
+            onClick={() => void (recording ? stopRecording() : startRecording())}
+            style={recording ? { background: '#dc2626', color: '#fff' } : undefined}
           >
-            Record UIA
+            {recording ? `Stop recording (${recordedSteps.length})` : 'Record'}
           </button>
           <button
             type="button"
