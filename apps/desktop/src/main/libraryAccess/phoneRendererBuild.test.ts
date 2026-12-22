@@ -235,17 +235,23 @@ describe('Electron spawn environment and real build verification', () => {
     expect(capturedEnv?.ELECTRON_RUN_AS_NODE).toBe('1');
   });
 
-  // Real electron-vite build that writes apps/desktop/out; quarantined from the hermetic gate (tests/quarantine.json).
-  it.runIf(process.env.ATF_REAL_BUILD === '1')('real rebuildPhoneRenderer updates apps/desktop/out/renderer with current phone UI markers', async () => {
+  it('real renderer build includes the current phone UI markers without writing repository output', async () => {
     const repoRoot = path.resolve(import.meta.dirname, '../../../../..');
-    const result = await rebuildPhoneRenderer(repoRoot, { reason: 'ci-real-build-verification' });
+    const tempOutDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mmg-phone-renderer-real-'));
+    tempDirs.push(tempOutDir);
+    const stagedRendererDir = path.join(tempOutDir, 'renderer');
+    const result = await createElectronViteBuildRunner()({
+      repoRoot,
+      desktopRoot: path.join(repoRoot, 'apps', 'desktop'),
+      tempOutDir,
+      stagedRendererDir,
+    });
     expect(result.ok).toBe(true);
 
-    const outRenderer = path.join(repoRoot, 'apps', 'desktop', 'out', 'renderer');
-    const html = await fs.readFile(path.join(outRenderer, 'index.html'), 'utf8');
+    const html = await fs.readFile(path.join(stagedRendererDir, 'index.html'), 'utf8');
     expect(html).toMatch(/assets\/index-[A-Za-z0-9_-]+\.js/);
 
-    const assetsDir = path.join(outRenderer, 'assets');
+    const assetsDir = path.join(stagedRendererDir, 'assets');
     const assetFiles = (await fs.readdir(assetsDir)).filter((f) => f.endsWith('.js'));
     let hasEmpTrigger = false;
     let hasFreshContext = false;

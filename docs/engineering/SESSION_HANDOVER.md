@@ -36,9 +36,11 @@ Branch `dominic-branchaud-bsl-result-integrity-review-fixes`, based on main `3db
 
 ## WP-07 quality gates
 
-On branch `dominic-branchaud-bsl-wp-07-quality-gates`, `npm run verify` is the single local and CI gate. It covers `docs:support:check`, `typecheck`, `lint`, `test` and `build`, and it exited **0** in 331 s.
+On branch `dominic-branchaud-bsl-wp-07-quality-gates`, `npm run verify` is the single local and CI gate. It covers `docs:support:check`, `typecheck`, `lint`, `test` and `build`, and the post-rebase correction run exited **0**.
 
-- `npm test` runs the coverage gate (`scripts/check-test-gate.mjs`) and then every Vitest file matched by the config. It exited 0 on two consecutive runs: 2,501 passed and 15 skipped. The skips are exactly the 12 quarantined files in `tests/quarantine.json`.
+- `npm test` runs the coverage gate (`scripts/check-test-gate.mjs`) and then every Vitest file matched by the config. The final standalone run exited 0: 2,543 passed and 14 skipped. The 11 quarantines remaining in `tests/quarantine.json` cover genuine real-environment cases.
+- The gate parses TypeScript syntax, so it rejects chained Vitest or Playwright modifiers such as `test.concurrent.skip`, `describe.sequential.only` and `it.concurrent.skipIf(...)`. Planted Vitest and Playwright files each failed the gate; internal planted cases also cover whitespace, bracket access and `ctx.skip`.
+- `PhoneApp` is restored at the renderer entry for `#/phone` or the phone-server `mmg-surface` marker. Its real build is now an unquarantined 9/9 test and builds into `os.tmpdir()`; AUDIT-031 is resolved.
 - Lint has 0 errors; the 184 warnings are tracked in AUDIT-030. `tsc -b` and the build exit 0.
 - Test setup no longer writes into `node_modules`. Run tests with TEMP and TMP pointed at a disposable directory.
 - To add a skip-capable test, give it a quarantine entry; the gate rejects any unlisted skip. Never use `.only`.

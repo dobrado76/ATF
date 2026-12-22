@@ -62,7 +62,7 @@ WP-00 (independent) -> WP-01 policy and safety characterization -> WP-02 common 
 - Status: **IMPLEMENTED** on branch `dominic-branchaud-bsl-wp-07-quality-gates`.
   - `npm run verify` runs `docs:support:check`, `typecheck`, `lint`, `test` (gate, then the full Vitest suite) and `build`. It exited 0 locally.
   - `.github/workflows/verify.yml` runs `npm run verify` on `windows-latest` for every push and PR to `main`. The workflow has not yet been observed running on GitHub.
-  - Quarantined tests are in `tests/quarantine.json`. Residual debt is tracked in AUDIT-030, AUDIT-031 and AUDIT-032.
+  - Quarantined tests are in `tests/quarantine.json`. Residual debt is tracked in AUDIT-030 and AUDIT-032; AUDIT-031 is resolved.
 - Approach: safe non-destructive test environment; map existing scripts and external CI; design A-D gates, required suite manifest and zero-discovery failure; remove reliance on global implicit stubs in integration tests.
 - Risks: CI/runtime differences, existing lint debt; separate configuration defects from real errors. Acceptance: clean documented commands, critical suites verified included, nonzero failures propagate, no undisclosed writes to user state, recorded coverage and skip reasons. Verify on supported Node/Windows and clean environment. Rollback: revert gate changes without suppressing genuine failures.
 

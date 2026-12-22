@@ -101,14 +101,14 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
 - **Test-harness part:** REMEDIATED in WP-07. The Electron and IPC security part remains OPEN under WP-08.
   - `tests/setup/ensureSharpStubs.ts` is now read-only. It warns once if the native sharp binding is missing and never writes into `node_modules`.
   - Tests that wrote into the repository or relied on shared state now use `os.tmpdir()` directories.
-  - Real-environment tests are quarantined explicitly in `tests/quarantine.json`, with 12 entries:
+  - Real-environment tests are quarantined explicitly in `tests/quarantine.json`, with 11 entries:
     - live OpenAI work-engine, attention and research suites;
     - live Journal R2;
     - IntelliCAD COM smoke and NTFS ADS (Windows only);
-    - the real phone renderer build;
     - four suites that need a private library or a hard-coded data path;
     - the `intelligence-spine.live` Playwright placeholder.
-  - Each entry records the requirement, the environment that enables it, the reason and this finding. Run one by setting the variables in its `enable` field, for example `ATF_REAL_BUILD=1 npx vitest run <file>`.
+  - Each entry records the requirement, the environment that enables it, the reason and this finding.
+  - `scripts/check-test-gate.mjs` parses TypeScript syntax rather than matching only direct modifiers. It rejects chained forms such as `test.concurrent.skip`, `describe.sequential.only` and `it.concurrent.skipIf(...)` in Vitest tests and Playwright specs, including whitespace and string-literal property access. Internal planted cases exercise every conditional bypass and `.only`.
   - Vitest dependency aliases to stubs remain. They are test doubles, not live integration coverage.
 
 ## ATF-AUDIT-030 — Residual lint warnings and untyped tooling
@@ -125,12 +125,10 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
 
 ## ATF-AUDIT-031 — Phone UI unreachable from the renderer bundle
 
-- Severity P2 as an investigation lead; confidence high for the observation.
-- Evidence:
-  - `apps/desktop/src/renderer/phone/PhoneApp.tsx` is not imported by any renderer entry; this has been true since the first commit.
-  - The quarantined `phoneRendererBuild` real-build test (`ATF_REAL_BUILD=1`) fails because the bundle has no phone markers, such as `phone-keep` and `PhoneConversation`.
-  - Phone source tests still pass.
-- Decision needed: either wire the phone UI into a supported entry, or retire the unused phone UI and the real-build test. No product change was made in WP-07.
+- Status: **RESOLVED in WP-07**.
+- The home phone server marks its served page with `<meta name="mmg-surface" content="phone">`; browser links can also use `#/phone`. `apps/desktop/src/renderer/main.tsx` now selects the lazy `PhoneApp` entry for either condition and otherwise selects the desktop `App`.
+- The real electron-vite build test is no longer quarantined. It builds into an `os.tmpdir()` output directory and asserts both `phone-emp-trigger` and `phone-fresh-context` remain in emitted JavaScript. It passes 9/9 tests in 33.25 s without modifying `apps/desktop/out`.
+- Normal desktop routes remain on `App`; no Phone UI imports are eagerly loaded there.
 
 ## ATF-AUDIT-032 — Remaining rename and EOL robustness gaps
 

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import { installLogCapture } from './debug/installLogCapture';
 import { createBrowserMock, isBrowserRuntime } from './debug/browserMock';
+import { isPhoneLocation, isPhoneSurfaceDocument } from './phone/phoneLocation';
 import '@mmg/ui-tokens/tokens.css';
 import './styles/app.css';
 
@@ -57,11 +58,14 @@ function renderBootFailure(message: string): void {
 }
 
 async function mount(): Promise<void> {
-  const { App } = await import('./App');
+  const phoneSurface = isPhoneLocation() || isPhoneSurfaceDocument();
+  const RootApp = phoneSurface
+    ? (await import('./phone/PhoneApp')).PhoneApp
+    : (await import('./App')).App;
   root.render(
     <StrictMode>
       <HashRouter>
-        <App />
+        <RootApp />
       </HashRouter>
     </StrictMode>,
   );

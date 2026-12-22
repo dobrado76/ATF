@@ -12,10 +12,92 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (file) => path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
 const problems = [];
+
+const TEST_ROOTS = new Set(['describe', 'it', 'suite', 'test']);
+const CONDITIONAL_MODIFIERS = new Set(['skip', 'skipIf', 'runIf', 'todo']);
+const ACCESS_NAMES = (node) => {
+  if (!node) return '';
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+    return node.argumentExpression.text;
+  }
+  return '';
+};
+
+function accessRoot(node) {
+  let current = node;
+  while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+    current = current.expression;
+  }
+  return ts.isIdentifier(current) ? current.text : '';
+}
+
+export function detectForbiddenTestSyntax(source, file = 'test.ts') {
+  const sourceFile = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const found = { conditional: false, only: false };
+
+  const visit = (node) => {
+    if (
+      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+      && TEST_ROOTS.has(accessRoot(node))
+    ) {
+      const modifier = ACCESS_NAMES(node);
+      if (CONDITIONAL_MODIFIERS.has(modifier)) found.conditional = true;
+      if (modifier === 'only') found.only = true;
+    }
+    if (
+      ts.isCallExpression(node)
+      && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))
+      && accessRoot(node.expression) === 'ctx'
+      && ACCESS_NAMES(node.expression) === 'skip'
+    ) {
+      found.conditional = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+function runDetectorSelfTests() {
+  const cases = [
+    ['test.concurrent.skip', `test.concurrent.skip('x', () => {})`, 'conditional'],
+    ['describe.sequential.only', `describe.sequential.only('x', () => {})`, 'only'],
+    ['it.concurrent.skipIf', `it.concurrent.skipIf(condition)('x', () => {})`, 'conditional'],
+    ['test.concurrent.runIf', `test.concurrent.runIf(condition)('x', () => {})`, 'conditional'],
+    ['suite.sequential.todo', `suite.sequential.todo('x')`, 'conditional'],
+    ['whitespace and bracket chain', `test\n  .concurrent\n  ['only']('x', () => {})`, 'only'],
+    ['ctx.skip', `it('x', (ctx) => ctx.skip())`, 'conditional'],
+    ['bracket ctx.skip', `it('x', (ctx) => ctx['skip']())`, 'conditional'],
+  ];
+  for (const [name, source, expected] of cases) {
+    const found = detectForbiddenTestSyntax(source);
+    if (!found[expected]) {
+      throw new Error(`check-test-gate internal self-test failed for ${name}`);
+    }
+  }
+  const allowed = detectForbiddenTestSyntax(`
+    // test.concurrent.skip('comment', () => {})
+    const example = "describe.only('string', () => {})";
+    object.test.only('not a test registration', () => {});
+  `);
+  if (allowed.only || allowed.conditional) {
+    throw new Error('check-test-gate internal self-test produced a false positive');
+  }
+}
+
+runDetectorSelfTests();
 
 const listed = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
   cwd: root,
@@ -63,12 +145,12 @@ for (const file of specFiles) {
   }
 }
 
-const CONDITIONAL = /\b(?:describe|it|test|suite)\s*\.\s*(?:skip|skipIf|runIf|todo)\b|\bctx\.skip\(/;
-const ONLY = /\b(?:describe|it|test|suite)\s*\.\s*only\b/;
-for (const file of testFiles) {
+const inspectedTestFiles = [...new Set([...testFiles, ...specFiles])];
+for (const file of inspectedTestFiles) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  if (ONLY.test(source)) problems.push(`${file}: .only is not allowed in committed tests`);
-  if (CONDITIONAL.test(source) && !quarantined.has(file)) {
+  const detected = detectForbiddenTestSyntax(source, file);
+  if (detected.only) problems.push(`${file}: .only is not allowed in committed tests`);
+  if (detected.conditional && !quarantined.has(file)) {
     problems.push(`${file}: uses skip/skipIf/runIf/todo but has no tests/quarantine.json entry (add requires/enable/reason/debt)`);
   }
 }
@@ -76,7 +158,7 @@ for (const [file] of quarantined) {
   const full = path.join(root, file);
   if (!fs.existsSync(full)) {
     problems.push(`tests/quarantine.json: ${file} does not exist`);
-  } else if (!CONDITIONAL.test(fs.readFileSync(full, 'utf8'))) {
+  } else if (!detectForbiddenTestSyntax(fs.readFileSync(full, 'utf8'), file).conditional) {
     problems.push(`tests/quarantine.json: ${file} has no skip/skipIf/runIf/todo left; remove the stale entry`);
   }
 }

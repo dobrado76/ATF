@@ -1,5 +1,5 @@
 {
-  "$comment": "Explicit quarantine for tests that cannot run in the hermetic gate (npm test / npm run verify). Every skip/skipIf/runIf/todo in a *.test.ts(x) file must be listed here; scripts/check-test-gate.mjs enforces it. Run quarantined suites with the listed enable flag (see docs/engineering/BASELINE.md). Debt: AUDIT-011.",
+  "$comment": "Explicit quarantine for tests that cannot run in the hermetic gate (npm test / npm run verify). Every skip/skipIf/runIf/todo in a test or Playwright spec must be listed here; scripts/check-test-gate.mjs enforces it, including chained modifiers. Run quarantined suites with the listed enable flag (see docs/engineering/BASELINE.md). Debt: AUDIT-011.",
   "entries": [
     {
       "file": "tests/attention-live.test.ts",
@@ -41,13 +41,6 @@
       "requires": "Windows NTFS alternate data streams",
       "enable": "Runs automatically on win32 (the CI runner is windows-latest)",
       "reason": "NTFS ADS do not exist on other platforms.",
-      "debt": "AUDIT-011"
-    },
-    {
-      "file": "apps/desktop/src/main/libraryAccess/phoneRendererBuild.test.ts",
-      "requires": "Full electron-vite renderer build writing into apps/desktop/out",
-      "enable": "ATF_REAL_BUILD=1",
-      "reason": "Non-hermetic: writes build output into the repository and takes ~30 s. The fake-spawn runner tests in the same file stay in the gate; npm run verify runs the real build separately. Known failing when enabled (2026-12-22): the build succeeds, but PhoneApp is not imported by any renderer entry, so the phone UI markers are tree-shaken out (AUDIT-031).",
       "debt": "AUDIT-011"
     },
     {
