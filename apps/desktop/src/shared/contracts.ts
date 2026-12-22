@@ -5473,6 +5473,11 @@ export type MmgDesktopApi = {
         testCase: import('@mmg/domain/testing').TestCase;
         target?: import('@mmg/domain/testing').TestTarget;
       };
+      reviewedScripts?: {
+        libraryRoot: string;
+        suite?: import('@mmg/domain/testing').TestSuite;
+        entries: Array<{ testCase: import('@mmg/domain/testing').TestCase; source: string }>;
+      };
     }): Promise<import('@mmg/domain/testing').TestRun>;
     stopRun(runId: string): Promise<boolean>;
     recordManualResult(input: {

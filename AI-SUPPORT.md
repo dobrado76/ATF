@@ -285,8 +285,25 @@ hover information, and JavaScript/TypeScript diagnostics. Language analysis
 is isolated to the open file and bundled standard libraries; imported project
 types are not resolved. Use **Save** or Ctrl+S; a changed file on disk is not
 overwritten. Unsaved drafts survive navigation within the running application,
-but should be saved before closing it. Creating or opening a script does not
-execute it; this editor alone does not discover or run test modules.
+but should be saved before closing it. **Discover** lists static `describe`,
+`test`, `it`, and exported function declarations without executing them; it
+does not prove they will run.
+
+To run a JavaScript module, save it and create a **JavaScript node:test
+module** case using its file name. Use Node's `node:test` and `node:assert`
+APIs. Before a case or suite runs, ATF shows each script for approval and
+checks the displayed source and case again. ATF executes a temporary copy of the
+reviewed file beside the original, so relative imports work but the script's
+own file name and `import.meta.url` differ. Scripts are not sandboxed:
+dependencies, the environment, and other files are not included in the review
+and may change. Run only trusted code. Logs are retained as run artifacts.
+Skipped, cancelled, empty, or incomplete test runs are errors, not passes.
+The headless runner requires `--approve-library-scripts` to run these cases;
+the flag confirms consent to run the selected library scripts. TypeScript can
+be edited and discovered but cannot yet run directly. Vitest-style modules,
+exported-function execution, and individual-test selection are not supported
+by the node:test runner.
+These cases run in `testing/scripts`; target settings are not applied.
 
 In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 

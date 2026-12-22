@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { autocompletion } from '@codemirror/autocomplete';
 import { linter } from '@codemirror/lint';
 import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
-import type { ScriptAnalysisRequest } from '../../../shared/scriptContracts';
+import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
 
 type Draft = { text: string; base: string };
 const drafts = new Map<string, Draft>();
@@ -17,6 +17,8 @@ export function ScriptWorkspace({ root }: { root: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [discovered, setDiscovered] = useState<ScriptAnalysis['discoveries'] | null>(null);
+  const documentVersion = useRef(0);
   const draftKey = `${root}\0${name}`;
 
   const refresh = useCallback(async () => {
@@ -40,6 +42,8 @@ export function ScriptWorkspace({ root }: { root: string }) {
       drafts.set(key, next);
       setName(file);
       setDraft(next);
+      documentVersion.current += 1;
+      setDiscovered(null);
       if (cached && cached.base !== disk) setError('This script changed on disk. Your unsaved draft is preserved.');
     } catch (reason) {
       setError(errorMessage(reason));
@@ -80,6 +84,21 @@ export function ScriptWorkspace({ root }: { root: string }) {
       setError(errorMessage(reason));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const discover = async () => {
+    if (!draft || !name) return;
+    setError('');
+    const version = documentVersion.current;
+    try {
+      const result = await window.mmg.testing.analyzeScript({
+        fileName: name, text: draft.text, position: 0, kind: 'discovery',
+      });
+      if (version === documentVersion.current) setDiscovered(result.discoveries);
+      else setError('The script changed during discovery; discover again.');
+    } catch (reason) {
+      setError(`Discovery failed: ${errorMessage(reason)}`);
     }
   };
 
@@ -152,6 +171,9 @@ export function ScriptWorkspace({ root }: { root: string }) {
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void refresh()}>Refresh list</button>
         <button type="button" className="btn btn-primary" disabled={busy || !draft || draft.text === draft.base}
           onClick={() => void save()}>Save</button>
+        <button type="button" className="btn btn-secondary" disabled={busy || !draft} onClick={() => void discover()}>
+          Discover
+        </button>
         {name && draft && draft.text !== draft.base &&
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void open(name, true)}>
             Discard edits &amp; reload
@@ -165,6 +187,8 @@ export function ScriptWorkspace({ root }: { root: string }) {
             <SourceEditor key={name} value={draft.text} language={languageFromFileName(name)} wrap={false}
               extraExtensions={extensions}
               onChange={(text) => {
+                documentVersion.current += 1;
+                setDiscovered(null);
                 setDraft((current) => {
                   if (!current) return current;
                   const next = { ...current, text };
@@ -174,6 +198,16 @@ export function ScriptWorkspace({ root }: { root: string }) {
               }}
               onFlush={() => void save()} />
           </div>
+          {discovered && (
+            <section aria-label="Discovered declarations">
+              <p>Static declarations only; discovery does not execute or verify tests.</p>
+              {discovered.length === 0 ? <p>No declarations found.</p> : (
+                <ul>{discovered.map((item, index) => (
+                  <li key={`${item.line}-${index}`}>{item.kind}: {item.name} (line {item.line}{item.modifier ? `, ${item.modifier}` : ''})</li>
+                ))}</ul>
+              )}
+            </section>
+          )}
         </>
       ) : <p>Select or create a JavaScript or TypeScript script.</p>}
     </div>

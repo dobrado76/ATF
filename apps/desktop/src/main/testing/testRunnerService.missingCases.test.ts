@@ -110,6 +110,31 @@ describe('test runner case validation', () => {
     expect(run.results).toHaveLength(1);
   });
 
+  it('requires an unchanged script review before starting a JavaScript run', async () => {
+    state.root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-reviewed-js-'));
+    const source = `import { test } from 'node:test'; test('passes', () => {});`;
+    fs.mkdirSync(path.join(state.root, 'testing', 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(state.root, 'testing', 'scripts', 'case.mjs'), source);
+    const saved = saveTestCase(state.root, { title: 'Reviewed script', kind: 'javascript', scriptFile: 'case.mjs' });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const caseIds = [saved.testCase.id];
+    await expect(testRunnerService.runCases({ caseIds })).rejects.toThrow(/review every/i);
+    const reviewedScripts = { libraryRoot: state.root, entries: [{ testCase: saved.testCase, source: 'old' }] };
+    await expect(testRunnerService.runCases({ caseIds, reviewedScripts })).rejects.toThrow(/changed/i);
+    expect(listTestRuns(state.root)).toHaveLength(0);
+    reviewedScripts.entries[0]!.source = source;
+    const run = await testRunnerService.runCases({ caseIds, reviewedScripts });
+    expect(run.status).toBe('passed');
+    expect(run.results[0]?.stdout).toContain('# pass 1');
+    const suite = saveTestSuite(state.root, { name: 'Script suite', caseIds });
+    if (!suite.ok) throw new Error(suite.errors.join(' '));
+    await expect(testRunnerService.runCases({ suiteId: suite.suite.id, caseIds: [] })).rejects.toThrow(/review every/i);
+    const suiteRun = await testRunnerService.runCases({
+      suiteId: suite.suite.id, caseIds: [], reviewedScripts: { ...reviewedScripts, suite: suite.suite },
+    });
+    expect(suiteRun.status).toBe('passed');
+  });
+
   it('uses the checked target even if the saved target changes before execution', async () => {
     state.root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-reviewed-target-'));
     const target = saveTestTarget(state.root, { id: 'TGT-1', name: 'Target', kind: 'cli', env: { ATF_REVIEW_PROBE: 'checked-value' } });

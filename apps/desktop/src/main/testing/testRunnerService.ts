@@ -64,6 +64,8 @@ import {
   type TestTarget,
   type UiObject,
 } from '@mmg/domain/testing';
+import { readScript } from '@mmg/domain/testing/scriptFiles';
+import { runJavaScriptCase } from '@mmg/domain/testing/javascriptRunner';
 import { saveHumanPage } from '@mmg/domain/wiki';
 import { isManualReviewEligible, MANUAL_REVIEW_STATUSES, type ManualReviewStatus } from '../../shared/manualReview.js';
 import { libraryService } from '../libraryService.js';
@@ -83,6 +85,7 @@ type ActiveRun = {
   run: TestRun;
   cancelled: boolean;
   activeChild?: ChildProcess;
+  reviewedScripts?: Map<string, string>;
 };
 
 const activeRuns = new Map<string, ActiveRun>();
@@ -439,6 +442,14 @@ async function executeSingleCase(
   active: ActiveRun,
 ): Promise<TestCaseResult> {
   if (tc.kind === 'http_api') return runHttpApiCase(tc, target);
+  if (tc.kind === 'javascript') {
+    const source = active.reviewedScripts?.get(tc.id);
+    if (source === undefined) throw new Error('JavaScript source was not reviewed.');
+    const result = await runJavaScriptCase(root, tc, source, (child) => { active.activeChild = child; }, runId);
+    active.activeChild = undefined;
+    result.rerunCommand = `${buildRerunCommand(root, { caseId: tc.id })} --approve-library-scripts`;
+    return result;
+  }
   if (tc.kind === 'nx_adapter') {
     const rows = expandDataRows(tc.dataColumns, tc.dataRows);
     if (rows.length === 1 && Object.keys(rows[0]!.row).length === 0) {
@@ -809,6 +820,7 @@ export const testRunnerService = {
     caseIds: string[];
     stopOnFailure?: boolean;
     reviewedCommand?: { libraryRoot: string; testCase: TestCase; target?: TestTarget };
+    reviewedScripts?: { libraryRoot: string; suite?: TestSuite; entries: Array<{ testCase: TestCase; source: string }> };
   }): Promise<TestRun> {
     const root = requireRoot();
     const requestedCaseIds = Array.isArray(input.caseIds) ? input.caseIds : [];
@@ -827,6 +839,25 @@ export const testRunnerService = {
       else missing.push(id);
     }
     if (missing.length) throw new Error(`Test cases not found: ${missing.join(', ')}. No test was run.`);
+    const scriptCases = cases.filter((item) => item.kind === 'javascript');
+    let reviewedScripts: Map<string, string> | undefined;
+    if (scriptCases.length) {
+      const review = input.reviewedScripts;
+      if (!review || path.resolve(review.libraryRoot) !== path.resolve(root) ||
+          !Array.isArray(review.entries) || review.entries.length !== scriptCases.length ||
+          !isDeepStrictEqual(review.suite, suite)) {
+        throw new Error('Review every JavaScript script before running. No test was run.');
+      }
+      reviewedScripts = new Map();
+      for (const testCase of scriptCases) {
+        const entry = review.entries.find((item) => item?.testCase?.id === testCase.id);
+        if (!entry || !isDeepStrictEqual(entry.testCase, testCase) || typeof entry.source !== 'string' ||
+            !testCase.scriptFile || readScript(root, testCase.scriptFile) !== entry.source) {
+          throw new Error('A reviewed script or case changed. Review it again. No test was run.');
+        }
+        reviewedScripts.set(testCase.id, entry.source);
+      }
+    }
     let reviewedTarget: TestTarget | undefined;
     if (input.reviewedCommand) {
       const reviewed = input.reviewedCommand;
@@ -859,7 +890,7 @@ export const testRunnerService = {
       results: [],
     };
 
-    const active: ActiveRun = { run, cancelled: false };
+    const active: ActiveRun = { run, cancelled: false, reviewedScripts };
     activeRuns.set(run.id, active);
     saveTestRun(root, run);
     emitProgress(run);
@@ -939,6 +970,7 @@ export const testRunnerService = {
         suiteId: suite?.id,
         caseId: !suite && cases.length === 1 ? cases[0]?.id : undefined,
       });
+      if (scriptCases.length) run.rerunCommand += ' --approve-library-scripts';
       run.diffFromLastPass = computeRunDiffFromLastPass(run, listTestRuns(root, 30));
       const reportTarget = run.targetId ? getTestTarget(root, run.targetId) : undefined;
       run.buildMetadata = {

@@ -46,7 +46,7 @@ All canonical data stays human-readable JSON and Markdown inside the user's open
   - `healthCheckUrl`, `env` (non-secret key/value pairs), `tags`, `createdAt`, `updatedAt`
 - **`TestCase`**:
   - `id`, `title`, `folder` (hierarchical section path, e.g. `Auth / Login`), `description`
-  - `kind` (`playwright` | `vitest` | `http_api` | `cli` | `flow` | `computer_use` | `manual`)
+  - `kind` (`playwright` | `vitest` | `javascript` | `http_api` | `cli` | `flow` | `computer_use` | `manual`)
   - `tier` (`algorithmic` | `computer_use_local` | `computer_use_frontier`)
   - `priority` (`critical` | `high` | `medium` | `low`), `status` (`draft` | `active` | `quarantined` | `deprecated`)
   - `targetId`, `flowId`, `command`, `workingDirectory`, `httpRequest` (method, path, headers, body, expectedStatus, jsonAssertions), `charter` (for Computer Use: goal, maxSteps, maxDurationMs), `manualSteps` (action, expected)

@@ -49,6 +49,7 @@ const KIND_LABELS: Record<TestCaseKind, string> = {
   http_api: 'HTTP / API',
   playwright: 'Playwright',
   vitest: 'Vitest',
+  javascript: 'JavaScript (node:test)',
   cli: 'CLI / Script',
   flow: 'Visual Flow',
   nx_adapter: 'ENDUROCADD NX',
@@ -156,6 +157,7 @@ export function TestsPage() {
   const [cJiraKey, setCJiraKey] = useState('');
   const [cTargetId, setCTargetId] = useState('');
   const [cCommand, setCCommand] = useState('');
+  const [cScriptFile, setCScriptFile] = useState('');
   const [cWorkDir, setCWorkDir] = useState('');
   const [cHttpMethod, setCHttpMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
   const [cHttpPath, setCHttpPath] = useState('/health');
@@ -173,6 +175,11 @@ export function TestsPage() {
   const [cNxImportedScript, setCNxImportedScript] = useState<string | null>(null);
   const [cDataTable, setCDataTable] = useState('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   const [caseSearch, setCaseSearch] = useState('');
+  const [scriptReview, setScriptReview] = useState<{
+    libraryRoot: string;
+    suite?: TestSuite;
+    entries: Array<{ testCase: TestCase; source: string }>;
+  } | null>(null);
   const [caseKindFilter, setCaseKindFilter] = useState<string>('all');
 
   // Suite form state
@@ -329,6 +336,7 @@ export function TestsPage() {
     setCJiraKey('');
     setCTargetId(targets[0]?.id ?? '');
     setCCommand('');
+    setCScriptFile('');
     setCWorkDir('');
     setCHttpMethod('GET');
     setCHttpPath('/health');
@@ -363,6 +371,7 @@ export function TestsPage() {
     setCJiraKey(tc.requirementLinks?.find((link) => link.system === 'jira')?.key ?? '');
     setCTargetId(tc.targetId ?? '');
     setCCommand(tc.command ?? '');
+    setCScriptFile(tc.scriptFile ?? '');
     setCWorkDir(tc.workingDirectory ?? '');
     if (tc.httpRequest) {
       setCHttpMethod(tc.httpRequest.method === 'HEAD' ? 'GET' : tc.httpRequest.method);
@@ -436,9 +445,10 @@ export function TestsPage() {
       priority: cPriority,
       risk: cRisk,
       requirementLinks: jira ? [...otherLinks, { key: jira, system: 'jira' as const }] : otherLinks,
-      targetId: cTargetId || undefined,
+      targetId: cKind === 'javascript' ? undefined : cTargetId || undefined,
       command: cKind === 'cli' || cKind === 'vitest' || cKind === 'playwright' ? cCommand : undefined,
-      workingDirectory: cWorkDir.trim() || undefined,
+      scriptFile: cKind === 'javascript' ? cScriptFile.trim() : undefined,
+      workingDirectory: cKind === 'javascript' ? undefined : cWorkDir.trim() || undefined,
       httpRequest:
         cKind === 'http_api'
           ? {
@@ -514,7 +524,23 @@ export function TestsPage() {
     }
   };
 
-  const handleRunCase = async (tc: TestCase, reviewed = false) => {
+  const prepareScriptReview = async (selected: TestCase[], suite?: TestSuite) => {
+    try {
+      const entries = await Promise.all(selected.filter((item) => item.kind === 'javascript').map(async (testCase) => {
+        if (!testCase.scriptFile) throw new Error(`No script is configured for ${testCase.title}.`);
+        return { testCase, source: await window.mmg.testing.readScript(libraryRoot, testCase.scriptFile) };
+      }));
+      setScriptReview({ libraryRoot, suite, entries });
+    } catch (error) {
+      flashStatus(`Could not review scripts: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleRunCase = async (tc: TestCase, reviewed = false, scripts?: NonNullable<typeof scriptReview>) => {
+    if (tc.kind === 'javascript' && !scripts) {
+      await prepareScriptReview([tc]);
+      return;
+    }
     if (reviewed) setReviewRunError(null);
     setTab('runs');
     try {
@@ -523,6 +549,7 @@ export function TestsPage() {
         suiteName: tc.title,
         targetId: tc.targetId,
         caseIds: [tc.id],
+        ...(scripts ? { reviewedScripts: scripts } : {}),
         ...(reviewed && commandCase ? { reviewedCommand: { libraryRoot, testCase: tc, target: targets.find((target) => target.id === tc.targetId) } } : {}),
       });
       setSelectedRunId(run.id);
@@ -586,12 +613,17 @@ export function TestsPage() {
     void loadAll();
   };
 
-  const handleRunSuite = async (suite: TestSuite) => {
+  const handleRunSuite = async (suite: TestSuite, scripts?: NonNullable<typeof scriptReview>) => {
+    if (!scripts && suite.caseIds.some((id) => cases.some((item) => item.id === id && item.kind === 'javascript'))) {
+      await prepareScriptReview(cases.filter((item) => suite.caseIds.includes(item.id)), suite);
+      return;
+    }
     setTab('runs');
     try {
       const run = await window.mmg.testing.runCases({
         suiteId: suite.id,
         caseIds: [],
+        ...(scripts ? { reviewedScripts: scripts } : {}),
       });
       setSelectedRunId(run.id);
       flashStatus(`Suite "${suite.name}": ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total}).`);
@@ -689,6 +721,26 @@ export function TestsPage() {
       <div hidden={tab !== 'scripts'}>
         <ScriptWorkspace key={libraryRoot} root={libraryRoot} />
       </div>
+
+      {scriptReview && (
+        <dialog open className="modal-dialog" aria-label="Review JavaScript execution">
+          <h3>Review JavaScript execution</h3>
+          <p>These scripts can modify files, access the network, and run other programs. Imported dependencies and the environment are not reviewed or sandboxed. Run only code you trust.</p>
+          {scriptReview.entries.map(({ testCase, source }) => (
+            <section key={testCase.id}>
+              <strong>{testCase.title} — {testCase.scriptFile}</strong>
+              <pre style={{ maxHeight: 240, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{source}</pre>
+            </section>
+          ))}
+          <button type="button" className="btn btn-secondary" onClick={() => setScriptReview(null)}>Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={() => {
+            const review = scriptReview;
+            setScriptReview(null);
+            if (review.suite) void handleRunSuite(review.suite, review);
+            else if (review.entries[0]) void handleRunCase(review.entries[0].testCase, false, review);
+          }}>Approve and run</button>
+        </dialog>
+      )}
 
       {/* ── TARGETS TAB ─────────────────────────────────────────────────────── */}
       {tab === 'targets' && (
@@ -959,6 +1011,7 @@ export function TestsPage() {
                   <option value="http_api">HTTP / API (0 tokens)</option>
                   <option value="playwright">Playwright script (0 tokens)</option>
                   <option value="vitest">Vitest unit/integration (0 tokens)</option>
+                  <option value="javascript">JavaScript node:test module (0 tokens)</option>
                   <option value="cli">CLI / Command (0 tokens)</option>
                   <option value="nx_adapter">ENDUROCADD NX (0 tokens)</option>
                   <option value="computer_use">Computer Use (HITL)</option>
@@ -967,7 +1020,8 @@ export function TestsPage() {
               </label>
               <label style={{ fontSize: 12 }}>
                 Target
-                <select value={cTargetId} onChange={(e) => setCTargetId(e.target.value)} style={{ width: '100%', marginTop: 4 }}>
+                <select value={cKind === 'javascript' ? '' : cTargetId} disabled={cKind === 'javascript'}
+                  onChange={(e) => setCTargetId(e.target.value)} style={{ width: '100%', marginTop: 4 }}>
                   <option value="">None / standalone</option>
                   {targets.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
@@ -1044,6 +1098,14 @@ export function TestsPage() {
                   <input value={cWorkDir} onChange={(e) => setCWorkDir(e.target.value)} placeholder="Inherits from Target" style={{ width: '100%', marginTop: 4 }} />
                 </label>
               </>
+            )}
+
+            {cKind === 'javascript' && (
+              <label style={{ fontSize: 12 }}>
+                Script file in testing\scripts (runs in that folder; target settings are not applied)
+                <input value={cScriptFile} onChange={(event) => setCScriptFile(event.target.value)}
+                  placeholder="example.test.mjs" required style={{ width: '100%', marginTop: 4 }} />
+              </label>
             )}
 
             {cKind === 'nx_adapter' && (

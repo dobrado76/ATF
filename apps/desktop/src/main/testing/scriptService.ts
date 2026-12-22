@@ -1,76 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { TextDecoder } from 'node:util';
 import { renameSyncWithRetry } from '@mmg/domain';
+import {
+  checkedScriptName, checkedScriptText, listScripts, readScript, scriptPath,
+} from '@mmg/domain/testing/scriptFiles';
 import ts from 'typescript';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../shared/scriptContracts.js';
 
-const MAX_BYTES = 1024 * 1024;
-const FILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,119}\.(?:js|mjs|cjs|ts)$/i;
-const RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
-
-function checkedName(value: unknown): string {
-  if (typeof value !== 'string' || !FILE_NAME.test(value) || RESERVED.test(value)) {
-    throw new Error('Use a simple .js, .mjs, .cjs, or .ts file name.');
-  }
-  return value;
-}
-
-function checkedText(value: unknown): string {
-  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') > MAX_BYTES) {
-    throw new Error('Script must be UTF-8 text no larger than 1 MiB.');
-  }
-  return value;
-}
-
-function scriptsDirectory(root: string, create: boolean): string | null {
-  if (!root || !fs.statSync(root).isDirectory()) throw new Error('Open a library first.');
-  let current = root;
-  for (const component of ['testing', 'scripts']) {
-    current = path.join(current, component);
-    if (!fs.existsSync(current)) {
-      if (!create) return null;
-      fs.mkdirSync(current);
-    }
-    const stat = fs.lstatSync(current);
-    if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error('The scripts directory must not be a link.');
-  }
-  return current;
-}
-
-function scriptPath(root: string, name: unknown, createDirectory = false): string {
-  const fileName = checkedName(name);
-  const directory = scriptsDirectory(root, createDirectory);
-  if (!directory) throw new Error('Script does not exist.');
-  return path.join(directory, fileName);
-}
-
-export function listScripts(root: string): string[] {
-  const directory = scriptsDirectory(root, false);
-  if (!directory) return [];
-  return fs.readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => FILE_NAME.test(entry.name) && !RESERVED.test(entry.name))
-    .map((entry) => {
-      if (!entry.isFile()) throw new Error(`Script is not a regular file: ${entry.name}`);
-      return entry.name;
-    })
-    .sort((a, b) => a.localeCompare(b));
-}
-
-export function readScript(root: string, name: unknown): string {
-  const file = scriptPath(root, name);
-  const stat = fs.lstatSync(file);
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_BYTES) {
-    throw new Error('Script must be a regular file no larger than 1 MiB.');
-  }
-  try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(file));
-  } catch (error) {
-    if (error instanceof TypeError) throw new Error('Script is not valid UTF-8.');
-    throw error;
-  }
-}
+export { listScripts, readScript };
 
 function writeTemporary(file: string, text: string): string {
   const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
@@ -80,7 +18,7 @@ function writeTemporary(file: string, text: string): string {
 
 export function createScript(root: string, name: unknown, text: unknown): void {
   const file = scriptPath(root, name, true);
-  const temporary = writeTemporary(file, checkedText(text));
+  const temporary = writeTemporary(file, checkedScriptText(text));
   try {
     // A hard link publishes a fully written file without replacing an existing name.
     fs.linkSync(temporary, file);
@@ -91,8 +29,8 @@ export function createScript(root: string, name: unknown, text: unknown): void {
 
 export function saveScript(root: string, name: unknown, text: unknown, expected: unknown): void {
   const file = scriptPath(root, name);
-  const next = checkedText(text);
-  const previous = checkedText(expected);
+  const next = checkedScriptText(text);
+  const previous = checkedScriptText(expected);
   if (readScript(root, name) !== previous) throw new Error('Script changed on disk; your edits were not saved.');
   const temporary = writeTemporary(file, next);
   try {
@@ -103,10 +41,10 @@ export function saveScript(root: string, name: unknown, text: unknown, expected:
 }
 
 export function analyzeScript(input: ScriptAnalysisRequest): ScriptAnalysis {
-  const fileName = checkedName(input?.fileName);
-  const text = checkedText(input?.text);
+  const fileName = checkedScriptName(input?.fileName);
+  const text = checkedScriptText(input?.text);
   if (!Number.isInteger(input.position) || input.position < 0 || input.position > text.length ||
-      !['diagnostics', 'completions', 'hover'].includes(input.kind)) {
+      !['diagnostics', 'completions', 'hover', 'discovery'].includes(input.kind)) {
     throw new Error('Invalid script analysis request.');
   }
   // Only the virtual document and TypeScript's bundled standard libraries are readable.
@@ -137,8 +75,51 @@ export function analyzeScript(input: ScriptAnalysisRequest): ScriptAnalysis {
     fileExists: (name) => readFile(name) !== undefined,
     readFile,
   };
+  const result: ScriptAnalysis = { diagnostics: [], completions: [], hover: null, discoveries: [] };
+  if (input.kind === 'discovery') {
+    const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        const base = ts.isPropertyAccessExpression(callee) ? callee.expression : callee;
+        const modifier = ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined;
+        if (ts.isIdentifier(base) && ['describe', 'test', 'it'].includes(base.text) &&
+            (!modifier || ['skip', 'todo', 'only'].includes(modifier))) {
+          const argument = node.arguments[0];
+          const name = argument && ts.isStringLiteralLike(argument) ? argument.text : '<dynamic name>';
+          result.discoveries.push({
+            kind: base.text === 'describe' ? 'suite' : 'test',
+            name,
+            line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+            ...(modifier ? { modifier } : {}),
+          });
+        }
+      }
+      if (ts.isFunctionDeclaration(node) && node.name &&
+          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+        result.discoveries.push({
+          kind: 'export', name: node.name.text,
+          line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+        });
+      }
+      if (ts.isVariableStatement(node) &&
+          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+        for (const declaration of node.declarationList.declarations) {
+          if (ts.isIdentifier(declaration.name) && declaration.initializer &&
+              (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))) {
+            result.discoveries.push({
+              kind: 'export', name: declaration.name.text,
+              line: source.getLineAndCharacterOfPosition(declaration.getStart(source)).line + 1,
+            });
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return result;
+  }
   const service = ts.createLanguageService(host);
-  const result: ScriptAnalysis = { diagnostics: [], completions: [], hover: null };
   try {
     if (input.kind === 'diagnostics') {
       result.diagnostics = [...service.getSyntacticDiagnostics(file), ...service.getSemanticDiagnostics(file)]

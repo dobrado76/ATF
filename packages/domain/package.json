@@ -472,6 +472,16 @@
       "import": "./src/testing/nxScriptImport.ts",
       "default": "./src/testing/nxScriptImport.ts"
     },
+    "./testing/scriptFiles": {
+      "types": "./src/testing/scriptFiles.ts",
+      "import": "./src/testing/scriptFiles.ts",
+      "default": "./src/testing/scriptFiles.ts"
+    },
+    "./testing/javascriptRunner": {
+      "types": "./src/testing/javascriptRunner.ts",
+      "import": "./src/testing/javascriptRunner.ts",
+      "default": "./src/testing/javascriptRunner.ts"
+    },
     "./testing": {
       "types": "./src/testing/index.ts",
       "import": "./src/testing/index.ts",

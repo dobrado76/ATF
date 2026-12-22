@@ -7,11 +7,12 @@ import type {
   TestSuite,
   TestTarget,
 } from './types.js';
+import { isValidScriptName } from './scriptName.js';
 
 export type ValidationOutcome = { ok: true } | { ok: false; errors: string[] };
 
 const TARGET_KINDS = new Set(['web', 'electron', 'windows_desktop', 'api', 'cli']);
-const CASE_KINDS = new Set(['http_api', 'playwright', 'vitest', 'cli', 'flow', 'nx_adapter', 'computer_use', 'manual']);
+const CASE_KINDS = new Set(['http_api', 'playwright', 'vitest', 'javascript', 'cli', 'flow', 'nx_adapter', 'computer_use', 'manual']);
 const TIERS = new Set(['algorithmic', 'computer_use_local', 'computer_use_frontier']);
 const PRIORITIES = new Set(['critical', 'high', 'medium', 'low']);
 const STATUSES = new Set(['draft', 'active', 'quarantined', 'deprecated']);
@@ -51,6 +52,9 @@ export function validateTestCase(tc: Partial<TestCase>): ValidationOutcome {
   }
   if ((tc.kind === 'cli' || tc.kind === 'vitest' || tc.kind === 'playwright') && !tc.command?.trim()) {
     errors.push(`${tc.kind} test cases require a command.`);
+  }
+  if (tc.kind === 'javascript' && !isValidScriptName(tc.scriptFile)) {
+    errors.push('JavaScript test cases require a valid library script file name.');
   }
   if (tc.kind === 'computer_use' && !tc.charter?.goal?.trim()) {
     errors.push('Computer Use test cases require a charter goal.');

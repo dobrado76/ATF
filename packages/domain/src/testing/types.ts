@@ -39,6 +39,7 @@ export type TestCaseKind =
   | 'http_api'
   | 'playwright'
   | 'vitest'
+  | 'javascript'
   | 'cli'
   | 'flow'
   | 'nx_adapter'
@@ -303,6 +304,8 @@ export type TestCase = {
   flowId?: string;
   /** Command executed for cli / vitest / playwright cases. */
   command?: string;
+  /** File name in the open library's testing/scripts directory. */
+  scriptFile?: string;
   workingDirectory?: string;
   timeoutMs?: number;
   httpRequest?: HttpTestRequest;

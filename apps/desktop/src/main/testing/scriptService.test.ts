@@ -65,4 +65,21 @@ describe('script language service', () => {
     expect(() => analyzeScript({ fileName: '..\\other.ts', text: '', position: 0, kind: 'hover' })).toThrow();
     expect(() => analyzeScript({ fileName: 'file.js', text: '', position: 1, kind: 'hover' })).toThrow();
   });
+
+  it('discovers test declarations and exported functions without evaluating source', () => {
+    const text = [
+      'throw new Error("must not execute");',
+      'describe("suite", () => { test("first", () => {}); it.skip("later", () => {}); });',
+      'export function helper() {}',
+      'export const other = () => 1;',
+    ].join('\n');
+    const result = analyzeScript({ fileName: 'case.mjs', text, position: 0, kind: 'discovery' });
+    expect(result.discoveries).toEqual([
+      { kind: 'suite', name: 'suite', line: 2 },
+      { kind: 'test', name: 'first', line: 2 },
+      { kind: 'test', name: 'later', line: 2, modifier: 'skip' },
+      { kind: 'export', name: 'helper', line: 3 },
+      { kind: 'export', name: 'other', line: 4 },
+    ]);
+  });
 });
