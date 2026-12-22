@@ -11,11 +11,11 @@ describe('TestComplete project explorer', () => {
       routines: {}, executionPlan: [], mappedObjectCount: 0, mappedObjects: [], events: [],
       keywords: [{ name: 'ExampleTest', operations: [{ kind: 'run-script', unit: 'Main', routine: 'Absent', missing: true }] }],
     };
-    const html = renderToStaticMarkup(<TestCompleteProjectTree projects={[project]} busy={false} onOpen={vi.fn()} />);
+    const html = renderToStaticMarkup(<TestCompleteProjectTree projects={[project]} busy={false} onOpen={vi.fn()} onRun={vi.fn()} />);
     expect(html).toContain('Example project');
     expect(html).toContain('blocked: missing routine');
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Main\.js/);
-    expect(html).toContain('does not run TestComplete keywords');
+    expect(html).toContain('No source JavaScript executes');
     expect(html).toContain('remains untrialled');
   });
 });

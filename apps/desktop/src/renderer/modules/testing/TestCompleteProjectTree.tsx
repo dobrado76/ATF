@@ -1,18 +1,20 @@
-import type { TestCompleteProjectRecord } from '../../../shared/testCompleteContracts';
+import type { TestCompleteProjectRecord, TestCompleteSelection } from '../../../shared/testCompleteContracts';
 
-export function TestCompleteProjectTree({ projects, busy, onOpen }: {
+export function TestCompleteProjectTree({ projects, busy, onOpen, onRun }: {
   projects: TestCompleteProjectRecord[];
   busy: boolean;
   onOpen: (name: string) => void;
+  onRun: (id: string, selection: TestCompleteSelection) => void;
 }) {
   if (!projects.length) return null;
   return (
     <section aria-label="TestComplete project explorer">
       <h3>Project suites</h3>
-      <p>ATF wraps imported projects in a workspace; no TestComplete suite file is created. This explorer does not run TestComplete keywords or provide a TestComplete runtime. Real NX, COM and UIA integration remains untrialled.</p>
+      <p>ATF wraps imported projects without creating a TestComplete suite file. Mock runs compile only a restricted subset of JavaScript; unsupported routines are blocked. No source JavaScript executes. Real NX, COM and UIA integration remains untrialled.</p>
       {projects.map((project) => (
         <details key={project.id}>
           <summary>{project.projectName} project</summary>
+          <button type="button" disabled={busy} onClick={() => onRun(project.id, { kind: 'project' })}>Run project mock</button>
           <p>{project.source ? `Project source: ${project.source.path} (${project.source.state})` : 'Project source is outside the library; import a library copy for a persistent project link.'}</p>
           {(project.source?.state !== 'current' || project.units.some((unit) => unit.state !== 'current' || unit.sourceState === 'changed' || unit.sourceState === 'missing')) &&
             <p role="status">Project metadata reflects the imported snapshot. Reimport to refresh it.</p>}
@@ -28,13 +30,23 @@ export function TestCompleteProjectTree({ projects, busy, onOpen }: {
                   {unit.original}
                 </button>{unit.state !== 'current' ? ` — copy ${unit.state}` : ''}
                 {unit.sourceState !== 'current' ? ` — source ${unit.sourceState}` : ''}
+                <ul>{(project.routines[unit.unitName ?? unit.original.replace(/\.js$/i, '')] ?? []).map((routine) => (
+                  <li key={routine}>{routine}{' '}
+                    <button type="button" disabled={busy} onClick={() => onRun(project.id, {
+                      kind: 'routine', unit: unit.unitName ?? unit.original.replace(/\.js$/i, ''), routine,
+                    })}>Run mock</button>
+                  </li>
+                ))}</ul>
               </li>
             ))}</ul>
           </details>
           <details><summary>KeywordTests ({project.keywords.length})</summary>
             <ul>{project.keywords.map((keyword, index) => (
-              <li key={`${keyword.name}-${index}`}>{keyword.name}: {keyword.operations.map((operation) =>
-                `${operation.kind} ${operation.unit}.${operation.routine}${operation.missing ? ' (blocked: missing routine)' : operation.kind === 'unsupported' ? ' (blocked: unsupported operation)' : ''}`).join(', ') || 'no operations'}</li>
+              <li key={`${keyword.name}-${index}`}><details><summary>{keyword.name}</summary>
+                <p>{keyword.operations.map((operation) =>
+                  `${operation.kind} ${operation.unit}.${operation.routine}${operation.missing ? ' (blocked: missing routine)' : operation.kind === 'unsupported' ? ' (blocked: unsupported operation)' : ''}`).join(', ') || 'no operations'}</p>
+                <button type="button" disabled={busy} onClick={() => onRun(project.id, { kind: 'keyword', name: keyword.name })}>Run keyword mock</button>
+              </details></li>
             ))}</ul>
           </details>
           <details><summary>NameMapping ({project.mappedObjectCount})</summary>

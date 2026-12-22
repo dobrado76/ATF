@@ -5,7 +5,7 @@ import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
-import type { TestCompletePreview, TestCompleteProjectRecord } from '../../../shared/testCompleteContracts';
+import type { TestCompletePreview, TestCompleteProjectRecord, TestCompleteRun, TestCompleteSelection } from '../../../shared/testCompleteContracts';
 import { scriptDebugConfig } from './scriptDebugConfig';
 import { TestCompleteProjectTree } from './TestCompleteProjectTree';
 
@@ -25,8 +25,12 @@ export function ScriptWorkspace({ root }: { root: string }) {
   const [showDebug, setShowDebug] = useState(false);
   const [importPreview, setImportPreview] = useState<TestCompletePreview | null>(null);
   const [importResult, setImportResult] = useState('');
+  const [run, setRun] = useState<TestCompleteRun | null>(null);
+  const [tab, setTab] = useState<'editor' | 'plan' | 'results'>('editor');
   const documentVersion = useRef(0);
   const draftKey = `${root}\0${name}`;
+  const runId = run?.id;
+  const runStatus = run?.status;
 
   const refresh = useCallback(async () => {
     try {
@@ -42,6 +46,23 @@ export function ScriptWorkspace({ root }: { root: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  useEffect(() => {
+    if (!runId || runStatus !== 'running') return;
+    const timer = window.setInterval(() => {
+      void window.mmg.testing.getTestCompleteRun(root, runId).then(setRun).catch((reason) => setError(errorMessage(reason)));
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [root, runId, runStatus]);
+
+  const runProject = async (id: string, selection: TestCompleteSelection) => {
+    setError('');
+    try {
+      setRun(await window.mmg.testing.startTestCompleteRun(root, id, selection));
+      setTab('results');
+    }
+    catch (reason) { setError(`Mock run failed: ${errorMessage(reason)}`); }
+  };
+
   const open = async (file: string, discard = false) => {
     setBusy(true);
     setError('');
@@ -53,6 +74,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
       drafts.set(key, next);
       setName(file);
       setDraft(next);
+      setTab('editor');
       documentVersion.current += 1;
       setDiscovered(null);
       setShowDebug(false);
@@ -229,11 +251,35 @@ export function ScriptWorkspace({ root }: { root: string }) {
       </div>
       {error && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', marginBottom: 8 }}>{error}</div>}
       {importResult && <p role="status">{importResult}</p>}
-      <TestCompleteProjectTree projects={projects} busy={busy} onOpen={(file) => void open(file)} />
+      <TestCompleteProjectTree projects={projects} busy={busy || run?.status === 'running'} onOpen={(file) => void open(file)}
+        onRun={(id, selection) => void runProject(id, selection)} />
+      <div role="tablist" aria-label="TestComplete workspace views">
+        {([['editor', 'Editor'], ['plan', 'Execution Plan'], ['results', 'Results']] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'plan' && <section aria-label="TestComplete execution plan">
+        {projects.map((project) => <div key={project.id}>
+          <h3>{project.projectName}</h3>
+          <ul>{project.executionPlan.map((item, index) => <li key={`${item.name}-${index}`}>
+            {item.name}: {item.unit}.{item.routine}{item.missing ? ' — missing routine' : ''}{!item.enabled ? ' — disabled' : ''}
+          </li>)}</ul>
+        </div>)}
+      </section>}
+      {tab === 'results' && run && <section aria-label="TestComplete results">
+        <h3>Mock run results: {run.status}</h3>
+        <button type="button" disabled={run.status !== 'running'} onClick={() => {
+          void window.mmg.testing.cancelTestCompleteRun(root, run.id).catch((reason) => setError(errorMessage(reason)));
+        }}>Stop</button>{' '}
+        <button type="button" disabled={run.status === 'running'} onClick={() => void runProject(run.projectId, run.selection)}>Rerun</button>
+        <pre style={{ whiteSpace: 'pre-wrap' }}>{run.logs.join('\n')}</pre>
+        {run.artifacts.length > 0 && <p>Library reports: {run.artifacts.join(', ')}</p>}
+      </section>}
+      {tab === 'results' && !run && <p>No mock run has been started.</p>}
       {importPreview && (
         <section aria-label="TestComplete import preview">
           <h3>Import {importPreview.projectName}</h3>
-          <p>Imports source for review only. No script, keyword, mapped object, executable, or project action runs. TestComplete APIs and keyword execution are not implemented.</p>
+          <p>Imports source for review. Mock runs support only a restricted subset; imported JavaScript and executables are never executed.</p>
           <p>Script units: {importPreview.units.join(', ') || 'none'}. Mapped objects: {importPreview.mappedObjectCount}.</p>
           <ul>{importPreview.keywords.map((keyword, index) => (
             <li key={`${keyword.name}-${index}`}>{keyword.name}: {keyword.operations.map((operation) =>
@@ -243,7 +289,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void importProject()}>Import for review</button>
         </section>
       )}
-      {name && draft ? (
+      {tab === 'editor' && (name && draft ? (
         <>
           <div style={{ marginBottom: 8 }}>{name}{draft.text !== draft.base ? ' — unsaved' : ' — saved'}</div>
           <div style={{ height: 520, border: '1px solid var(--color-border)' }}>
@@ -279,7 +325,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
             </section>
           )}
         </>
-      ) : <p>Select or create a JavaScript or TypeScript script.</p>}
+      ) : <p>Select or create a JavaScript or TypeScript script.</p>)}
     </div>
   );
 }

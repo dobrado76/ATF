@@ -324,11 +324,18 @@ plan, keyword operations, mapped names and events; missing script routines are
 marked blocked. A project selected inside the library retains a link to its
 source `.mds` and reports if it changes or disappears. Imported script copies
 also show when they change or disappear. The importer records keyword
-operations and name-mapping XML as library metadata; it does not execute them
-or provide TestComplete runtime APIs. Review imported scripts before using them: external executables,
-batch files, project actions and unsupported keyword operations are not run
-or converted. Project references must stay inside the project, cannot use
-links, and are limited to bounded UTF-8 files.
+operations and name-mapping XML as library metadata. **Run mock** on a routine,
+keyword test or project compiles a limited set of supported statements into
+declarative steps; unsupported statements and missing routines are blocked
+with a file and line diagnostic. The original JavaScript is never executed.
+The mock resolves the mapped NX window and accepts only the allowlisted
+Script1–3 macro vocabulary from the project's sibling `macros` folder; it does
+not launch NX, COM, UIA, executables or batch files. Progress, cancellation,
+rerun and JSON, Markdown and JUnit report paths appear in the results section.
+Mock runs remain blocked without real target, drawing and BOM golden evidence;
+no real-host execution or BOM comparison has been verified. Reimport changed
+project sources before running. Project references must stay inside the
+project, cannot use links, and are limited to bounded UTF-8 files.
 
 NX fixture, output, golden and capture paths must remain inside their respective
 library or disposable-workspace roots and cannot traverse links. Generated

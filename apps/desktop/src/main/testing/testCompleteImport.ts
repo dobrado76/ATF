@@ -258,7 +258,7 @@ export function commitTestCompleteImport(root: string, token: unknown): { script
     atomicWriteExactText(path.join(directory, manifestName), JSON.stringify({
       version: 2, projectName: entry.project.projectName, source: entry.source,
       units: created.map((item, index) => ({
-        original: entry.project.scripts[index]!.name, imported: item.name,
+        original: entry.project.scripts[index]!.name, unitName: entry.project.scripts[index]!.unitName, imported: item.name,
         size: Buffer.byteLength(item.source), sha256: crypto.createHash('sha256').update(item.source).digest('hex'),
         sourcePath: entry.source ? path.join(path.dirname(entry.source.path), entry.project.scripts[index]!.relativePath) : null,
       })),
@@ -360,6 +360,7 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
       const units = array(data.units, (value) => {
         const unit = object(value);
         const original = checkedScriptName(string(unit.original));
+        const unitName = unit.unitName === undefined ? path.parse(original).name : string(unit.unitName);
         const imported = checkedScriptName(string(unit.imported));
         const sha256 = string(unit.sha256);
         const sourcePath = unit.sourcePath == null ? null : string(unit.sourcePath);
@@ -377,14 +378,14 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
         })();
         let state: 'current' | 'changed' | 'missing';
         try {
-          if (!scriptDirectory) return { original, imported, size: unit.size, sha256, state: 'missing' as const, sourcePath, sourceState };
+          if (!scriptDirectory) return { original, unitName, imported, size: unit.size, sha256, state: 'missing' as const, sourcePath, sourceState };
           const source = readScript(root, imported);
           state = Buffer.byteLength(source) === unit.size && crypto.createHash('sha256').update(source).digest('hex') === sha256 ? 'current' : 'changed';
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
           state = 'missing';
         }
-        return { original, imported, size: unit.size, sha256, state, sourcePath, sourceState };
+        return { original, unitName, imported, size: unit.size, sha256, state, sourcePath, sourceState };
       });
       if (!Number.isSafeInteger(data.mappedObjectCount) || data.mappedObjectCount !== mappedObjects.length) throw new Error('Invalid mapping count.');
       return {

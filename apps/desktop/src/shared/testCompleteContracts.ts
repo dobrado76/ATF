@@ -17,8 +17,22 @@ export type TestCompleteProjectRecord = Omit<TestCompletePreview, 'token' | 'uni
   id: string;
   source: { path: string; size: number; sha256: string; state: 'current' | 'changed' | 'missing' } | null;
   units: Array<{
-    original: string; imported: string; size: number; sha256: string;
+    original: string; unitName?: string; imported: string; size: number; sha256: string;
     state: 'current' | 'changed' | 'missing';
     sourcePath: string | null; sourceState: 'current' | 'changed' | 'missing' | 'untracked';
   }>;
+};
+
+export type TestCompleteSelection =
+  | { kind: 'project' }
+  | { kind: 'keyword'; name: string }
+  | { kind: 'routine'; unit: string; routine: string };
+
+export type TestCompleteRun = {
+  id: string;
+  projectId: string;
+  selection: TestCompleteSelection;
+  status: 'running' | 'blocked' | 'cancelled' | 'error';
+  logs: string[];
+  artifacts: string[];
 };
