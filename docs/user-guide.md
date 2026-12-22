@@ -54,6 +54,9 @@ operations and name-mapping XML as library metadata. **Run mock** on a routine,
 keyword test or project compiles a limited set of supported statements into
 declarative steps; unsupported statements and missing routines are blocked
 with a file and line diagnostic. The original JavaScript is never executed.
+You can change a keyword RunScript target to another routine in the imported
+project; ATF stores that change as a library override and leaves the original
+keyword file untouched. Choose **Use original target** to remove the override.
 The mock resolves the mapped NX window and accepts only the allowlisted
 Script1–3 macro vocabulary from the project's sibling `macros` folder; it does
 not launch NX, COM, UIA, executables or batch files. Progress, cancellation,

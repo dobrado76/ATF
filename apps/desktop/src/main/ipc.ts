@@ -3766,6 +3766,8 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     testCompleteRunner.getTestCompleteRun(scriptsRoot(root), id));
   ipcMain.handle(IPC.testingCancelTestCompleteRun, (_event, root: unknown, id: string) =>
     testCompleteRunner.cancelTestCompleteRun(scriptsRoot(root), id));
+  ipcMain.handle(IPC.testingSaveTestCompleteKeywordEdit, (_event, root: unknown, input: Parameters<typeof testCompleteImport.saveTestCompleteKeywordEdit>[1]) =>
+    testCompleteImport.saveTestCompleteKeywordEdit(scriptsRoot(root), input));
   ipcMain.handle(IPC.testingSaveCase, (_event, input: unknown) =>
     testRunnerService.saveCase(input as Parameters<typeof testRunnerService.saveCase>[0]),
   );

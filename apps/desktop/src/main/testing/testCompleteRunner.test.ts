@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { commitTestCompleteImport, listTestCompleteProjects, prepareTestCompleteImport } from './testCompleteImport.js';
+import { commitTestCompleteImport, listTestCompleteProjects, prepareTestCompleteImport, saveTestCompleteKeywordEdit } from './testCompleteImport.js';
 import { cancelTestCompleteRun, getTestCompleteRun, startTestCompleteRun } from './testCompleteRunner.js';
 
 const roots: string[] = [];
@@ -27,7 +27,8 @@ function fixture(timeout = 1000) {
     Aliases.NX.wndIntelliCADPro8ApplicationWindow.Keys("C:\\\\fixture\\\\Script2.scr[Enter]");
     Aliases.NX.wndIntelliCADPro8ApplicationWindow.Keys("C:\\\\fixture\\\\Script3.scr[Enter]");
     WaitForBOMFile(${timeout}, job, "Script3");
-  }`);
+  }
+  function Alternate() { LogStep("alternate target"); }`);
   fs.writeFileSync(path.join(project, 'NameMapping', 'NameMapping.tcNM'), `<Root><Nodes><Children><Child Name="Sys"><Children>
     <Child Name="NX"><Children><Child Name="wndIntelliCADPro8ApplicationWindow"/></Children></Child>
   </Children></Child></Children></Nodes></Root>`);
@@ -78,6 +79,30 @@ describe('TestComplete mock runner', () => {
     const run = await finished(root, started.id);
     expect(run.status).toBe('blocked');
     expect(run.logs.join('\n')).toContain('mock Script3.scr: EXPORTBOM');
+  });
+
+  it('persists reviewed keyword target overrides without modifying the source', async () => {
+    const { root, project } = fixture();
+    const file = path.join(root, 'testing', 'imports', 'example', 'project', 'Example', 'KeywordTests', 'Example.tcKDTest');
+    const original = fs.readFileSync(file);
+    const edit = {
+      projectId: project.id, name: 'Example', index: 0, expectedUnit: 'RunScripts', expectedRoutine: 'RunScript',
+      target: { unit: 'RunScripts', routine: 'Alternate' },
+    };
+    saveTestCompleteKeywordEdit(root, edit);
+    expect(fs.readFileSync(file)).toEqual(original);
+    expect(listTestCompleteProjects(root)[0]?.keywords[0]?.operations[0]?.routine).toBe('Alternate');
+    expect(() => saveTestCompleteKeywordEdit(root, edit)).toThrow(/changed/);
+    expect(() => saveTestCompleteKeywordEdit(root, { ...edit, expectedRoutine: 'Alternate', target: { unit: '..\\outside', routine: 'Run' } }))
+      .toThrow(/imported project/);
+    const started = startTestCompleteRun(root, project.id, { kind: 'keyword', name: 'Example' });
+    const run = await finished(root, started.id);
+    expect(run.logs.join('\n')).toContain('alternate target');
+    expect(run.logs.join('\n')).toContain('ATF keyword override, step 1: RunScripts.Alternate');
+    expect(run.status).toBe('blocked');
+    saveTestCompleteKeywordEdit(root, { ...edit, expectedRoutine: 'Alternate', target: null });
+    expect(listTestCompleteProjects(root)[0]?.keywords[0]?.operations[0]?.routine).toBe('RunScript');
+    expect(fs.readFileSync(file)).toEqual(original);
   });
 
   it('blocks changed keyword metadata before compiling the snapshot', async () => {

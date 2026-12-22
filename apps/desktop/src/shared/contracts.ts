@@ -891,6 +891,7 @@ export const IPC = {
   testingStartTestCompleteRun: 'mmg:testing:testcomplete:start',
   testingGetTestCompleteRun: 'mmg:testing:testcomplete:get',
   testingCancelTestCompleteRun: 'mmg:testing:testcomplete:cancel',
+  testingSaveTestCompleteKeywordEdit: 'mmg:testing:testcomplete:keyword-edit',
   testingSaveCase: 'mmg:testing:cases:save',
   testingDeleteCase: 'mmg:testing:cases:delete',
   testingListSuites: 'mmg:testing:suites:list',
@@ -5453,6 +5454,7 @@ export type MmgDesktopApi = {
     startTestCompleteRun(root: string, projectId: string, selection: import('./testCompleteContracts').TestCompleteSelection): Promise<import('./testCompleteContracts').TestCompleteRun>;
     getTestCompleteRun(root: string, id: string): Promise<import('./testCompleteContracts').TestCompleteRun>;
     cancelTestCompleteRun(root: string, id: string): Promise<void>;
+    saveTestCompleteKeywordEdit(root: string, input: import('./testCompleteContracts').TestCompleteKeywordEdit): Promise<void>;
     saveCase(
       input: Omit<
         import('@mmg/domain/testing').TestCase,

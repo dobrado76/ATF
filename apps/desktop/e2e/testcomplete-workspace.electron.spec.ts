@@ -9,9 +9,12 @@ const mcc = useMcc({
   prepare(root) {
     const project = path.join(root, 'testing', 'fixtures', 'example-project');
     fs.mkdirSync(path.join(project, 'Script'), { recursive: true });
-    fs.writeFileSync(path.join(project, 'Example.mds'), '<Root><children><child type="Script" path="Script\\Script.tcScript"/></children></Root>');
+    fs.mkdirSync(path.join(project, 'KeywordTests'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'Example.mds'), '<Root><children><child type="Script" path="Script\\Script.tcScript"/><child type="Keyword Testing" path="KeywordTests\\KeywordTests.tcKDT"/></children></Root>');
     fs.writeFileSync(path.join(project, 'Script', 'Script.tcScript'), '<Root><children><child name="Main" path="Main.js"/></children></Root>');
     fs.writeFileSync(path.join(project, 'Script', 'Main.js'), 'function ExampleRoutine() { LogStep("mock example"); }\n');
+    fs.writeFileSync(path.join(project, 'KeywordTests', 'KeywordTests.tcKDT'), '<Root><children><child name="ExampleKeyword" path="Example.tcKDTest"/></children></Root>');
+    fs.writeFileSync(path.join(project, 'KeywordTests', 'Example.tcKDTest'), '<Root><TestData><Children><Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Main" TestName="Missing"/></Operation></Children></TestData></Root>');
     const preview = prepareTestCompleteImport(root, path.join(project, 'Example.mds'));
     commitTestCompleteImport(root, preview.token);
   },
@@ -34,4 +37,14 @@ test('opens a persisted project script in the editor without running it', async 
   await expect(results).toContainText('mock example');
   await expect(results).toContainText('no comparison passed');
   await expect(results).toContainText('junit.xml');
+  await explorer.getByText('KeywordTests (1)', { exact: true }).click();
+  await explorer.getByText('ExampleKeyword', { exact: true }).click();
+  await explorer.getByLabel('Change ExampleKeyword step 1 target').selectOption({ label: 'Main.ExampleRoutine' });
+  await expect(explorer).toContainText('ATF override (original Main.Missing missing)');
+  await explorer.getByRole('button', { name: 'Run keyword mock' }).click();
+  await expect(results).toContainText('mock example');
+  await expect(results).toContainText('original Main.Missing (missing)');
+  await expect(results).toContainText('blocked');
+  await explorer.getByRole('button', { name: 'Use original target' }).click();
+  await expect(explorer).toContainText('blocked: missing routine');
 });

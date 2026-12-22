@@ -1,10 +1,11 @@
-import type { TestCompleteProjectRecord, TestCompleteSelection } from '../../../shared/testCompleteContracts';
+import type { TestCompleteKeywordEdit, TestCompleteProjectRecord, TestCompleteSelection } from '../../../shared/testCompleteContracts';
 
-export function TestCompleteProjectTree({ projects, busy, onOpen, onRun }: {
+export function TestCompleteProjectTree({ projects, busy, onOpen, onRun, onEditKeyword }: {
   projects: TestCompleteProjectRecord[];
   busy: boolean;
   onOpen: (name: string) => void;
   onRun: (id: string, selection: TestCompleteSelection) => void;
+  onEditKeyword: (edit: TestCompleteKeywordEdit) => void;
 }) {
   if (!projects.length) return null;
   return (
@@ -41,10 +42,38 @@ export function TestCompleteProjectTree({ projects, busy, onOpen, onRun }: {
             ))}</ul>
           </details>
           <details><summary>KeywordTests ({project.keywords.length})</summary>
+            <p>Changes to RunScript targets are saved as ATF library overrides; the original TestComplete files remain unchanged.</p>
             <ul>{project.keywords.map((keyword, index) => (
               <li key={`${keyword.name}-${index}`}><details><summary>{keyword.name}</summary>
-                <p>{keyword.operations.map((operation) =>
-                  `${operation.kind} ${operation.unit}.${operation.routine}${operation.missing ? ' (blocked: missing routine)' : operation.kind === 'unsupported' ? ' (blocked: unsupported operation)' : ''}`).join(', ') || 'no operations'}</p>
+                {!keyword.operations.length && <p>No operations.</p>}
+                <ol>{keyword.operations.map((operation, operationIndex) => {
+                  const targets = Object.entries(project.routines).flatMap(([unit, routines]) =>
+                    routines.map((routine) => ({ unit, routine })));
+                  const overridden = project.keywordOverrides?.some((entry) => entry.name === keyword.name && entry.index === operationIndex);
+                  const original = project.sourceKeywords?.find((item) => item.name === keyword.name)?.operations[operationIndex];
+                  const edit = (target: { unit: string; routine: string } | null) => onEditKeyword({
+                    projectId: project.id, name: keyword.name, index: operationIndex,
+                    expectedUnit: operation.unit, expectedRoutine: operation.routine, target,
+                  });
+                  return <li key={operationIndex}>
+                    {operation.kind} {operation.unit}.{operation.routine}
+                    {operation.missing ? ' (blocked: missing routine)' : operation.kind === 'unsupported' ? ' (blocked: unsupported operation)' : ''}
+                    {overridden && ` — ATF override (original ${original?.unit}.${original?.routine}${original?.missing ? ' missing' : ''})`}
+                    {operation.kind === 'run-script' && <>
+                      {' '}<select aria-label={`Change ${keyword.name} step ${operationIndex + 1} target`} value="" disabled={busy}
+                        onChange={(event) => {
+                          const target = targets[Number(event.target.value)];
+                          if (event.target.value !== '' && target) edit(target);
+                        }}>
+                        <option value="">Change target…</option>
+                        {targets.map((target, targetIndex) => <option key={`${target.unit}.${target.routine}`} value={targetIndex}>
+                          {target.unit}.{target.routine}
+                        </option>)}
+                      </select>
+                      {overridden && <button type="button" disabled={busy} onClick={() => edit(null)}>Use original target</button>}
+                    </>}
+                  </li>;
+                })}</ol>
                 <button type="button" disabled={busy} onClick={() => onRun(project.id, { kind: 'keyword', name: keyword.name })}>Run keyword mock</button>
               </details></li>
             ))}</ul>

@@ -5,7 +5,7 @@ import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
-import type { TestCompletePreview, TestCompleteProjectRecord, TestCompleteRun, TestCompleteSelection } from '../../../shared/testCompleteContracts';
+import type { TestCompleteKeywordEdit, TestCompletePreview, TestCompleteProjectRecord, TestCompleteRun, TestCompleteSelection } from '../../../shared/testCompleteContracts';
 import { scriptDebugConfig } from './scriptDebugConfig';
 import { TestCompleteProjectTree } from './TestCompleteProjectTree';
 
@@ -61,6 +61,19 @@ export function ScriptWorkspace({ root }: { root: string }) {
       setTab('results');
     }
     catch (reason) { setError(`Mock run failed: ${errorMessage(reason)}`); }
+  };
+
+  const editKeyword = async (edit: TestCompleteKeywordEdit) => {
+    setBusy(true);
+    setError('');
+    try {
+      await window.mmg.testing.saveTestCompleteKeywordEdit(root, edit);
+      await refresh();
+    } catch (reason) {
+      setError(`Keyword edit failed: ${errorMessage(reason)}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const open = async (file: string, discard = false) => {
@@ -252,7 +265,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
       {error && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', marginBottom: 8 }}>{error}</div>}
       {importResult && <p role="status">{importResult}</p>}
       <TestCompleteProjectTree projects={projects} busy={busy || run?.status === 'running'} onOpen={(file) => void open(file)}
-        onRun={(id, selection) => void runProject(id, selection)} />
+        onRun={(id, selection) => void runProject(id, selection)} onEditKeyword={(edit) => void editKeyword(edit)} />
       <div role="tablist" aria-label="TestComplete workspace views">
         {([['editor', 'Editor'], ['plan', 'Execution Plan'], ['results', 'Results']] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>

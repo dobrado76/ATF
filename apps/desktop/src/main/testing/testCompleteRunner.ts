@@ -48,7 +48,7 @@ function compile(project: TestCompleteProjectRecord, root: string, selection: Te
   }
   const current = inspectTestCompleteProject(safePath(root, project.source.path));
   for (const key of ['routines', 'executionPlan', 'keywords', 'mappedObjects', 'events'] as const) {
-    if (JSON.stringify(current[key]) !== JSON.stringify(project[key])) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(key === 'keywords' ? project.sourceKeywords ?? project.keywords : project[key])) {
       throw new Error(`Project ${key} changed; reimport it before running.`);
     }
   }
@@ -130,6 +130,14 @@ async function execute(active: ActiveRun, project: TestCompleteProjectRecord): P
       run.status = 'cancelled';
       run.logs.push('Cancelled before compilation.');
       return;
+    }
+    if (run.selection.kind === 'keyword') {
+      for (const override of project.keywordOverrides ?? []) {
+        if (override.name === run.selection.name) {
+          const original = project.sourceKeywords?.find((keyword) => keyword.name === override.name)?.operations[override.index];
+          run.logs.push(`ATF keyword override, step ${override.index + 1}: ${override.unit}.${override.routine}; original ${original?.unit}.${original?.routine}${original?.missing ? ' (missing)' : ''}.`);
+        }
+      }
     }
     const steps = compile(project, active.root, run.selection);
     run.logs.push(`Compiled ${steps.length} steps. Mock mode only; no NX, COM, UIA, or source JavaScript executes.`);

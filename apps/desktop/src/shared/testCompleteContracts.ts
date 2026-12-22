@@ -15,12 +15,21 @@ export type TestCompletePreview = {
 
 export type TestCompleteProjectRecord = Omit<TestCompletePreview, 'token' | 'units'> & {
   id: string;
+  sourceKeywords?: TestCompletePreview['keywords'];
+  keywordOverrides?: TestCompleteKeywordOverride[];
   source: { path: string; size: number; sha256: string; state: 'current' | 'changed' | 'missing' } | null;
   units: Array<{
     original: string; unitName?: string; imported: string; size: number; sha256: string;
     state: 'current' | 'changed' | 'missing';
     sourcePath: string | null; sourceState: 'current' | 'changed' | 'missing' | 'untracked';
   }>;
+};
+
+export type TestCompleteKeywordOverride = { name: string; index: number; unit: string; routine: string };
+export type TestCompleteKeywordEdit = {
+  projectId: string; name: string; index: number;
+  expectedUnit: string; expectedRoutine: string;
+  target: { unit: string; routine: string } | null;
 };
 
 export type TestCompleteSelection =

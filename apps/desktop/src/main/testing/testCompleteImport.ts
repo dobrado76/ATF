@@ -6,7 +6,7 @@ import { DOMParser } from '@xmldom/xmldom';
 import ts from 'typescript';
 import { atomicWriteExactText } from '@mmg/domain';
 import { checkedScriptName, readScript, scriptPath, scriptsDirectory } from '@mmg/domain/testing/scriptFiles';
-import type { TestCompletePreview, TestCompleteProjectRecord } from '../../shared/testCompleteContracts.js';
+import type { TestCompleteKeywordEdit, TestCompleteKeywordOverride, TestCompletePreview, TestCompleteProjectRecord } from '../../shared/testCompleteContracts.js';
 import { createScript } from './scriptService.js';
 
 type Project = Omit<TestCompletePreview, 'token'> & {
@@ -310,7 +310,7 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
       const routines = Object.fromEntries(Object.entries(object(data.routines)).map(([key, value]) => [
         key, array(value, string),
       ]));
-      const keywords = array(data.keywords, (value) => {
+      const sourceKeywords = array(data.keywords, (value) => {
         const keyword = object(value);
         return { name: string(keyword.name), operations: array(keyword.operations, (item) => {
           const operation = object(item);
@@ -387,13 +387,74 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
         }
         return { original, unitName, imported, size: unit.size, sha256, state, sourcePath, sourceState };
       });
+      const id = name.slice(0, -'.project.json'.length);
+      const overrideFile = path.join(directory, `${id}.keyword-overrides.json`);
+      let keywordOverrides: TestCompleteKeywordOverride[] = [];
+      if (fs.existsSync(overrideFile)) {
+        const overrides = object(JSON.parse(readText(projectFile(directory, `${id}.keyword-overrides.json`))) as unknown);
+        const sourceDigest = crypto.createHash('sha256').update(JSON.stringify(sourceKeywords)).digest('hex');
+        if (overrides.version !== 1 || overrides.sourceDigest !== sourceDigest) {
+          throw new Error('Keyword overrides do not match the imported snapshot.');
+        }
+        keywordOverrides = array(overrides.entries, (item) => {
+          const entry = object(item);
+          if (typeof entry.index !== 'number' || !Number.isSafeInteger(entry.index) || entry.index < 0) throw new Error('Invalid keyword override index.');
+          return { name: string(entry.name), index: entry.index, unit: string(entry.unit), routine: string(entry.routine) };
+        });
+      }
+      const keywords = structuredClone(sourceKeywords);
+      const seen = new Set<string>();
+      for (const override of keywordOverrides) {
+        const matching = keywords.filter((keyword) => keyword.name === override.name);
+        const operation = matching.length === 1 ? matching[0]!.operations[override.index] : undefined;
+        const key = JSON.stringify([override.name, override.index]);
+        if (seen.has(key) || operation?.kind !== 'run-script' ||
+            !routines[override.unit]?.includes(override.routine) ||
+            !units.some((unit) => unit.unitName === override.unit)) {
+          throw new Error('Invalid keyword override.');
+        }
+        seen.add(key);
+        matching[0]!.operations[override.index] = { kind: 'run-script', unit: override.unit, routine: override.routine };
+      }
       if (!Number.isSafeInteger(data.mappedObjectCount) || data.mappedObjectCount !== mappedObjects.length) throw new Error('Invalid mapping count.');
       return {
-        id: name.slice(0, -'.project.json'.length), projectName: string(data.projectName), source, units, routines,
-        executionPlan, keywords, mappedObjectCount: mappedObjects.length, mappedObjects, events,
+        id, projectName: string(data.projectName), source, units, routines,
+        executionPlan, keywords, sourceKeywords, keywordOverrides, mappedObjectCount: mappedObjects.length, mappedObjects, events,
       };
     } catch (error) {
       throw new Error(`Cannot open TestComplete project record ${name}: ${error instanceof Error ? error.message : String(error)}`);
     }
   });
+}
+
+export function saveTestCompleteKeywordEdit(root: string, input: TestCompleteKeywordEdit): void {
+  if (!input || typeof input !== 'object' || typeof input.projectId !== 'string' ||
+      typeof input.name !== 'string' || !Number.isSafeInteger(input.index) || input.index < 0 ||
+      typeof input.expectedUnit !== 'string' || typeof input.expectedRoutine !== 'string' ||
+      (input.target !== null && (!input.target || typeof input.target.unit !== 'string' || typeof input.target.routine !== 'string'))) {
+    throw new Error('Invalid keyword edit.');
+  }
+  const project = listTestCompleteProjects(root).find((item) => item.id === input.projectId);
+  if (!project) throw new Error('TestComplete project not found.');
+  const matching = project.keywords.filter((keyword) => keyword.name === input.name);
+  const current = matching.length === 1 ? matching[0]!.operations[input.index] : undefined;
+  if (current?.kind !== 'run-script') throw new Error('This keyword operation cannot be edited.');
+  if (current.unit !== input.expectedUnit || current.routine !== input.expectedRoutine) {
+    throw new Error('Keyword operation changed; refresh before saving.');
+  }
+  const target = input.target;
+  if (target && (!project.routines[target.unit]?.includes(target.routine) ||
+      !project.units.some((unit) => unit.unitName === target.unit))) {
+    throw new Error('Select a routine from this imported project.');
+  }
+  const entries = (project.keywordOverrides ?? []).filter((entry) => entry.name !== input.name || entry.index !== input.index);
+  if (target) entries.push({ name: input.name, index: input.index, ...target });
+  const sourceDigest = crypto.createHash('sha256').update(JSON.stringify(project.sourceKeywords ?? project.keywords)).digest('hex');
+  const directory = importsDirectory(root);
+  const name = `${project.id}.keyword-overrides.json`;
+  const destination = path.join(directory, name);
+  if (fs.existsSync(destination)) projectFile(directory, name);
+  const contents = JSON.stringify({ version: 1, sourceDigest, entries }, null, 2);
+  if (Buffer.byteLength(contents) > MAX_FILE) throw new Error('Keyword overrides exceed the 1 MiB limit.');
+  atomicWriteExactText(destination, contents);
 }
