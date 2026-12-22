@@ -42,6 +42,7 @@
     "@mmg/domain": "0.1.0",
     "@mmg/schemas": "0.1.0",
     "@mmg/ui-tokens": "0.1.0",
+    "@xmldom/xmldom": "^0.8.13",
     "@xyflow/react": "^13.1.0",
     "ag-psd": "^31.0.2",
     "docx-preview": "^0.4.0",

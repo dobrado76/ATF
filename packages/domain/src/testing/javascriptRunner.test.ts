@@ -68,4 +68,43 @@ describe('JavaScript node:test runner', () => {
     expect(fs.readFileSync(path.join(root, ...run.artifacts[0]!.relativePath.split('/')), 'utf8')).toContain('# pass 1');
     expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['example.mjs']);
   });
+
+  it('runs only an exact selected test name and refuses a missing selection', async () => {
+    const source = `import { test } from 'node:test';
+      test('selected [1]', () => {});
+      test('other', () => { throw new Error('must not run'); });`;
+    const { root, testCase } = fixture(source);
+    const selected = await runJavaScriptCase(root, { ...testCase, scriptTestName: 'selected [1]' }, source);
+    expect(selected.status).toBe('passed');
+    expect(selected.stdout).not.toContain('must not run');
+    const missing = await runJavaScriptCase(root, { ...testCase, scriptTestName: 'missing' }, source);
+    expect(missing.status).toBe('error');
+  });
+
+  it('does not continue the test after a timeout', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-js-timeout-'));
+    roots.push(root);
+    const marker = path.join(root, 'late-marker');
+    const started = path.join(root, 'started-marker');
+    const source = `import { test } from 'node:test';
+      import fs from 'node:fs';
+      test('slow', async () => {
+        fs.writeFileSync(${JSON.stringify(started)}, 'started');
+        await new Promise(resolve => setTimeout(resolve, 5500));
+        fs.writeFileSync(${JSON.stringify(marker)}, 'late');
+      });`;
+    fs.mkdirSync(path.join(root, 'testing', 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'testing', 'scripts', 'example.mjs'), source);
+    const testCase: TestCase = {
+      id: 'TC-TIMEOUT', title: 'Timeout', folder: 'Test', kind: 'javascript',
+      tier: 'algorithmic', priority: 'medium', status: 'active', scriptFile: 'example.mjs',
+      timeoutMs: 3000, createdAt: '', updatedAt: '',
+    };
+    const run = await runJavaScriptCase(root, testCase, source);
+    expect(run.status).toBe('error');
+    expect(run.failureCategory).toBe('timeout');
+    expect(fs.existsSync(started)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(fs.existsSync(marker)).toBe(false);
+  }, 20_000);
 });

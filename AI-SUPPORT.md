@@ -300,10 +300,23 @@ and may change. Run only trusted code. Logs are retained as run artifacts.
 Skipped, cancelled, empty, or incomplete test runs are errors, not passes.
 The headless runner requires `--approve-library-scripts` to run these cases;
 the flag confirms consent to run the selected library scripts. TypeScript can
-be edited and discovered but cannot yet run directly. Vitest-style modules,
-exported-function execution, and individual-test selection are not supported
-by the node:test runner.
+be edited and discovered but cannot yet run directly. Vitest-style modules
+and exported-function execution are not supported by the node:test runner.
+An optional exact test name filters a case to matching
+tests; a missing selection or skipped result is incomplete.
 These cases run in `testing/scripts`; target settings are not applied.
+The Scripts tab can show a VS Code launch configuration for a saved file.
+VS Code runs the original file outside ATF's review controls; the integration
+has not been trialled.
+
+In **Tests → Scripts**, **Import TestComplete project** previews a selected
+`.mds` project and imports its JavaScript units into the open library only
+after confirmation. The importer records keyword operations and name-mapping
+XML as library metadata; it does not execute them or provide TestComplete
+runtime APIs. Review imported scripts before using them: external executables,
+batch files, project actions and unsupported keyword operations are not run
+or converted. Project references must stay inside the project, cannot use
+links, and are limited to bounded UTF-8 files.
 
 In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 

@@ -29,6 +29,14 @@ export async function runJavaScriptCase(
   let file: string;
   try {
     if (!testCase.scriptFile) return result('error', 'No library script is configured.');
+    if (testCase.scriptTestName !== undefined && (typeof testCase.scriptTestName !== 'string' ||
+        !testCase.scriptTestName.trim() || testCase.scriptTestName.length > 200)) {
+      return result('error', 'The test name filter is invalid.');
+    }
+    if (testCase.timeoutMs !== undefined && (!Number.isFinite(testCase.timeoutMs) ||
+        testCase.timeoutMs <= 0 || testCase.timeoutMs > 2_147_483_647)) {
+      return result('error', 'The test timeout is invalid.');
+    }
     if (testCase.scriptFile.toLowerCase().endsWith('.ts')) {
       return result('error', 'Direct TypeScript execution is not supported by this runner.');
     }
@@ -43,7 +51,11 @@ export async function runJavaScriptCase(
   }
 
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--test', '--test-reporter=tap', file], {
+    const filter = testCase.scriptTestName;
+    const args = ['--test', '--test-reporter=tap'];
+    if (filter) args.push('--test-name-pattern', `^${filter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+    args.push(file);
+    const child = spawn(process.execPath, args, {
       cwd: path.dirname(file),
       env: { ...process.env, ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) },
       shell: false,
@@ -98,7 +110,9 @@ export async function runJavaScriptCase(
         resolve(output);
       };
       if (spawnError || timedOut || overflow || signal) {
-        finish(result('error', spawnError || (timedOut ? `Timed out after ${timeoutMs}ms.` : overflow ? 'Test output exceeded the limit.' : `Test process stopped (${signal}).`), stdout, stderr));
+        const output = result('error', spawnError || (timedOut ? `Timed out after ${timeoutMs}ms.` : overflow ? 'Test output exceeded the limit.' : `Test process stopped (${signal}).`), stdout, stderr);
+        if (timedOut) output.failureCategory = 'timeout';
+        finish(output);
         return;
       }
       const count = (key: string) => {

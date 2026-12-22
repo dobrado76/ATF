@@ -5,6 +5,8 @@ import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
+import type { TestCompletePreview } from '../../../shared/testCompleteContracts';
+import { scriptDebugConfig } from './scriptDebugConfig';
 
 type Draft = { text: string; base: string };
 const drafts = new Map<string, Draft>();
@@ -18,6 +20,9 @@ export function ScriptWorkspace({ root }: { root: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [discovered, setDiscovered] = useState<ScriptAnalysis['discoveries'] | null>(null);
+  const [showDebug, setShowDebug] = useState(false);
+  const [importPreview, setImportPreview] = useState<TestCompletePreview | null>(null);
+  const [importResult, setImportResult] = useState('');
   const documentVersion = useRef(0);
   const draftKey = `${root}\0${name}`;
 
@@ -44,6 +49,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
       setDraft(next);
       documentVersion.current += 1;
       setDiscovered(null);
+      setShowDebug(false);
       if (cached && cached.base !== disk) setError('This script changed on disk. Your unsaved draft is preserved.');
     } catch (reason) {
       setError(errorMessage(reason));
@@ -62,6 +68,35 @@ export function ScriptWorkspace({ root }: { root: string }) {
       await open(newName);
     } catch (reason) {
       setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const previewProject = async () => {
+    setBusy(true);
+    setError('');
+    setImportResult('');
+    try {
+      setImportPreview(await window.mmg.testing.previewTestComplete(root));
+    } catch (reason) {
+      setError(`Project preview failed: ${errorMessage(reason)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importProject = async () => {
+    if (!importPreview) return;
+    setBusy(true);
+    setError('');
+    try {
+      const imported = await window.mmg.testing.importTestComplete(root, importPreview.token);
+      setImportResult(`Imported ${imported.scripts.length} script(s). Metadata: ${imported.manifest}`);
+      setImportPreview(null);
+      await refresh();
+    } catch (reason) {
+      setError(`Project import failed: ${errorMessage(reason)}`);
     } finally {
       setBusy(false);
     }
@@ -163,6 +198,9 @@ export function ScriptWorkspace({ root }: { root: string }) {
         <button type="button" className="btn btn-secondary" disabled={busy || !newName} onClick={() => void create()}>
           Create script
         </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void previewProject()}>
+          Import TestComplete project
+        </button>
         <select aria-label="Open script" value={name} disabled={busy}
           onChange={(event) => { if (event.target.value) void open(event.target.value); }}>
           <option value="">Select a script</option>
@@ -174,12 +212,30 @@ export function ScriptWorkspace({ root }: { root: string }) {
         <button type="button" className="btn btn-secondary" disabled={busy || !draft} onClick={() => void discover()}>
           Discover
         </button>
+        <button type="button" className="btn btn-secondary" disabled={busy || !draft || draft.text !== draft.base}
+          onClick={() => setShowDebug((current) => !current)}>
+          VS Code debug configuration
+        </button>
         {name && draft && draft.text !== draft.base &&
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void open(name, true)}>
             Discard edits &amp; reload
           </button>}
       </div>
       {error && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', marginBottom: 8 }}>{error}</div>}
+      {importResult && <p role="status">{importResult}</p>}
+      {importPreview && (
+        <section aria-label="TestComplete import preview">
+          <h3>Import {importPreview.projectName}</h3>
+          <p>Imports source for review only. No script, keyword, mapped object, executable, or project action runs. TestComplete APIs and keyword execution are not implemented.</p>
+          <p>Script units: {importPreview.units.join(', ') || 'none'}. Mapped objects: {importPreview.mappedObjectCount}.</p>
+          <ul>{importPreview.keywords.map((keyword, index) => (
+            <li key={`${keyword.name}-${index}`}>{keyword.name}: {keyword.operations.map((operation) =>
+              `${operation.kind}${operation.routine ? ` ${operation.unit}.${operation.routine}` : ''}`).join(', ') || 'no operations'}</li>
+          ))}</ul>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setImportPreview(null)}>Cancel</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void importProject()}>Import for review</button>
+        </section>
+      )}
       {name && draft ? (
         <>
           <div style={{ marginBottom: 8 }}>{name}{draft.text !== draft.base ? ' — unsaved' : ' — saved'}</div>
@@ -189,6 +245,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
               onChange={(text) => {
                 documentVersion.current += 1;
                 setDiscovered(null);
+                setShowDebug(false);
                 setDraft((current) => {
                   if (!current) return current;
                   const next = { ...current, text };
@@ -205,6 +262,12 @@ export function ScriptWorkspace({ root }: { root: string }) {
                 <ul>{discovered.map((item, index) => (
                   <li key={`${item.line}-${index}`}>{item.kind}: {item.name} (line {item.line}{item.modifier ? `, ${item.modifier}` : ''})</li>
                 ))}</ul>
+              )}
+              {showDebug && (
+                <section aria-label="VS Code debug configuration">
+                  <p>Copy this into a VS Code launch.json. Debugging runs the saved original file outside ATF's review and snapshot controls. Review the script and dependencies first. VS Code integration has not been trialled.</p>
+                  <pre style={{ overflow: 'auto', whiteSpace: 'pre-wrap' }}>{scriptDebugConfig(root, name)}</pre>
+                </section>
               )}
             </section>
           )}

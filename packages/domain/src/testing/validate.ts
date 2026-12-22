@@ -56,6 +56,10 @@ export function validateTestCase(tc: Partial<TestCase>): ValidationOutcome {
   if (tc.kind === 'javascript' && !isValidScriptName(tc.scriptFile)) {
     errors.push('JavaScript test cases require a valid library script file name.');
   }
+  if (tc.kind === 'javascript' && tc.scriptTestName !== undefined &&
+      (typeof tc.scriptTestName !== 'string' || !tc.scriptTestName.trim() || tc.scriptTestName.length > 200)) {
+    errors.push('JavaScript test name must be non-empty text of at most 200 characters.');
+  }
   if (tc.kind === 'computer_use' && !tc.charter?.goal?.trim()) {
     errors.push('Computer Use test cases require a charter goal.');
   }

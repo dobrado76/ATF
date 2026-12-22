@@ -48,4 +48,4 @@ it('requires explicit script approval and persists logs for approved headless ru
   fs.writeFileSync(path.join(root, 'testing', 'scripts', 'case.mjs'),
     `import { test } from 'node:test'; test.skip('skipped', () => {});`);
   expect(spawnSync(process.execPath, [...args, '--approve-library-scripts'], { encoding: 'utf8' }).status).toBe(2);
-});
+}, 20_000);

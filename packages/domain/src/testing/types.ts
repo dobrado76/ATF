@@ -306,6 +306,8 @@ export type TestCase = {
   command?: string;
   /** File name in the open library's testing/scripts directory. */
   scriptFile?: string;
+  /** Optional exact node:test name filter. */
+  scriptTestName?: string;
   workingDirectory?: string;
   timeoutMs?: number;
   httpRequest?: HttpTestRequest;

@@ -23,6 +23,7 @@ import {
 import { libraryService } from './libraryService.js';
 import { testRunnerService } from './testing/testRunnerService.js';
 import * as scriptService from './testing/scriptService.js';
+import * as testCompleteImport from './testing/testCompleteImport.js';
 import { flowRunnerService } from './testing/flowRunnerService.js';
 import { startUiaRecorder, stopUiaRecorder } from './testing/uiaRecorderDriver.js';
 import {
@@ -3745,6 +3746,17 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     scriptService.saveScript(scriptsRoot(root), name, text, expected));
   ipcMain.handle(IPC.testingAnalyzeScript, (_event, input: unknown) =>
     scriptService.analyzeScript(input as Parameters<typeof scriptService.analyzeScript>[0]));
+  ipcMain.handle(IPC.testingPreviewTestComplete, async (_event, root: unknown) => {
+    scriptsRoot(root);
+    const options = { title: 'Select a TestComplete project', properties: ['openFile'] as Array<'openFile'>,
+      filters: [{ name: 'TestComplete project', extensions: ['mds'] }] };
+    const win = getWindow();
+    const selected = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (selected.canceled || !selected.filePaths[0]) return null;
+    return testCompleteImport.prepareTestCompleteImport(scriptsRoot(root), selected.filePaths[0]);
+  });
+  ipcMain.handle(IPC.testingImportTestComplete, (_event, root: unknown, token: unknown) =>
+    testCompleteImport.commitTestCompleteImport(scriptsRoot(root), token));
   ipcMain.handle(IPC.testingSaveCase, (_event, input: unknown) =>
     testRunnerService.saveCase(input as Parameters<typeof testRunnerService.saveCase>[0]),
   );
