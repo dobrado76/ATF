@@ -6,6 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { containedPath } from './containedPaths.js';
+import { validateImportedNxScript } from './nxScriptImport.js';
 import type {
   FailureCategory,
   NxAdapterSpec,
@@ -137,8 +139,39 @@ export type NxCompletionManifest = {
 function formatScrArgs(args?: Record<string, string | number | boolean>): string {
   if (!args) return '';
   return Object.entries(args)
-    .map(([k, v]) => (typeof v === 'string' && /\s/.test(v) ? `${k}="${v}"` : `${k}=${String(v)}`))
+    .map(([k, v]) => {
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(k)) throw new Error('Invalid NX argument name.');
+      const value = scrValue(v);
+      return /\s/.test(value) ? `${k}="${value}"` : `${k}=${value}`;
+    })
     .join(' ');
+}
+
+function scrValue(value: string | number | boolean): string {
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Invalid NX numeric argument.');
+  if (!['string', 'number', 'boolean'].includes(typeof value)) throw new Error('Invalid NX argument.');
+  const text = String(value);
+  if (/["';`$()&|<>^*?=]/.test(text) ||
+      Array.from(text).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) {
+    throw new Error('Unsafe character in NX script value.');
+  }
+  return text;
+}
+
+function validateScrArgs(command: string, args: NxTestAction['args'], workDir: string): void {
+  const entry = NX_COMMAND_CATALOG.find((item) => item.command === command);
+  if (!entry) throw new Error('NX command is not in the supported command catalog.');
+  for (const [name, value] of Object.entries(args ?? {})) {
+    const declared = entry.args.find((item) => item.name === name);
+    if (!declared || typeof value !== declared.type) throw new Error(`Unsupported argument for ${command}: ${name}.`);
+    scrValue(value);
+    if (name === 'file' || name === 'outputFile') containedPath(workDir, String(value));
+  }
+}
+
+function scrRelativePath(workDir: string, relative: string): string {
+  const file = containedPath(workDir, relative);
+  return scrValue(file);
 }
 
 /**
@@ -156,6 +189,10 @@ export function generateNxScrScript(
     modelDumpFile: string;
   },
 ): string {
+  validateImportedNxScript(spec);
+  for (const id of [opts.runId, opts.caseId, opts.attemptId]) {
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Invalid NX run identifier.');
+  }
   const lines: string[] = [
     '; ATF Deterministic IntelliCAD / ENDUROCADD NX Script',
     `; runId=${opts.runId} caseId=${opts.caseId} attemptId=${opts.attemptId}`,
@@ -163,11 +200,11 @@ export function generateNxScrScript(
     'CMDDIA 0',
   ];
 
-  const drawingPath = path.join(opts.workDir, spec.drawingFile);
+  const drawingPath = scrRelativePath(opts.workDir, spec.drawingFile);
   let opened = false;
 
   for (const act of spec.actions) {
-    lines.push(...compileActionToScr(act, opts.workDir, drawingPath));
+    lines.push(...compileActionToScr(act, opts.workDir, drawingPath, spec.importedScript !== undefined));
     if (act.op === 'open_drawing') opened = true;
   }
 
@@ -175,8 +212,8 @@ export function generateNxScrScript(
     lines.splice(4, 0, `_OPEN "${drawingPath}"`);
   }
 
-  const dumpPath = path.join(opts.workDir, opts.modelDumpFile);
-  const manifestPath = path.join(opts.workDir, opts.manifestFile);
+  const dumpPath = scrRelativePath(opts.workDir, opts.modelDumpFile);
+  const manifestPath = scrRelativePath(opts.workDir, opts.manifestFile);
   lines.push(`NX_QUERY_MODEL outputFile="${dumpPath}" attemptId=${opts.attemptId}`);
   lines.push(
     `NX_WRITE_MANIFEST file="${manifestPath}" runId=${opts.runId} caseId=${opts.caseId} attemptId=${opts.attemptId}`,
@@ -185,46 +222,52 @@ export function generateNxScrScript(
   return `${lines.join('\r\n')}\r\n`;
 }
 
-function compileActionToScr(act: NxTestAction, workDir: string, defaultDrawing: string): string[] {
+function compileActionToScr(act: NxTestAction, workDir: string, defaultDrawing: string, imported: boolean): string[] {
   switch (act.op) {
     case 'open_drawing': {
-      const p = act.drawingFile ? path.join(workDir, act.drawingFile) : defaultDrawing;
+      const p = act.drawingFile ? scrRelativePath(workDir, act.drawingFile) : defaultDrawing;
       return [`_OPEN "${p}"`];
     }
     case 'set_option':
-      return [`NX_SET_OPTION "${act.optionName ?? ''}" "${String(act.optionValue ?? '')}"`];
+      return [`NX_SET_OPTION "${scrValue(act.optionName ?? '')}" "${scrValue(act.optionValue ?? '')}"`];
     case 'run_command': {
       const argStr = formatScrArgs(act.args);
-      return [argStr ? `${act.command ?? ''} ${argStr}` : `${act.command ?? ''}`];
+      const command = act.command ?? '';
+      if (!imported) validateScrArgs(command, act.args, workDir);
+      return [argStr ? `${command} ${argStr}` : command];
     }
     case 'query_entities': {
-      const out = path.join(workDir, act.outputFile ?? 'query-entities.json');
+      const out = scrRelativePath(workDir, act.outputFile ?? 'query-entities.json');
       return [`NX_QUERY_MODEL outputFile="${out}"`];
     }
     case 'save_reopen': {
-      const p = act.drawingFile ? path.join(workDir, act.drawingFile) : defaultDrawing;
+      const p = act.drawingFile ? scrRelativePath(workDir, act.drawingFile) : defaultDrawing;
       return ['_QSAVE', '_CLOSE', `_OPEN "${p}"`];
     }
     case 'export_schedule': {
-      const out = path.join(workDir, act.outputFile ?? 'material-schedule.csv');
+      const out = scrRelativePath(workDir, act.outputFile ?? 'material-schedule.csv');
       return [`NX_EXPORT_SCHEDULE outputFile="${out}"`];
     }
     case 'close_drawing':
       return ['_CLOSE'];
     case 'set_view':
+      validateScrArgs('NX_SET_VIEW', act.args, workDir);
       return [`NX_SET_VIEW ${formatScrArgs(act.args)}`.trim()];
     case 'set_snap':
+      validateScrArgs('NX_SET_SNAP', act.args, workDir);
       return [`NX_SET_SNAP ${formatScrArgs(act.args)}`.trim()];
     case 'undo':
-      return [act.command ?? 'NX_UNDO'];
+      if (act.command && act.command !== 'NX_UNDO') throw new Error('Unsupported undo command.');
+      return ['NX_UNDO'];
     case 'redo':
-      return [act.command ?? 'NX_REDO'];
+      if (act.command && act.command !== 'NX_REDO') throw new Error('Unsupported redo command.');
+      return ['NX_REDO'];
     case 'import_file': {
-      const p = act.drawingFile ? path.join(workDir, act.drawingFile) : '';
+      const p = act.drawingFile ? scrRelativePath(workDir, act.drawingFile) : '';
       return [`NX_IMPORT file="${p}"`];
     }
     default:
-      return [];
+      throw new Error('Unsupported NX action.');
   }
 }
 
@@ -432,18 +475,28 @@ export async function executeNxHttpRpc(
           error: manifest.message ?? 'NX licence unavailable.',
         };
       }
+      if (manifest.status !== 'ok') {
+        return { ok: false, category: 'infra_failure', error: manifest.message ?? 'NX RPC reported an unsuccessful execution.' };
+      }
       const written: string[] = [];
+      const dumpFile = spec.modelDumpFile ?? 'model-dump.json';
+      containedPath(opts.workDir, dumpFile);
       if (payload.result?.exportedFiles) {
+        if (typeof payload.result.exportedFiles !== 'object' || Array.isArray(payload.result.exportedFiles)) {
+          throw new Error('NX exports must be an object of text files.');
+        }
         for (const [rel, content] of Object.entries(payload.result.exportedFiles)) {
-          const dst = path.join(opts.workDir, rel);
-          fs.mkdirSync(path.dirname(dst), { recursive: true });
+          if (typeof content !== 'string') throw new Error('NX export content must be text.');
+          containedPath(opts.workDir, rel);
+        }
+        for (const [rel, content] of Object.entries(payload.result.exportedFiles)) {
+          const dst = containedPath(opts.workDir, rel, true);
           fs.writeFileSync(dst, content, 'utf8');
           written.push(rel);
         }
       }
       const model = payload.result?.model ?? { entities: [] };
-      const dumpFile = spec.modelDumpFile ?? 'model-dump.json';
-      fs.writeFileSync(path.join(opts.workDir, dumpFile), JSON.stringify(model, null, 2), 'utf8');
+      fs.writeFileSync(containedPath(opts.workDir, dumpFile, true), JSON.stringify(model, null, 2), 'utf8');
       return { ok: true, model, manifest, exportedFiles: written };
     } finally {
       clearTimeout(timer);

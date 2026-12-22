@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import os from 'node:os';
 import { generateNxScrScript } from './nxAdapter.js';
 import { parseNxImportedScript, validateImportedNxScript } from './nxScriptImport.js';
 import type { NxAdapterSpec } from './types.js';
@@ -17,7 +18,7 @@ describe('bounded NX macro import', () => {
     };
     expect(() => validateImportedNxScript(spec)).not.toThrow();
     const generated = generateNxScrScript(spec, {
-      runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: 'workspace',
+      runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: os.tmpdir(),
       manifestFile: 'manifest.json', modelDumpFile: 'model.json',
     });
     const sequence = source.trim().split('\n').filter((line) => line !== '_STOPSCRIPT').join('\r\n');

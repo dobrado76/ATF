@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { evaluateAssertionPack } from './domainDiff.js';
 import { fixturesRootDir } from './fixtures.js';
 import {
@@ -18,12 +18,66 @@ import type { AssertionPack, NxAdapterSpec } from './types.js';
 const tempDirs: string[] = [];
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const d of tempDirs.splice(0)) {
     fs.rmSync(d, { recursive: true, force: true });
   }
 });
 
 describe('ENDUROCADD NX Dual-Mode Adapter & Viewport Pick', () => {
+  it.each(['../outside.txt', 'C:\\outside.txt', '/outside.txt', 'sub/../../outside.txt'])(
+    'rejects RPC export path %s',
+    async (exportPath) => {
+      const work = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-rpc-contained-'));
+      tempDirs.push(work);
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+        result: {
+          manifest: { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', status: 'ok' },
+          exportedFiles: { [exportPath]: 'untrusted' }, model: { entities: [] },
+        },
+      }), { status: 200 }));
+      const result = await executeNxHttpRpc('http://127.0.0.1', { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+        { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: work });
+      expect(result.ok).toBe(false);
+      expect(fs.readdirSync(work)).toEqual([]);
+    },
+  );
+
+  it('rejects RPC exports through a link', async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-rpc-contained-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-rpc-outside-'));
+    tempDirs.push(work, outside);
+    fs.symlinkSync(outside, path.join(work, 'link'), 'junction');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      result: { manifest: { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', status: 'ok' },
+        exportedFiles: { 'link/file.txt': 'untrusted' } },
+    }), { status: 200 }));
+    const result = await executeNxHttpRpc('http://127.0.0.1', { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+      { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: work });
+    expect(result.ok).toBe(false);
+    expect(fs.readdirSync(outside)).toEqual([]);
+  });
+
+  it('rejects injected SCR commands and values', () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-scr-safe-'));
+    tempDirs.push(work);
+    const options = { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: work,
+      manifestFile: 'manifest.json', modelDumpFile: 'model.json' };
+    const base: NxAdapterSpec = { mode: 'scr_batch', drawingFile: 'drawing.dwg', actions: [] };
+    for (const spec of [
+      { ...base, drawingFile: 'drawing.dwg"\nSHELL' },
+      { ...base, drawingFile: '../outside.dwg' },
+      { ...base, actions: [{ op: 'run_command' as const, command: 'NX_FLOOR_FRAME\nSHELL' }] },
+      { ...base, actions: [{ op: 'run_command' as const, command: 'SHELL' }] },
+      { ...base, actions: [{ op: 'run_command' as const, command: 'NX_FLOOR_FRAME', args: { level: 'L1"\nSHELL' } }] },
+      { ...base, actions: [{ op: 'run_command' as const, command: 'NX_FLOOR_FRAME', args: { unexpected: 'value' } }] },
+      { ...base, actions: [{ op: 'run_command' as const, command: 'NX_EXPORT_SCHEDULE', args: { outputFile: '../outside.csv' } }] },
+      { ...base, actions: [{ op: 'set_option' as const, optionName: 'name"\nSHELL' }] },
+      { ...base, actions: [{ op: 'export_schedule' as const, outputFile: '../outside.csv' }] },
+      { ...base, actions: [{ op: 'undo' as const, command: 'SHELL' }] },
+    ]) expect(() => generateNxScrScript(spec, options)).toThrow();
+    expect(() => generateNxScrScript(base, { ...options, runId: 'RUN\nSHELL' })).toThrow();
+  });
   it('proves red-on-buggy and green-on-fixed floor framing regression via Mock NX RPC + shared AssertionPack', async () => {
     const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-nx-test-'));
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-nx-work-'));

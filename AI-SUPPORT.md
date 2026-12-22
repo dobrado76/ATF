@@ -299,15 +299,23 @@ dependencies, the environment, and other files are not included in the review
 and may change. Run only trusted code. Logs are retained as run artifacts.
 Skipped, cancelled, empty, or incomplete test runs are errors, not passes.
 The headless runner requires `--approve-library-scripts` to run these cases;
-the flag confirms consent to run the selected library scripts. TypeScript can
-be edited and discovered but cannot yet run directly. Vitest-style modules
-and exported-function execution are not supported by the node:test runner.
+the flag confirms consent to run the selected library scripts. A `.ts` test
+module is transpiled as an isolated ES module after review; this is not a
+project-wide type check or a TypeScript dependency loader. Imported dependencies
+must be executable by the installed Node runtime. Vitest-style modules are not
+supported by the node:test runner.
 An optional exact test name filters a case to matching
 tests; a missing selection or skipped result is incomplete.
+Alternatively, select a single exported zero-argument function. ATF awaits it;
+an exception or a `false` return fails the case. The function must not register
+additional tests.
 These cases run in `testing/scripts`; target settings are not applied.
+On timeout, ATF terminates the test process tree; on Windows this uses forced
+tree termination, while other platforms first request termination and then
+escalate.
 The Scripts tab can show a VS Code launch configuration for a saved file.
 VS Code runs the original file outside ATF's review controls; the integration
-has not been trialled.
+has not been trialled and does not apply ATF's TypeScript transpilation.
 
 In **Tests → Scripts**, **Import TestComplete project** previews a selected
 `.mds` project and imports its JavaScript units into the open library only
@@ -317,6 +325,11 @@ runtime APIs. Review imported scripts before using them: external executables,
 batch files, project actions and unsupported keyword operations are not run
 or converted. Project references must stay inside the project, cannot use
 links, and are limited to bounded UTF-8 files.
+
+NX fixture, output, golden and capture paths must remain inside their respective
+library or disposable-workspace roots and cannot traverse links. Generated
+`.scr` actions accept only supported NX commands and safe argument values;
+unsupported commands are rejected rather than sent to CAD.
 
 In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 

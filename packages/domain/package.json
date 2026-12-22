@@ -498,6 +498,7 @@
     "ajv-formats": "^3.0.1",
     "mammoth": "^1.13.0",
     "rss-parser": "^3.13.0",
+    "typescript": "^5.8.3",
     "unpdf": "^1.7.0",
     "yaml": "^2.9.1"
   }

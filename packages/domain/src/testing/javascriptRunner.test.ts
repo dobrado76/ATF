@@ -6,16 +6,16 @@ import { runJavaScriptCase } from './javascriptRunner.js';
 import type { TestCase } from './types.js';
 
 const roots: string[] = [];
-function fixture(source: string): { root: string; testCase: TestCase } {
+function fixture(source: string, name = 'example.mjs'): { root: string; testCase: TestCase } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-js-run-'));
   roots.push(root);
   fs.mkdirSync(path.join(root, 'testing', 'scripts'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'testing', 'scripts', 'example.mjs'), source);
+  fs.writeFileSync(path.join(root, 'testing', 'scripts', name), source);
   return {
     root,
     testCase: {
       id: 'TC-TEST', title: 'Synthetic test', folder: 'Test', kind: 'javascript',
-      tier: 'algorithmic', priority: 'medium', status: 'active', scriptFile: 'example.mjs',
+      tier: 'algorithmic', priority: 'medium', status: 'active', scriptFile: name,
       createdAt: '', updatedAt: '',
     },
   };
@@ -32,6 +32,63 @@ describe('JavaScript node:test runner', () => {
     expect(run.status).toBe('passed');
     expect(run.stdout).toContain('captured');
     expect(run.summary).toContain('1 test(s) passed');
+  });
+
+  it('runs a reviewed TypeScript test as an isolated ES module', async () => {
+    const source = `import { test } from 'node:test';
+      import assert from 'node:assert/strict';
+      const value: number = 42;
+      test('typed', () => assert.equal(value, 42));`;
+    const { root, testCase } = fixture(source, 'example.ts');
+    const run = await runJavaScriptCase(root, testCase, source);
+    expect(run.status).toBe('passed');
+    expect(run.summary).toContain('1 test(s) passed');
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['example.ts']);
+  });
+
+  it('does not execute TypeScript with syntax errors or changed source', async () => {
+    const source = `import { test } from 'node:test'; test('invalid', () => { const x: = 1; });`;
+    const { root, testCase } = fixture(source, 'invalid.ts');
+    let spawned = false;
+    const invalid = await runJavaScriptCase(root, testCase, source, () => { spawned = true; });
+    expect(invalid.status).toBe('error');
+    expect(invalid.errorMessage).toContain('TypeScript syntax error');
+    const changed = await runJavaScriptCase(root, testCase, 'different');
+    expect(changed.errorMessage).toContain('changed after review');
+    expect(spawned).toBe(false);
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['invalid.ts']);
+  });
+
+  it('runs only the selected exported TypeScript function', async () => {
+    const source = `export async function selected(): Promise<void> { console.log('selected routine'); }
+      export function other(): void { throw new Error('must not run'); }`;
+    const { root, testCase } = fixture(source, 'routine.ts');
+    const run = await runJavaScriptCase(root, { ...testCase, scriptExportName: 'selected' }, source);
+    expect(run.status).toBe('passed');
+    expect(run.stdout).toContain('selected routine');
+    expect(run.stdout).not.toContain('must not run');
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['routine.ts']);
+  });
+
+  it.each([
+    ['missing', 'failed'],
+    ['fails', 'failed'],
+    ['returnsFalse', 'failed'],
+  ] as const)('does not pass the exported function %s', async (name, status) => {
+    const source = `export function fails() { throw new Error('failure'); }
+      export async function returnsFalse() { return false; }`;
+    const { root, testCase } = fixture(source);
+    const run = await runJavaScriptCase(root, { ...testCase, scriptExportName: name }, source);
+    expect(run.status).toBe(status);
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['example.mjs']);
+  });
+
+  it('rejects combining an exported function with a test-name filter', async () => {
+    const source = 'export function chosen() {}';
+    const { root, testCase } = fixture(source);
+    const run = await runJavaScriptCase(root, { ...testCase, scriptExportName: 'chosen', scriptTestName: 'test' }, source);
+    expect(run.status).toBe('error');
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['example.mjs']);
   });
 
   it.each([
@@ -81,17 +138,21 @@ describe('JavaScript node:test runner', () => {
     expect(missing.status).toBe('error');
   });
 
-  it('does not continue the test after a timeout', async () => {
+  it('terminates the test process and its descendants after a timeout', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-js-timeout-'));
     roots.push(root);
     const marker = path.join(root, 'late-marker');
     const started = path.join(root, 'started-marker');
+    const descendant = `if (process.platform !== 'win32') process.on('SIGTERM', () => {});
+      setTimeout(() => require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'late'), 5500);`;
     const source = `import { test } from 'node:test';
       import fs from 'node:fs';
+      import { spawn } from 'node:child_process';
+      if (process.platform !== 'win32') process.on('SIGTERM', () => {});
       test('slow', async () => {
+        spawn(process.execPath, ['-e', ${JSON.stringify(descendant)}], { stdio: 'ignore' });
         fs.writeFileSync(${JSON.stringify(started)}, 'started');
-        await new Promise(resolve => setTimeout(resolve, 5500));
-        fs.writeFileSync(${JSON.stringify(marker)}, 'late');
+        await new Promise(resolve => setTimeout(resolve, 10000));
       });`;
     fs.mkdirSync(path.join(root, 'testing', 'scripts'), { recursive: true });
     fs.writeFileSync(path.join(root, 'testing', 'scripts', 'example.mjs'), source);

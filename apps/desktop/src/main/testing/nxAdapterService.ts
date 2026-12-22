@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
   buildRerunCommand,
   classifyNxProcessFailure,
+  containedPath,
   flippedAssertionLabels,
   cleanupDisposableWorkspace,
   evaluateAssertionPack,
@@ -284,7 +285,7 @@ async function executeNxAdapterCase(
         };
       }
 
-      const manifestCheck = validateCompletionManifest(path.join(workspace.workDir, manifestFile), {
+      const manifestCheck = validateCompletionManifest(containedPath(workspace.workDir, manifestFile), {
         runId,
         caseId: tc.id,
         attemptId,
@@ -312,7 +313,7 @@ async function executeNxAdapterCase(
         };
       }
 
-      const dumpPath = path.join(workspace.workDir, modelDumpFile);
+      const dumpPath = containedPath(workspace.workDir, modelDumpFile);
       if (fs.existsSync(dumpPath)) {
         model = JSON.parse(fs.readFileSync(dumpPath, 'utf8')) as StructuredModelSnapshot;
       }
@@ -373,8 +374,18 @@ async function executeNxAdapterCase(
       modelSnapshot: model,
     };
   } catch (err) {
-    const artifacts = preserveFailureArtifacts(workspace, libraryRoot);
-    cleanupDisposableWorkspace(workspace);
+    const errors = [err instanceof Error ? err.message : String(err)];
+    let artifacts: TestCaseResult['artifacts'] = [];
+    try {
+      artifacts = preserveFailureArtifacts(workspace, libraryRoot);
+    } catch (error) {
+      errors.push(`Artifact preservation failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      cleanupDisposableWorkspace(workspace);
+    } catch (error) {
+      errors.push(`Workspace cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
     return {
       caseId: tc.id,
       caseTitle: tc.title,
@@ -387,7 +398,7 @@ async function executeNxAdapterCase(
       startedAt,
       endedAt: new Date().toISOString(),
       durationMs: Date.now() - t0,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: errors.join('; '),
       assertions: [],
       artifacts,
     };

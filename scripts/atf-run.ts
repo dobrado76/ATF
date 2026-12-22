@@ -21,6 +21,7 @@ import {
   buildFlowRowRerunCommand,
   buildRerunCommand,
   classifyNxProcessFailure,
+  containedPath,
   cleanupDisposableWorkspace,
   computeRunDiffFromLastPass,
   applyDataRowToNxCase,
@@ -490,7 +491,7 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
       };
     }
 
-    const mCheck = validateCompletionManifest(path.join(workspace.workDir, manifestFile), {
+    const mCheck = validateCompletionManifest(containedPath(workspace.workDir, manifestFile), {
       runId,
       caseId: tc.id,
       attemptId,
@@ -515,7 +516,7 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
         artifacts,
       };
     }
-    const dumpPath = path.join(workspace.workDir, modelDumpFile);
+    const dumpPath = containedPath(workspace.workDir, modelDumpFile);
     if (fs.existsSync(dumpPath)) {
       model = JSON.parse(fs.readFileSync(dumpPath, 'utf8')) as StructuredModelSnapshot;
     }

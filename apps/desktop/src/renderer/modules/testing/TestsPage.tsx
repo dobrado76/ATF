@@ -159,6 +159,7 @@ export function TestsPage() {
   const [cCommand, setCCommand] = useState('');
   const [cScriptFile, setCScriptFile] = useState('');
   const [cScriptTestName, setCScriptTestName] = useState('');
+  const [cScriptExportName, setCScriptExportName] = useState('');
   const [cWorkDir, setCWorkDir] = useState('');
   const [cHttpMethod, setCHttpMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
   const [cHttpPath, setCHttpPath] = useState('/health');
@@ -339,6 +340,7 @@ export function TestsPage() {
     setCCommand('');
     setCScriptFile('');
     setCScriptTestName('');
+    setCScriptExportName('');
     setCWorkDir('');
     setCHttpMethod('GET');
     setCHttpPath('/health');
@@ -375,6 +377,7 @@ export function TestsPage() {
     setCCommand(tc.command ?? '');
     setCScriptFile(tc.scriptFile ?? '');
     setCScriptTestName(tc.scriptTestName ?? '');
+    setCScriptExportName(tc.scriptExportName ?? '');
     setCWorkDir(tc.workingDirectory ?? '');
     if (tc.httpRequest) {
       setCHttpMethod(tc.httpRequest.method === 'HEAD' ? 'GET' : tc.httpRequest.method);
@@ -452,6 +455,7 @@ export function TestsPage() {
       command: cKind === 'cli' || cKind === 'vitest' || cKind === 'playwright' ? cCommand : undefined,
       scriptFile: cKind === 'javascript' ? cScriptFile.trim() : undefined,
       scriptTestName: cKind === 'javascript' ? cScriptTestName.trim() || undefined : undefined,
+      scriptExportName: cKind === 'javascript' ? cScriptExportName.trim() || undefined : undefined,
       workingDirectory: cKind === 'javascript' ? undefined : cWorkDir.trim() || undefined,
       httpRequest:
         cKind === 'http_api'
@@ -734,6 +738,7 @@ export function TestsPage() {
             <section key={testCase.id}>
               <strong>{testCase.title} — {testCase.scriptFile}</strong>
               {testCase.scriptTestName && <p>Exact test name: {testCase.scriptTestName}</p>}
+              {testCase.scriptExportName && <p>Exported function: {testCase.scriptExportName}</p>}
               <pre style={{ maxHeight: 240, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{source}</pre>
             </section>
           ))}
@@ -1114,8 +1119,13 @@ export function TestsPage() {
                 </label>
                 <label style={{ fontSize: 12 }}>
                   Exact test name (optional; all matching names run)
-                  <input value={cScriptTestName} onChange={(event) => setCScriptTestName(event.target.value)}
+                  <input value={cScriptTestName} disabled={!!cScriptExportName} onChange={(event) => setCScriptTestName(event.target.value)}
                     placeholder="Leave empty to run the file" style={{ width: '100%', marginTop: 4 }} />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Exported zero-argument function (optional; instead of node:test selection)
+                  <input value={cScriptExportName} disabled={!!cScriptTestName} onChange={(event) => setCScriptExportName(event.target.value)}
+                    placeholder="Leave empty to run node:test cases" style={{ width: '100%', marginTop: 4 }} />
                 </label>
               </>
             )}

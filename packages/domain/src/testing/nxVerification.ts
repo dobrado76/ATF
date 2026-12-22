@@ -1,6 +1,5 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fixturesRootDir } from './fixtures.js';
+import { containedPath } from './containedPaths.js';
 import type { TestCase } from './types.js';
 
 function safeRelativePath(value: string): boolean {
@@ -46,11 +45,14 @@ export function nxBomGoldenError(tc: TestCase, libraryRoot: string): string | un
   if (!bomFile) return 'Imported EXPORTBOM has no configured BOM output file.';
   const checkpoint = findBomCheckpoint(tc, bomFile);
   const golden = checkpoint?.goldenRelativePath;
-  if (!golden || !safeRelativePath(golden) || !fs.existsSync(path.join(fixturesRootDir(libraryRoot), golden))
-    || !fs.statSync(path.join(fixturesRootDir(libraryRoot), golden)).isFile()) {
-    return 'Imported EXPORTBOM requires an existing golden BOM fixture.';
+  try {
+    if (golden && safeRelativePath(golden) && fs.existsSync(containedPath(libraryRoot, `testing/fixtures/${golden}`))) {
+      return undefined;
+    }
+  } catch {
+    return 'Imported EXPORTBOM requires an existing non-link golden BOM fixture.';
   }
-  return undefined;
+  return 'Imported EXPORTBOM requires an existing golden BOM fixture.';
 }
 
 /** An absent BOM is incomplete execution, not a product comparison failure. */
@@ -58,9 +60,10 @@ export function nxBomEvidenceError(tc: TestCase, workDir: string): string | unde
   if (!isImportedBomCase(tc)) return undefined;
   const bomFile = tc.nxSpec?.bomOutputFile;
   if (!bomFile) return 'Imported EXPORTBOM has no configured BOM output file.';
-  const fullPath = path.join(workDir, bomFile);
-  if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
-    return `Imported EXPORTBOM did not produce the configured BOM output: ${bomFile}.`;
+  try {
+    if (fs.existsSync(containedPath(workDir, bomFile))) return undefined;
+  } catch {
+    return `Imported EXPORTBOM output is not a contained regular file: ${bomFile}.`;
   }
-  return undefined;
+  return `Imported EXPORTBOM did not produce the configured BOM output: ${bomFile}.`;
 }

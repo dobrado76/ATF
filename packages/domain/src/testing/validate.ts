@@ -60,6 +60,13 @@ export function validateTestCase(tc: Partial<TestCase>): ValidationOutcome {
       (typeof tc.scriptTestName !== 'string' || !tc.scriptTestName.trim() || tc.scriptTestName.length > 200)) {
     errors.push('JavaScript test name must be non-empty text of at most 200 characters.');
   }
+  if (tc.kind === 'javascript' && tc.scriptExportName !== undefined &&
+      (typeof tc.scriptExportName !== 'string' || !tc.scriptExportName.trim() || tc.scriptExportName.length > 200)) {
+    errors.push('JavaScript export name must be non-empty text of at most 200 characters.');
+  }
+  if (tc.kind === 'javascript' && tc.scriptExportName && tc.scriptTestName) {
+    errors.push('Select either a test name or an exported function, not both.');
+  }
   if (tc.kind === 'computer_use' && !tc.charter?.goal?.trim()) {
     errors.push('Computer Use test cases require a charter goal.');
   }

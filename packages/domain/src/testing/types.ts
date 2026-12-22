@@ -308,6 +308,8 @@ export type TestCase = {
   scriptFile?: string;
   /** Optional exact node:test name filter. */
   scriptTestName?: string;
+  /** Optional exported zero-argument function instead of node:test discovery. */
+  scriptExportName?: string;
   workingDirectory?: string;
   timeoutMs?: number;
   httpRequest?: HttpTestRequest;
