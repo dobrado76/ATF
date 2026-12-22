@@ -24,6 +24,7 @@ import { libraryService } from './libraryService.js';
 import { testRunnerService } from './testing/testRunnerService.js';
 import * as scriptService from './testing/scriptService.js';
 import * as testCompleteImport from './testing/testCompleteImport.js';
+import * as testCompleteRunner from './testing/testCompleteRunner.js';
 import { flowRunnerService } from './testing/flowRunnerService.js';
 import { startUiaRecorder, stopUiaRecorder } from './testing/uiaRecorderDriver.js';
 import {
@@ -3757,6 +3758,18 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   });
   ipcMain.handle(IPC.testingImportTestComplete, (_event, root: unknown, token: unknown) =>
     testCompleteImport.commitTestCompleteImport(scriptsRoot(root), token));
+  ipcMain.handle(IPC.testingListTestCompleteProjects, (_event, root: unknown) =>
+    testCompleteImport.listTestCompleteProjects(scriptsRoot(root)));
+  ipcMain.handle(IPC.testingStartTestCompleteRun, (_event, root: unknown, projectId: string, selection: Parameters<typeof testCompleteRunner.startTestCompleteRun>[2]) =>
+    testCompleteRunner.startTestCompleteRun(scriptsRoot(root), projectId, selection));
+  ipcMain.handle(IPC.testingGetTestCompleteRun, (_event, root: unknown, id: string) =>
+    testCompleteRunner.getTestCompleteRun(scriptsRoot(root), id));
+  ipcMain.handle(IPC.testingCancelTestCompleteRun, (_event, root: unknown, id: string) =>
+    testCompleteRunner.cancelTestCompleteRun(scriptsRoot(root), id));
+  ipcMain.handle(IPC.testingSaveTestCompleteKeywordEdit, (_event, root: unknown, input: Parameters<typeof testCompleteImport.saveTestCompleteKeywordEdit>[1]) =>
+    testCompleteImport.saveTestCompleteKeywordEdit(scriptsRoot(root), input));
+  ipcMain.handle(IPC.testingListSavedTestCompleteRuns, (_event, root: unknown) =>
+    testCompleteRunner.listSavedTestCompleteRuns(scriptsRoot(root)));
   ipcMain.handle(IPC.testingSaveCase, (_event, input: unknown) =>
     testRunnerService.saveCase(input as Parameters<typeof testRunnerService.saveCase>[0]),
   );

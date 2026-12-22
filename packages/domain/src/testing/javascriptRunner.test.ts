@@ -25,6 +25,17 @@ afterEach(() => {
 });
 
 describe('JavaScript node:test runner', () => {
+  it('refuses imported TestComplete scripts before spawning a process', async () => {
+    const source = 'throw new Error("must not execute")';
+    const { root, testCase } = fixture(source, 'TC-1234abcd-Main.js');
+    let spawned = false;
+    const run = await runJavaScriptCase(root, testCase, source, () => { spawned = true; });
+    expect(run.status).toBe('error');
+    expect(run.errorMessage).toContain('cannot run as Node tests');
+    expect(spawned).toBe(false);
+    expect(fs.readdirSync(path.join(root, 'testing', 'scripts'))).toEqual(['TC-1234abcd-Main.js']);
+  });
+
   it('runs real tests and captures output', async () => {
     const source = `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('works', () => { console.log('captured'); assert.equal(2, 2); });`;
     const { root, testCase } = fixture(source);

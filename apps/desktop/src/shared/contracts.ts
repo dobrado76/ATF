@@ -887,6 +887,12 @@ export const IPC = {
   testingAnalyzeScript: 'mmg:testing:scripts:analyze',
   testingPreviewTestComplete: 'mmg:testing:testcomplete:preview',
   testingImportTestComplete: 'mmg:testing:testcomplete:import',
+  testingListTestCompleteProjects: 'mmg:testing:testcomplete:projects',
+  testingStartTestCompleteRun: 'mmg:testing:testcomplete:start',
+  testingGetTestCompleteRun: 'mmg:testing:testcomplete:get',
+  testingCancelTestCompleteRun: 'mmg:testing:testcomplete:cancel',
+  testingSaveTestCompleteKeywordEdit: 'mmg:testing:testcomplete:keyword-edit',
+  testingListSavedTestCompleteRuns: 'mmg:testing:testcomplete:saved-runs',
   testingSaveCase: 'mmg:testing:cases:save',
   testingDeleteCase: 'mmg:testing:cases:delete',
   testingListSuites: 'mmg:testing:suites:list',
@@ -5445,6 +5451,12 @@ export type MmgDesktopApi = {
     analyzeScript(input: import('./scriptContracts').ScriptAnalysisRequest): Promise<import('./scriptContracts').ScriptAnalysis>;
     previewTestComplete(root: string): Promise<import('./testCompleteContracts').TestCompletePreview | null>;
     importTestComplete(root: string, token: string): Promise<{ scripts: string[]; manifest: string }>;
+    listTestCompleteProjects(root: string): Promise<import('./testCompleteContracts').TestCompleteProjectRecord[]>;
+    startTestCompleteRun(root: string, projectId: string, selection: import('./testCompleteContracts').TestCompleteSelection): Promise<import('./testCompleteContracts').TestCompleteRun>;
+    getTestCompleteRun(root: string, id: string): Promise<import('./testCompleteContracts').TestCompleteRun>;
+    cancelTestCompleteRun(root: string, id: string): Promise<void>;
+    saveTestCompleteKeywordEdit(root: string, input: import('./testCompleteContracts').TestCompleteKeywordEdit): Promise<void>;
+    listSavedTestCompleteRuns(root: string): Promise<import('./testCompleteContracts').TestCompleteSavedRun[]>;
     saveCase(
       input: Omit<
         import('@mmg/domain/testing').TestCase,

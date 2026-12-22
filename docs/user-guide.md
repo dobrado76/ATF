@@ -42,15 +42,41 @@ escalate.
 The Scripts tab can show a VS Code launch configuration for a saved file.
 VS Code runs the original file outside ATF's review controls; the integration
 has not been trialled and does not apply ATF's TypeScript transpilation.
+Imported TestComplete script copies do not offer this launch configuration or
+run as Node tests. The `TC-` plus eight hexadecimal digits filename prefix is
+reserved for these imports; this safeguard does not track renamed copies.
 
 In **Tests → Scripts**, **Import TestComplete project** previews a selected
 `.mds` project and imports its JavaScript units into the open library only
-after confirmation. The importer records keyword operations and name-mapping
-XML as library metadata; it does not execute them or provide TestComplete
-runtime APIs. Review imported scripts before using them: external executables,
-batch files, project actions and unsupported keyword operations are not run
-or converted. Project references must stay inside the project, cannot use
-links, and are limited to bounded UTF-8 files.
+after confirmation. The project explorer groups the imported units, execution
+plan, keyword operations, mapped names, tested applications and events; missing script routines are
+marked blocked. A project selected inside the library retains a link to its
+source `.mds` and reports if it changes or disappears. Imported script copies
+also show when they change or disappear. The importer records keyword
+operations and name-mapping XML as library metadata. **Run mock** on a routine,
+keyword test or project compiles a limited set of supported statements into
+declarative steps; unsupported statements and missing routines are blocked
+with a file and line diagnostic. The original JavaScript is never executed.
+TestedApps displays read-only executable names and directories; arguments,
+usernames and passwords are not imported, and these entries are not launched.
+Older imports display live TestedApps metadata when the project source is
+available; reimport to snapshot it.
+You can change a keyword RunScript target to another routine in the imported
+project; ATF stores that change as a library override and leaves the original
+keyword file untouched. Choose **Use original target** to remove the override.
+Compiled JavaScript `RunScript` calls accept a bounded job name, not a path or
+traversal; the routine itself resolves only within the imported project.
+The mock resolves the mapped NX window and accepts only the allowlisted
+Script1–3 macro vocabulary from the project's sibling `macros` folder; it does
+not launch NX, COM, UIA, executables or batch files. Progress, cancellation,
+rerun and JSON, Markdown and JUnit report paths appear in the results section.
+The results tab also lists the 50 most recently saved mock runs in the library;
+rerunning one uses the current project and keyword overrides. Incomplete runs
+are marked in the list. Results over 8 MiB are not saved and report an error.
+Mock runs remain blocked without real target, drawing and BOM golden evidence;
+no real-host execution or BOM comparison has been verified. Reimport changed
+project sources before running. Project references must stay inside the
+project, cannot use links, and are limited to bounded UTF-8 files.
 
 NX fixture, output, golden and capture paths must remain inside their respective
 library or disposable-workspace roots and cannot traverse links. Generated

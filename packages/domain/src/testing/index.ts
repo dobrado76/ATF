@@ -1,5 +1,6 @@
 export * from './types.js';
 export * from './validate.js';
+export * from './scriptName.js';
 export * from './store.js';
 export * from './reports.js';
 export * from './flowTypes.js';
