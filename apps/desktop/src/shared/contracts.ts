@@ -887,6 +887,7 @@ export const IPC = {
   testingAnalyzeScript: 'mmg:testing:scripts:analyze',
   testingPreviewTestComplete: 'mmg:testing:testcomplete:preview',
   testingImportTestComplete: 'mmg:testing:testcomplete:import',
+  testingListTestCompleteProjects: 'mmg:testing:testcomplete:projects',
   testingSaveCase: 'mmg:testing:cases:save',
   testingDeleteCase: 'mmg:testing:cases:delete',
   testingListSuites: 'mmg:testing:suites:list',
@@ -5445,6 +5446,7 @@ export type MmgDesktopApi = {
     analyzeScript(input: import('./scriptContracts').ScriptAnalysisRequest): Promise<import('./scriptContracts').ScriptAnalysis>;
     previewTestComplete(root: string): Promise<import('./testCompleteContracts').TestCompletePreview | null>;
     importTestComplete(root: string, token: string): Promise<{ scripts: string[]; manifest: string }>;
+    listTestCompleteProjects(root: string): Promise<import('./testCompleteContracts').TestCompleteProjectRecord[]>;
     saveCase(
       input: Omit<
         import('@mmg/domain/testing').TestCase,

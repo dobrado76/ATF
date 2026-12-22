@@ -5,8 +5,9 @@ import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
-import type { TestCompletePreview } from '../../../shared/testCompleteContracts';
+import type { TestCompletePreview, TestCompleteProjectRecord } from '../../../shared/testCompleteContracts';
 import { scriptDebugConfig } from './scriptDebugConfig';
+import { TestCompleteProjectTree } from './TestCompleteProjectTree';
 
 type Draft = { text: string; base: string };
 const drafts = new Map<string, Draft>();
@@ -14,6 +15,7 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 
 export function ScriptWorkspace({ root }: { root: string }) {
   const [files, setFiles] = useState<string[]>([]);
+  const [projects, setProjects] = useState<TestCompleteProjectRecord[]>([]);
   const [name, setName] = useState('');
   const [newName, setNewName] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -28,7 +30,11 @@ export function ScriptWorkspace({ root }: { root: string }) {
 
   const refresh = useCallback(async () => {
     try {
-      setFiles(await window.mmg.testing.listScripts(root));
+      const [nextFiles, nextProjects] = await Promise.all([
+        window.mmg.testing.listScripts(root), window.mmg.testing.listTestCompleteProjects(root),
+      ]);
+      setFiles(nextFiles);
+      setProjects(nextProjects);
     } catch (reason) {
       setError(errorMessage(reason));
     }
@@ -223,6 +229,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
       </div>
       {error && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', marginBottom: 8 }}>{error}</div>}
       {importResult && <p role="status">{importResult}</p>}
+      <TestCompleteProjectTree projects={projects} busy={busy} onOpen={(file) => void open(file)} />
       {importPreview && (
         <section aria-label="TestComplete import preview">
           <h3>Import {importPreview.projectName}</h3>

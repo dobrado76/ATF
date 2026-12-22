@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readScript } from '@mmg/domain/testing/scriptFiles';
-import { commitTestCompleteImport, inspectTestCompleteProject, prepareTestCompleteImport } from './testCompleteImport.js';
+import { commitTestCompleteImport, inspectTestCompleteProject, listTestCompleteProjects, prepareTestCompleteImport } from './testCompleteImport.js';
 
 const roots: string[] = [];
 function temp(): string {
@@ -23,7 +23,7 @@ function fixture(): { project: string; root: string } {
     <child type="Name Mapping" path="NameMapping\\NameMapping.tcNM"/>
   </children></Root>`);
   fs.writeFileSync(path.join(project, 'Script', 'Script.tcScript'), `<Root><children><child name="Main" path="Main.js"/></children></Root>`);
-  fs.writeFileSync(path.join(project, 'Script', 'Main.js'), `throw new Error('must never execute on import');`);
+  fs.writeFileSync(path.join(project, 'Script', 'Main.js'), `function Run() { throw new Error('must never execute on import'); }`);
   fs.writeFileSync(path.join(project, 'KeywordTests', 'KeywordTests.tcKDT'), `<Root><children><child name="Example" path="Example.tcKDTest"/></children></Root>`);
   fs.writeFileSync(path.join(project, 'KeywordTests', 'Example.tcKDTest'), `<Root><TestData><Children>
     <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Main" TestName="Run"/></Operation>
@@ -52,6 +52,12 @@ describe('TestComplete project import', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, ...imported.manifest.split('/')), 'utf8'));
     expect(manifest.keywords).toEqual(preview.keywords);
     expect(manifest.nameMappingXml).toContain('Name="App"');
+    const records = listTestCompleteProjects(root);
+    expect(records[0]?.units[0]).toMatchObject({ original: 'Main.js', imported: imported.scripts[0], state: 'current' });
+    fs.writeFileSync(path.join(root, 'testing', 'scripts', imported.scripts[0]!), 'changed');
+    expect(listTestCompleteProjects(root)[0]?.units[0]?.state).toBe('changed');
+    fs.unlinkSync(path.join(root, 'testing', 'scripts', imported.scripts[0]!));
+    expect(listTestCompleteProjects(root)[0]?.units[0]?.state).toBe('missing');
     expect(() => commitTestCompleteImport(root, preview.token)).toThrow(/expired/);
   });
 
@@ -64,6 +70,71 @@ describe('TestComplete project import', () => {
     expect(() => inspectTestCompleteProject(file)).toThrow(/Invalid TestComplete XML/);
     fs.writeFileSync(file, `<Root><children><child type="Script" path="..\\escape.tcScript"/></children></Root>`);
     expect(() => inspectTestCompleteProject(file)).toThrow(/Invalid project reference/);
+  });
+
+  it('identifies missing keyword routines and mapped object properties', () => {
+    const { project } = fixture();
+    const keyword = path.join(project, 'KeywordTests', 'Example.tcKDTest');
+    fs.writeFileSync(keyword, `<Root><TestData><Children>
+      <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Main" TestName="Missing"/></Operation>
+    </Children></TestData></Root>`);
+    const parsed = inspectTestCompleteProject(path.join(project, 'demo.mds'));
+    expect(parsed.routines.Main).toEqual(['Run']);
+    expect(parsed.keywords[0]?.operations[0]).toMatchObject({ missing: true, routine: 'Missing' });
+    expect(parsed.mappedObjects.map((item) => item.path)).toEqual(['Sys', 'Sys.App']);
+  });
+
+  it('resolves keyword routines using the descriptor unit name', () => {
+    const { project } = fixture();
+    fs.writeFileSync(path.join(project, 'Script', 'Script.tcScript'), '<Root><children><child name="Alias" path="Main.js"/></children></Root>');
+    fs.writeFileSync(path.join(project, 'Script', 'Main.js'), 'const Run = () => true;');
+    fs.writeFileSync(path.join(project, 'KeywordTests', 'Example.tcKDTest'), `<Root><TestData><Children>
+      <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Alias" TestName="Run"/></Operation>
+    </Children></TestData></Root>`);
+    const parsed = inspectTestCompleteProject(path.join(project, 'demo.mds'));
+    expect(parsed.routines.Alias).toEqual(['Run']);
+    expect(parsed.keywords[0]?.operations[0]?.missing).toBeUndefined();
+  });
+
+  it('records a library project source and reports when it changes or disappears', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    const file = path.join(destination, 'demo.mds');
+    const preview = prepareTestCompleteImport(root, file);
+    commitTestCompleteImport(root, preview.token);
+    expect(listTestCompleteProjects(root)[0]?.source?.state).toBe('current');
+    const script = path.join(destination, 'Script', 'Main.js');
+    expect(listTestCompleteProjects(root)[0]?.units[0]?.sourceState).toBe('current');
+    fs.appendFileSync(script, '\n');
+    expect(listTestCompleteProjects(root)[0]?.units[0]?.sourceState).toBe('changed');
+    fs.unlinkSync(script);
+    expect(listTestCompleteProjects(root)[0]?.units[0]?.sourceState).toBe('missing');
+    fs.appendFileSync(file, '\n');
+    expect(listTestCompleteProjects(root)[0]?.source?.state).toBe('changed');
+    fs.unlinkSync(file);
+    expect(listTestCompleteProjects(root)[0]?.source?.state).toBe('missing');
+  });
+
+  it('refuses to import a library project changed after preview', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    const file = path.join(destination, 'demo.mds');
+    const preview = prepareTestCompleteImport(root, file);
+    fs.appendFileSync(file, '\n');
+    expect(() => commitTestCompleteImport(root, preview.token)).toThrow(/changed after preview/);
+    expect(fs.existsSync(path.join(root, 'testing', 'scripts'))).toBe(false);
+  });
+
+  it('refuses to import a library script changed after preview', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    const preview = prepareTestCompleteImport(root, path.join(destination, 'demo.mds'));
+    fs.appendFileSync(path.join(destination, 'Script', 'Main.js'), '\n');
+    expect(() => commitTestCompleteImport(root, preview.token)).toThrow(/changed after preview/);
+    expect(fs.existsSync(path.join(root, 'testing', 'scripts'))).toBe(false);
   });
 
   it('rolls back imported scripts when metadata cannot be saved', () => {

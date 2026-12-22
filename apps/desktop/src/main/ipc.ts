@@ -3757,6 +3757,8 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   });
   ipcMain.handle(IPC.testingImportTestComplete, (_event, root: unknown, token: unknown) =>
     testCompleteImport.commitTestCompleteImport(scriptsRoot(root), token));
+  ipcMain.handle(IPC.testingListTestCompleteProjects, (_event, root: unknown) =>
+    testCompleteImport.listTestCompleteProjects(scriptsRoot(root)));
   ipcMain.handle(IPC.testingSaveCase, (_event, input: unknown) =>
     testRunnerService.saveCase(input as Parameters<typeof testRunnerService.saveCase>[0]),
   );

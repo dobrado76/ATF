@@ -3,18 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TextDecoder } from 'node:util';
 import { DOMParser } from '@xmldom/xmldom';
+import ts from 'typescript';
 import { atomicWriteExactText } from '@mmg/domain';
-import { checkedScriptName, readScript, scriptPath } from '@mmg/domain/testing/scriptFiles';
-import type { TestCompletePreview } from '../../shared/testCompleteContracts.js';
+import { checkedScriptName, readScript, scriptPath, scriptsDirectory } from '@mmg/domain/testing/scriptFiles';
+import type { TestCompletePreview, TestCompleteProjectRecord } from '../../shared/testCompleteContracts.js';
 import { createScript } from './scriptService.js';
 
 type Project = Omit<TestCompletePreview, 'token'> & {
-  scripts: Array<{ name: string; source: string }>;
+  scripts: Array<{ name: string; unitName: string; source: string; relativePath: string }>;
   nameMappingXml?: string;
 };
 const MAX_FILE = 1024 * 1024;
 const MAX_TOTAL = 10 * MAX_FILE;
-const pending = new Map<string, { root: string; project: Project }>();
+const pending = new Map<string, { root: string; project: Project; source: { path: string; size: number; sha256: string } | null }>();
 const RUN_SCRIPT_TYPES = new Set([
   '{206B0810-0B42-45AB-90F5-9F8DF0D669D2}',
   '{16DC8186-4DEC-41AF-80A0-F8C655838299}',
@@ -94,11 +95,43 @@ export function inspectTestCompleteProject(projectPath: string): Project {
     const relative = entry.getAttribute('path') ?? '';
     const name = checkedScriptName(relative);
     if (!name.toLowerCase().endsWith('.js')) throw new Error('Only JavaScript TestComplete units are supported.');
-    return { name, source: read(projectFile(path.dirname(descriptorPath), relative)) };
+    const file = projectFile(path.dirname(descriptorPath), relative);
+    const unitName = entry.getAttribute('name') || path.basename(name, path.extname(name));
+    return { name, unitName, source: read(file), relativePath: path.relative(projectRoot, file) };
   });
   if (new Set(scripts.map((item) => item.name.toLowerCase())).size !== scripts.length) {
     throw new Error('Duplicate script unit names are not supported.');
   }
+  if (new Set(scripts.map((item) => item.unitName.toLowerCase())).size !== scripts.length) {
+    throw new Error('Duplicate TestComplete unit identifiers are not supported.');
+  }
+  const routines: Project['routines'] = Object.create(null) as Project['routines'];
+  for (const script of scripts) {
+    const source = ts.createSourceFile(script.name, script.source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    routines[script.unitName] = source.statements.flatMap((statement) => {
+      if (ts.isFunctionDeclaration(statement) && statement.name) return [statement.name.text];
+      if (!ts.isVariableStatement(statement)) return [];
+      return statement.declarationList.declarations.flatMap((declaration) =>
+        ts.isIdentifier(declaration.name) && declaration.initializer &&
+        (ts.isFunctionExpression(declaration.initializer) || ts.isArrowFunction(declaration.initializer))
+          ? [declaration.name.text] : []);
+    });
+  }
+  const hasRoutine = (unit: string, routine: string) => Boolean(routines[unit]?.includes(routine));
+  const unitKeys = new Map(units.map((entry) => [
+    (entry.getAttribute('key') ?? '').toUpperCase(), entry.getAttribute('name') ?? '',
+  ]));
+  const executionPlan = Array.from(project.getElementsByTagName('testItem')).map((item) => {
+    const moniker = item.getAttribute('testMoniker') ?? '';
+    const match = /^(\{[^}]+\})(.*)$/.exec(moniker);
+    const unit = match ? unitKeys.get(match[1]!.toUpperCase()) ?? '' : '';
+    const routine = match?.[2] ?? '';
+    return {
+      name: item.getAttribute('name') ?? '',
+      enabled: item.getAttribute('enabled')?.toLowerCase() !== 'false',
+      unit, routine, missing: !hasRoutine(unit, routine),
+    };
+  });
   const keywords: Project['keywords'] = [];
   const keywordReference = find('Keyword Testing');
   if (keywordReference) {
@@ -112,11 +145,10 @@ export function inspectTestCompleteProject(projectPath: string): Project {
       const document = xml(read(projectFile(path.dirname(descriptor), relative)));
       const operations = Array.from(document.getElementsByTagName('Operation')).map((operation) => {
         const data = elements(operation, 'Data')[0];
-        return {
-          kind: RUN_SCRIPT_TYPES.has((operation.getAttribute('Type') ?? '').toUpperCase()) ? 'run-script' as const : 'unsupported' as const,
-          unit: data?.getAttribute('Unit') || data?.getAttribute('Path')?.split('|').at(-1) || '',
-          routine: data?.getAttribute('TestName') ?? '',
-        };
+        const kind = RUN_SCRIPT_TYPES.has((operation.getAttribute('Type') ?? '').toUpperCase()) ? 'run-script' as const : 'unsupported' as const;
+        const unit = data?.getAttribute('Unit') || data?.getAttribute('Path')?.split('|').at(-1) || '';
+        const routine = data?.getAttribute('TestName') ?? '';
+        return { kind, unit, routine, ...(kind === 'run-script' && !hasRoutine(unit, routine) ? { missing: true } : {}) };
       });
       if (operations.length > 1000) throw new Error('A keyword test has too many operations.');
       keywords.push({ name: test.getAttribute('name') ?? '', operations });
@@ -124,6 +156,7 @@ export function inspectTestCompleteProject(projectPath: string): Project {
   }
   let nameMappingXml: string | undefined;
   let mappedObjectCount = 0;
+  const mappedObjects: Project['mappedObjects'] = [];
   const mappingReference = find('Name Mapping');
   if (mappingReference) {
     if (!mappingReference.toLowerCase().endsWith('.tcnm')) throw new Error('Unsupported name mapping descriptor.');
@@ -131,19 +164,57 @@ export function inspectTestCompleteProject(projectPath: string): Project {
     const document = xml(nameMappingXml);
     const nodes = document.getElementsByTagName('Nodes')[0];
     mappedObjectCount = nodes ? nodes.getElementsByTagName('Child').length : 0;
+    const walk = (parent: Element, parentPath: string) => {
+      const container = elements(parent, 'Children')[0];
+      for (const child of container ? elements(container, 'Child') : []) {
+        const name = child.getAttribute('Name') ?? '';
+        const objectPath = parentPath ? `${parentPath}.${name}` : name;
+        const properties: Record<string, string> = Object.create(null) as Record<string, string>;
+        const propertyContainer = elements(child, 'Properties')[0];
+        for (const property of propertyContainer ? elements(propertyContainer, 'Property') : []) {
+          const propertyName = property.getAttribute('Name');
+          if (propertyName) properties[propertyName] = elements(property, 'Value')[0]?.getAttribute('Value') ?? '';
+        }
+        mappedObjects.push({ name, path: objectPath, properties });
+        walk(child, objectPath);
+      }
+    };
+    if (nodes) walk(nodes, '');
+  }
+  const events: Project['events'] = [];
+  const eventsReference = find('Events');
+  if (eventsReference) {
+    if (!eventsReference.toLowerCase().endsWith('.tcax')) throw new Error('Unsupported events descriptor.');
+    const eventDocument = xml(read(projectFile(projectRoot, eventsReference)));
+    for (const config of Array.from(eventDocument.getElementsByTagName('config'))) {
+      const info = elements(config, 'eventInfo')[0];
+      const handler = elements(config, 'handlerInfo')[0];
+      if (info) events.push({ name: info.getAttribute('infoEventName') ?? '', handler: handler?.getAttribute('handlerName') ?? '' });
+    }
   }
   return {
     projectName: path.basename(projectPath, path.extname(projectPath)),
     units: scripts.map((item) => item.name), scripts, keywords, mappedObjectCount, nameMappingXml,
+    routines, executionPlan, mappedObjects, events,
   };
 }
 
 export function prepareTestCompleteImport(root: string, projectPath: string): TestCompletePreview {
   const project = inspectTestCompleteProject(projectPath);
+  const relative = path.relative(path.resolve(root), path.resolve(projectPath));
+  let source: { path: string; size: number; sha256: string } | null = null;
+  if (relative && !path.isAbsolute(relative) && !relative.split(path.sep).includes('..')) {
+    const bytes = fs.readFileSync(projectFile(root, relative));
+    source = { path: relative, size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  }
   const token = crypto.randomUUID();
   pending.clear();
-  pending.set(token, { root, project });
-  return { token, projectName: project.projectName, units: project.units, keywords: project.keywords, mappedObjectCount: project.mappedObjectCount };
+  pending.set(token, { root, project, source });
+  return {
+    token, projectName: project.projectName, units: project.units, keywords: project.keywords,
+    mappedObjectCount: project.mappedObjectCount, routines: project.routines,
+    executionPlan: project.executionPlan, mappedObjects: project.mappedObjects, events: project.events,
+  };
 }
 
 function importsDirectory(root: string): string {
@@ -160,6 +231,19 @@ function importsDirectory(root: string): string {
 export function commitTestCompleteImport(root: string, token: unknown): { scripts: string[]; manifest: string } {
   const entry = typeof token === 'string' ? pending.get(token) : undefined;
   if (!entry || entry.root !== root) throw new Error('The import preview expired or the open library changed.');
+  if (entry.source) {
+    const text = readText(projectFile(root, entry.source.path));
+    if (Buffer.byteLength(text) !== entry.source.size ||
+        crypto.createHash('sha256').update(text).digest('hex') !== entry.source.sha256) {
+      throw new Error('The project changed after preview; preview it again.');
+    }
+    for (const script of entry.project.scripts) {
+      const sourcePath = path.join(path.dirname(entry.source.path), script.relativePath);
+      if (readText(projectFile(root, sourcePath)) !== script.source) {
+        throw new Error(`Script ${script.name} changed after preview; preview the project again.`);
+      }
+    }
+  }
   const id = crypto.randomUUID();
   const created: Array<{ name: string; source: string }> = [];
   try {
@@ -170,12 +254,18 @@ export function commitTestCompleteImport(root: string, token: unknown): { script
       created.push({ name, source: unit.source });
     }
     const directory = importsDirectory(root);
-    const manifestName = `${id}.json`;
+    const manifestName = `${id}.project.json`;
     atomicWriteExactText(path.join(directory, manifestName), JSON.stringify({
-      version: 1, projectName: entry.project.projectName,
-      units: created.map((item, index) => ({ original: entry.project.scripts[index]!.name, imported: item.name })),
+      version: 2, projectName: entry.project.projectName, source: entry.source,
+      units: created.map((item, index) => ({
+        original: entry.project.scripts[index]!.name, imported: item.name,
+        size: Buffer.byteLength(item.source), sha256: crypto.createHash('sha256').update(item.source).digest('hex'),
+        sourcePath: entry.source ? path.join(path.dirname(entry.source.path), entry.project.scripts[index]!.relativePath) : null,
+      })),
       keywords: entry.project.keywords, mappedObjectCount: entry.project.mappedObjectCount,
-      nameMappingXml: entry.project.nameMappingXml,
+      nameMappingXml: entry.project.nameMappingXml, routines: entry.project.routines,
+      executionPlan: entry.project.executionPlan, mappedObjects: entry.project.mappedObjects,
+      events: entry.project.events,
       note: 'Imported for review. TestComplete keyword, mapping, and runtime execution are not implemented.',
     }, null, 2), true);
     pending.delete(token as string);
@@ -193,4 +283,116 @@ export function commitTestCompleteImport(root: string, token: unknown): { script
     if (remaining.length) throw new Error(`Import failed; these files were not removed: ${remaining.join(', ')}. ${String(error)}`);
     throw error;
   }
+}
+
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid project record.');
+  return value as Record<string, unknown>;
+}
+
+function string(value: unknown): string {
+  if (typeof value !== 'string') throw new Error('Invalid project record.');
+  return value;
+}
+
+function array<T>(value: unknown, parse: (item: unknown) => T): T[] {
+  if (!Array.isArray(value) || value.length > 10_000) throw new Error('Invalid project record.');
+  return value.map(parse);
+}
+
+export function listTestCompleteProjects(root: string): TestCompleteProjectRecord[] {
+  const directory = importsDirectory(root);
+  const scriptDirectory = scriptsDirectory(root, false);
+  return fs.readdirSync(directory).filter((name) => /^[0-9a-f-]{36}\.project\.json$/i.test(name)).sort().map((name) => {
+    try {
+      const data = object(JSON.parse(readText(projectFile(directory, name))) as unknown);
+      if (data.version !== 2) throw new Error('This project record uses an unsupported version; import it again.');
+      const routines = Object.fromEntries(Object.entries(object(data.routines)).map(([key, value]) => [
+        key, array(value, string),
+      ]));
+      const keywords = array(data.keywords, (value) => {
+        const keyword = object(value);
+        return { name: string(keyword.name), operations: array(keyword.operations, (item) => {
+          const operation = object(item);
+          if (operation.kind !== 'run-script' && operation.kind !== 'unsupported') throw new Error('Invalid operation.');
+          if (operation.missing !== undefined && typeof operation.missing !== 'boolean') throw new Error('Invalid operation.');
+          const kind: 'run-script' | 'unsupported' = operation.kind;
+          return {
+            kind, unit: string(operation.unit), routine: string(operation.routine),
+            ...(operation.missing === true ? { missing: true } : {}),
+          };
+        }) };
+      });
+      const executionPlan = array(data.executionPlan, (value) => {
+        const item = object(value);
+        if (typeof item.enabled !== 'boolean' || typeof item.missing !== 'boolean') throw new Error('Invalid execution plan.');
+        return { name: string(item.name), enabled: item.enabled, unit: string(item.unit), routine: string(item.routine), missing: item.missing };
+      });
+      const mappedObjects = array(data.mappedObjects, (value) => {
+        const item = object(value);
+        return {
+          name: string(item.name), path: string(item.path),
+          properties: Object.fromEntries(Object.entries(object(item.properties)).map(([key, val]) => [key, string(val)])),
+        };
+      });
+      const events = array(data.events, (value) => {
+        const item = object(value);
+        return { name: string(item.name), handler: string(item.handler) };
+      });
+      let source: TestCompleteProjectRecord['source'] = null;
+      if (data.source !== null) {
+        const entry = object(data.source);
+        const relative = string(entry.path);
+        const sha256 = string(entry.sha256);
+        if (!/^[0-9a-f]{64}$/.test(sha256) || typeof entry.size !== 'number' ||
+            !Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > MAX_FILE) throw new Error('Invalid project fingerprint.');
+        let state: 'current' | 'changed' | 'missing';
+        try {
+          const file = projectFile(root, relative);
+          const content = Buffer.from(readText(file), 'utf8');
+          state = content.length === entry.size && crypto.createHash('sha256').update(content).digest('hex') === sha256 ? 'current' : 'changed';
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          state = 'missing';
+        }
+        source = { path: relative, size: entry.size, sha256, state };
+      }
+      const units = array(data.units, (value) => {
+        const unit = object(value);
+        const original = checkedScriptName(string(unit.original));
+        const imported = checkedScriptName(string(unit.imported));
+        const sha256 = string(unit.sha256);
+        const sourcePath = unit.sourcePath == null ? null : string(unit.sourcePath);
+        if (!/^[0-9a-f]{64}$/.test(sha256) || typeof unit.size !== 'number' ||
+            !Number.isSafeInteger(unit.size) || unit.size < 0 || unit.size > MAX_FILE) throw new Error('Invalid script fingerprint.');
+        const sourceState = (() => {
+          if (!sourcePath) return 'untracked' as const;
+          try {
+            const text = readText(projectFile(root, sourcePath));
+            return Buffer.byteLength(text) === unit.size && crypto.createHash('sha256').update(text).digest('hex') === sha256 ? 'current' as const : 'changed' as const;
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'missing' as const;
+            throw error;
+          }
+        })();
+        let state: 'current' | 'changed' | 'missing';
+        try {
+          if (!scriptDirectory) return { original, imported, size: unit.size, sha256, state: 'missing' as const, sourcePath, sourceState };
+          const source = readScript(root, imported);
+          state = Buffer.byteLength(source) === unit.size && crypto.createHash('sha256').update(source).digest('hex') === sha256 ? 'current' : 'changed';
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          state = 'missing';
+        }
+        return { original, imported, size: unit.size, sha256, state, sourcePath, sourceState };
+      });
+      if (!Number.isSafeInteger(data.mappedObjectCount) || data.mappedObjectCount !== mappedObjects.length) throw new Error('Invalid mapping count.');
+      return {
+        id: name.slice(0, -'.project.json'.length), projectName: string(data.projectName), source, units, routines,
+        executionPlan, keywords, mappedObjectCount: mappedObjects.length, mappedObjects, events,
+      };
+    } catch (error) {
+      throw new Error(`Cannot open TestComplete project record ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
 }

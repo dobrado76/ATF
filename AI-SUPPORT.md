@@ -319,9 +319,13 @@ has not been trialled and does not apply ATF's TypeScript transpilation.
 
 In **Tests → Scripts**, **Import TestComplete project** previews a selected
 `.mds` project and imports its JavaScript units into the open library only
-after confirmation. The importer records keyword operations and name-mapping
-XML as library metadata; it does not execute them or provide TestComplete
-runtime APIs. Review imported scripts before using them: external executables,
+after confirmation. The project explorer groups the imported units, execution
+plan, keyword operations, mapped names and events; missing script routines are
+marked blocked. A project selected inside the library retains a link to its
+source `.mds` and reports if it changes or disappears. Imported script copies
+also show when they change or disappear. The importer records keyword
+operations and name-mapping XML as library metadata; it does not execute them
+or provide TestComplete runtime APIs. Review imported scripts before using them: external executables,
 batch files, project actions and unsupported keyword operations are not run
 or converted. Project references must stay inside the project, cannot use
 links, and are limited to bounded UTF-8 files.
