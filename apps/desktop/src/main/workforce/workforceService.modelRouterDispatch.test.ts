@@ -16,7 +16,8 @@ import type { AppSettings } from '../../shared/contracts.js';
 
 let mockSettings: Partial<AppSettings> = {};
 const fetchCalls: Array<{ url: string; authHeader: string | null; model?: string }> = [];
-const copilotCalls = vi.hoisted(() => [] as Array<{ prompt: string }>);
+const copilotCalls = vi.hoisted(() => [] as Array<{ prompt: string; model?: string }>);
+const copilotResponses = vi.hoisted(() => [] as string[]);
 
 vi.mock('electron', () => ({
   app: { getPath: () => os.tmpdir(), getAppPath: () => process.cwd() },
@@ -43,9 +44,14 @@ vi.mock('../settingsStore.js', async (importOriginal) => {
 vi.mock('./copilotAgent.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./copilotAgent.js')>()),
   locateCopilot: () => ({ node: 'node', script: 'copilot-loader.js' }),
-  runCopilot: async (input: { prompt: string }) => {
+  runCopilot: async (input: { prompt: string; model?: string }) => {
     copilotCalls.push(input);
-    return { ok: true, text: 'Completed through GitHub Copilot.', sessionId: 'copilot-session' };
+    return {
+      ok: true,
+      text: copilotResponses.shift()
+        ?? JSON.stringify({ answer: 'Completed through GitHub Copilot.', citations: [] }),
+      sessionId: 'copilot-session',
+    };
   },
 }));
 
@@ -151,7 +157,11 @@ function mkCatalogEntry(partial: {
   };
 }
 
-function staffWriter(opts: { modelSelection?: 'fixed' | 'router'; preferredProviderId?: string | null }): string {
+function staffWriter(opts: {
+  modelSelection?: 'fixed' | 'router';
+  preferredProviderId?: string | null;
+  preferredModelId?: string | null;
+}): string {
   const desk = workforceService.command({ action: 'createUnit', title: 'Marketing' });
   if (!desk.ok) throw new Error(desk.message);
   // New libraries are seeded with a default Test Desk organization, so look up by title, not index.
@@ -170,6 +180,7 @@ function staffWriter(opts: { modelSelection?: 'fixed' | 'router'; preferredProvi
     action: 'updateEmployee',
     employeeId,
     preferredProviderId: opts.preferredProviderId ?? null,
+    preferredModelId: opts.preferredModelId ?? null,
     modelSelection: opts.modelSelection ?? 'fixed',
   });
   if (!updated.ok) throw new Error(updated.message);
@@ -196,6 +207,7 @@ afterEach(() => {
   mockSettings = {};
   fetchCalls.length = 0;
   copilotCalls.length = 0;
+  copilotResponses.length = 0;
   __testEngineerQueue.clear();
   __testLiveQaRuns.clear();
   libraryService.close();
@@ -354,6 +366,39 @@ describe('resolveDispatchConnectionCredentials — multi-provider aiConnections 
 });
 
 describe('workforceService.executeDispatch — Copilot default and explicit provider pins', () => {
+  it('blocks an explicit LM Studio Software Engineer pin without substituting Copilot', async () => {
+    openLibrary();
+    const current = workforceService.snapshot();
+    if (!current.ok) throw new Error(current.message);
+    const engineerId = current.desk.snapshot.employees.find((employee) => employee.title === 'Software Engineer')?.id;
+    if (!engineerId) throw new Error('Software Engineer not seeded.');
+    const updated = workforceService.command({
+      action: 'updateEmployee',
+      employeeId: engineerId,
+      preferredProviderId: 'lm_studio',
+      modelSelection: 'fixed',
+      preferredModelId: 'local-coder',
+    });
+    if (!updated.ok) throw new Error(updated.message);
+    const created = workforceService.command({
+      action: 'createAssignment',
+      employeeId: engineerId,
+      title: 'Implement local-model provider test',
+      workKind: 'software',
+      acceptanceCriteria: 'Run inside an isolated software worktree.',
+    });
+    if (!created.ok) throw new Error(created.message);
+    const task = [...created.desk.snapshot.tasks].reverse()
+      .find((item) => item.title === 'Implement local-model provider test');
+    if (!task) throw new Error('Software assignment not created.');
+
+    const run = await workforceService.dispatch({ taskId: task.id });
+    expect(run.ok).toBe(true);
+    expect(run.message).toMatch(/explicitly pinned.*isolated software.*not supported/i);
+    expect(copilotCalls).toHaveLength(0);
+    expect(fetchCalls).toHaveLength(0);
+  });
+
   it('authenticates against the routed provider key when Gemini is explicitly pinned', async () => {
     const root = openLibrary();
     stubCapturingLlmFetch();
@@ -497,6 +542,10 @@ describe('workforceService.executeDispatch — Copilot default and explicit prov
 
     const writerId = staffWriter({ modelSelection: 'fixed', preferredProviderId: null });
     const taskId = createAssignment(writerId, 'Write release notes');
+    copilotResponses.push(
+      JSON.stringify({ tool: 'searchWiki', query: 'release notes' }),
+      JSON.stringify({ answer: 'Completed through GitHub Copilot.', citations: [] }),
+    );
 
     const run = await workforceService.executeDispatch({ taskId });
     expect(run.ok).toBe(true);
@@ -504,9 +553,47 @@ describe('workforceService.executeDispatch — Copilot default and explicit prov
       expect(run.liveProvider).toBe(true);
       expect(run.loopOk).toBe(true);
       expect(run.reply).toContain('GitHub Copilot');
+      expect(run.toolsUsed).toContain('searchWiki');
     }
-    expect(copilotCalls).toHaveLength(1);
+    expect(copilotCalls).toHaveLength(2);
     expect(fetchCalls).toHaveLength(0);
+  });
+
+  it('passes the fixed Copilot model through the registered tool loop', async () => {
+    openLibrary({ withoutTestDesk: true });
+    const writerId = staffWriter({
+      modelSelection: 'fixed',
+      preferredProviderId: null,
+      preferredModelId: 'gpt-5.3-codex',
+    });
+    const taskId = createAssignment(writerId, 'Write fixed-model notes');
+
+    const run = await workforceService.executeDispatch({ taskId });
+    expect(run.ok, run.ok ? '' : run.message).toBe(true);
+    expect(copilotCalls.length).toBeGreaterThan(0);
+    expect(copilotCalls.every((call) => call.model === 'gpt-5.3-codex')).toBe(true);
+    if (run.ok) {
+      expect(run.desk.snapshot.executions.at(-1)?.modelId).toBe('gpt-5.3-codex');
+    }
+  });
+
+  it('passes the router-selected Copilot model instead of the employee hint', async () => {
+    openLibrary({ withoutTestDesk: true });
+    const writerId = staffWriter({
+      modelSelection: 'router',
+      preferredProviderId: 'copilot',
+      preferredModelId: 'unresolved-router-hint',
+    });
+    const taskId = createAssignment(writerId, 'Write router-model notes');
+
+    const run = await workforceService.executeDispatch({ taskId });
+    expect(run.ok, run.ok ? '' : run.message).toBe(true);
+    expect(copilotCalls.length).toBeGreaterThan(0);
+    if (!run.ok) return;
+    const dispatchedModel = run.desk.snapshot.executions.at(-1)?.modelId;
+    expect(dispatchedModel).toBeTruthy();
+    expect(dispatchedModel).not.toBe('unresolved-router-hint');
+    expect(copilotCalls.every((call) => call.model === dispatchedModel)).toBe(true);
   });
 
   it('repairs stale model-intelligence.json trap entries on load and never dispatches chat tool-loops to native-audio/tts/image/gemma', async () => {

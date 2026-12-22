@@ -1551,6 +1551,13 @@ function ownerTurnMode(employeeId: string, conversationId: string, requested?: u
 async function ctoTurn(ctoId: string, message: string, conversationId?: string, mode: AgentChatMode = 'ask'): Promise<AgentRunResult> {
   const snapshot = loadSnapshot().snapshot;
   const actor = snapshot.employees.find((item) => item.id === ctoId);
+  const providerPin = actor?.preferredProviderId?.trim().toLowerCase();
+  if (providerPin && providerPin !== 'copilot') {
+    return {
+      ok: false,
+      message: `Provider "${actor?.preferredProviderId}" is explicitly pinned for this employee. Executive Copilot planning was not substituted; choose the supported tool-loop path or change the provider pin.`,
+    };
+  }
   const state = workforceState(snapshot);
   const sessions = readAgentSessions();
   const sessionKey = conversationId ?? ctoId;
@@ -2334,6 +2341,16 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
     };
   });
   if (!start) return;
+  const providerPin = start.engineer?.preferredProviderId?.trim().toLowerCase();
+  if (providerPin && providerPin !== 'copilot') {
+    const message = `Provider "${start.engineer?.preferredProviderId}" is explicitly pinned for this Software Engineer. Isolated software dispatch is not supported by that provider, and Copilot was not substituted.`;
+    mutate((snapshot, org) => {
+      const task = snapshot.tasks.find((item) => item.id === job.taskId);
+      if (task) setLifecycle(task, 'blocked', { blockedReason: message });
+      pushWorkforceEvent(snapshot.events, runEvent(org, message, 'blocker', start.engineerId, job.taskId));
+    });
+    return;
+  }
 
   const dispatchRoute = await modelIntelligenceService.resolveForDispatchWithJev({
     taskId: job.taskId,
@@ -2778,6 +2795,8 @@ async function runQaGate(input: {
   qaSelection: QaSelection;
 }): Promise<void> {
   const qaEngineer = input.qaSelection.qaEngineer;
+  const qaProviderEmployee = loadSnapshot().snapshot.employees.find((employee) => employee.id === qaEngineer.id);
+  const qaProviderPin = qaProviderEmployee?.preferredProviderId?.trim().toLowerCase();
   const qaName = qaEngineer.name || qaEngineer.title || 'QA Engineer';
   const qaExecutionId = generateEntityId('WFEXEC');
   const maxRounds = DEFAULT_MAX_QA_ROUNDS;
@@ -2873,6 +2892,23 @@ async function runQaGate(input: {
       `Checks:\n${checkLines.join('\n')}`,
     ].join('\n\n'));
   };
+
+  if (qaProviderPin && qaProviderPin !== 'copilot') {
+    const reason = `Provider "${qaProviderEmployee?.preferredProviderId}" is explicitly pinned for QA. Read-only Copilot verification was not substituted.`;
+    await holdForOwner({
+      qaItem: {
+        kind: QA_EVIDENCE_KIND,
+        ref: qaEngineer.id,
+        note: `Failed (${qaName}): ${reason}`.slice(0, 1500),
+        independent: true,
+      },
+      reasons: [reason],
+      eventTitle: `QA could not start: ${reason}`,
+      failed: true,
+      report: [reason],
+    });
+    return;
+  }
 
   const qaRoute = await modelIntelligenceService.resolveForDispatchWithJev({
     taskId: input.taskId,
@@ -4386,12 +4422,23 @@ export const workforceService = {
       allowedCapabilities: owner?.allowedCapabilities,
       workKind: task?.assignment?.workKind,
       isExecutiveOfficer: isExecutiveOfficer(owner, snapshot) || (isTestLeadRole(owner, snapshot) && canDelegate(owner)),
+      preferredProviderId: owner?.preferredProviderId,
       copilotAvailable: copilotAvailable,
       softwareEngineerPathEligible: canRunCode(snapshot, task),
     });
     // Tool-loop seats (Marq / Knorator / Reach / …) — including when Phone omits toolLoop.
     if (dispatchPath === 'tool_loop') {
       return workforceService.executeDispatch({ ...input, toolLoop: true });
+    }
+    if (dispatchPath === 'blocked_provider_pin' && task && owner) {
+      const message = `Provider "${owner.preferredProviderId}" is explicitly pinned, but isolated ${task.assignment?.workKind === 'software' ? 'software' : 'executive'} execution is not supported by that provider. No provider substitution was made.`;
+      mutate((current, org) => {
+        const item = current.tasks.find((entry) => entry.id === task.id);
+        if (!item) return;
+        setLifecycle(item, 'blocked', { blockedReason: message });
+        pushWorkforceEvent(current.events, runEvent(org, message, 'blocker', owner.id, item.id));
+      });
+      return { ok: true, desk: desk(loadSnapshot().snapshot), message, focusEmployeeId: owner.id };
     }
     const rootForPolicy = libraryService.getRoot();
     if (rootForPolicy && owner) {
@@ -7403,6 +7450,16 @@ export const workforceService = {
     const task = snapshot.tasks.find((item) => item.id === input.taskId);
     const assignee = snapshot.employees.find((item) => item.id === task?.assignment?.assigneeEmployeeId);
     if (!task || !assignee) return { ok: false, message: 'Assignment or assignee is missing.' };
+    const pinnedProvider = assignee.preferredProviderId?.trim().toLowerCase();
+    if (canRunCode(snapshot, task) && pinnedProvider && pinnedProvider !== 'copilot') {
+      const message = `Provider "${assignee.preferredProviderId}" is explicitly pinned for this software assignment. Isolated software dispatch is unsupported for that provider; Copilot was not substituted.`;
+      task.assignment = { ...task.assignment, lifecycle: 'blocked', blockedReason: message };
+      task.status = deriveBoardStatus('blocked');
+      pushWorkforceEvent(snapshot.events, event(org, message, 'blocker', assignee.id));
+      const error = persist(before, snapshot, loaded.revisions);
+      if (error) return { ok: false, message: error };
+      return { ok: false, message };
+    }
     if (!assignee.preferredProviderId?.trim() || assignee.preferredProviderId === 'cursor') {
       assignee.preferredProviderId = 'copilot';
     }
@@ -7775,35 +7832,7 @@ export const workforceService = {
     }> = [];
     const mediaImageErrors: string[] = [];
     let submitMediaImageCalls = 0;
-    const loop = selected.kind === 'copilot'
-      ? await runCopilot({
-        prompt: `${system}\n\n${context.text}\n\nRequest: ${typeof input.prompt === 'string' ? input.prompt : task.title}\n\nReturn a concise final answer. Do not edit files or run mutating commands; all deliverables remain pending human review.`,
-        cwd: libraryRoot,
-        repositoryRoot: repoRoot(),
-        editing: false,
-        mode: 'ask',
-        model: assignee.preferredModelId,
-      }).then((result) => {
-        completions += 1;
-        return result.ok
-          ? {
-            ok: true as const,
-            answer: result.text,
-            changeSet: undefined,
-            events: [{
-              kind: 'answer' as const,
-              title: result.text,
-              detail: undefined,
-            }],
-          }
-          : {
-            ok: false as const,
-            message: result.message,
-            changeSet: undefined,
-            events: [] as Array<{ kind: 'answer'; title: string; detail?: unknown }>,
-          };
-      })
-      : await runToolLoop({
+    const loop = await runToolLoop({
       system,
       user: `${context.text}\n\nRequest: ${typeof input.prompt === 'string' ? input.prompt : task.title}`,
       view: { pages, sources, extracted: new Map() },
@@ -8969,6 +8998,22 @@ export const workforceService = {
         : {}),
       complete: async (messages) => {
         completions += 1;
+        if (selected.kind === 'copilot') {
+          const transcript = messages.map((message) => (
+            `${String(message.role ?? 'message').toUpperCase()}:\n${String(message.content ?? '')}`
+          )).join('\n\n');
+          const completion = await runCopilot({
+            prompt: `${transcript}\n\nReturn exactly one JSON object for the registered Workforce tool loop. Use a registered tool request when action is needed, otherwise return the final answer JSON. Do not edit repository files or run mutating shell commands.`,
+            cwd: libraryRoot,
+            repositoryRoot: repoRoot(),
+            editing: false,
+            mode: 'ask',
+            model: effectiveSelectedModel,
+          });
+          return completion.ok
+            ? { ok: true, text: completion.text }
+            : { ok: false, message: completion.message };
+        }
         if (!provider) {
           toolCalls += 1;
           if (toolCalls === 1 && pages[0]) {

@@ -69,6 +69,36 @@ describe('resolveDispatchExecutionPath', () => {
     ).toBe('executive_copilot');
   });
 
+  it('blocks an explicit non-Copilot executive or software pin instead of substituting Copilot', () => {
+    expect(resolveDispatchExecutionPath({
+      allowedCapabilities: ['plan', 'delegate'],
+      workKind: 'general',
+      preferredProviderId: 'openai',
+      isExecutiveOfficer: true,
+      copilotAvailable: true,
+      softwareEngineerPathEligible: false,
+    })).toBe('blocked_provider_pin');
+    expect(resolveDispatchExecutionPath({
+      allowedCapabilities: ['code', 'tests'],
+      workKind: 'software',
+      preferredProviderId: 'lm_studio',
+      isExecutiveOfficer: false,
+      copilotAvailable: true,
+      softwareEngineerPathEligible: true,
+    })).toBe('blocked_provider_pin');
+  });
+
+  it('keeps explicit LM Studio tool-loop seats on their existing tool loop', () => {
+    expect(resolveDispatchExecutionPath({
+      allowedCapabilities: ['computer_use'],
+      workKind: 'software',
+      preferredProviderId: 'lm_studio',
+      isExecutiveOfficer: false,
+      copilotAvailable: true,
+      softwareEngineerPathEligible: true,
+    })).toBe('tool_loop');
+  });
+
   it('keeps CoS/CTO on executive_copilot even when they hold knowledge/operations capabilities (Cosner regression)', () => {
     expect(
       resolveDispatchExecutionPath({

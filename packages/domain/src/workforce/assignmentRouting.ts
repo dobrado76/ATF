@@ -73,7 +73,12 @@ export function assigneeDefaultsToToolLoop(input: {
   return false;
 }
 
-export type DispatchExecutionPath = 'tool_loop' | 'executive_copilot' | 'software_engineer' | 'legacy_command';
+export type DispatchExecutionPath =
+  | 'tool_loop'
+  | 'executive_copilot'
+  | 'software_engineer'
+  | 'blocked_provider_pin'
+  | 'legacy_command';
 
 /**
  * Single decision for workforce `dispatch()`: which execution adapter to start.
@@ -86,9 +91,13 @@ export function resolveDispatchExecutionPath(input: {
   allowedCapabilities?: readonly string[];
   workKind?: WorkKind | string;
   isExecutiveOfficer: boolean;
+  preferredProviderId?: string;
   copilotAvailable: boolean;
   softwareEngineerPathEligible: boolean;
 }): DispatchExecutionPath {
+  const providerPin = input.preferredProviderId?.trim().toLowerCase();
+  const explicitNonCopilotPin = Boolean(providerPin && providerPin !== 'copilot');
+  if (input.isExecutiveOfficer && explicitNonCopilotPin) return 'blocked_provider_pin';
   // Executive officers (Chief of Staff / CTO) run through GitHub Copilot CLI planning whenever available,
   // even if their capabilities include `knowledge` or `operations` (e.g. Cosner).
   if (input.isExecutiveOfficer && input.copilotAvailable) {
@@ -102,6 +111,7 @@ export function resolveDispatchExecutionPath(input: {
   if (wantToolLoop) {
     return 'tool_loop';
   }
+  if (input.softwareEngineerPathEligible && explicitNonCopilotPin) return 'blocked_provider_pin';
   if (input.softwareEngineerPathEligible && input.copilotAvailable) return 'software_engineer';
   return 'legacy_command';
 }
