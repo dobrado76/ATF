@@ -10,6 +10,7 @@ import {
   type CoverageGap,
   type MarketingChannelRecord,
 } from './types.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export function channelIntelPath(libraryRoot: string): string {
   return path.join(libraryRoot, 'workforce', 'channel-intelligence', 'registry.json');
@@ -55,7 +56,7 @@ export function writeChannelStore(libraryRoot: string, store: ChannelIntelligenc
     `${JSON.stringify({ ...store, schema: CHANNEL_INTEL_SCHEMA, schemaVersion: CHANNEL_INTEL_SCHEMA_VERSION }, null, 2)}\n`,
     'utf8',
   );
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function upsertChannel(

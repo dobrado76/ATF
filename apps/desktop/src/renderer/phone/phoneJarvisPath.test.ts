@@ -60,7 +60,7 @@ describe('phone Jarvis path', () => {
     expect(phoneInvokeAllowed(IPC.jarvisVoiceConnect, [{ offerSdp: 'v=0' }])).toBe(true);
   });
 
-  it('wires /phone/jarvis persistent keep-alive route, More tile, Home quick jump, and Phone UI navigation', () => {
+  it('wires /phone/jarvis persistent keep-alive route, Home quick jump, and Phone UI navigation (no More tile)', () => {
     const frame = read('PhoneFrame.tsx');
     expect(frame).toMatch(/path\.startsWith\('\/phone\/jarvis'\)/);
     expect(frame).toMatch(/seen\.jarvis\s*\?\s*<PhoneJarvis\s*\/>/);
@@ -69,7 +69,8 @@ describe('phone Jarvis path', () => {
     expect(frame).toMatch(/PhoneJarvis/);
     expect(frame).toMatch(/PhoneFlashBanner/);
     expect(frame).toMatch(/phoneFrameRootClassName/);
-    expect(phoneSurfaceByModuleId('jarvis')?.phoneRoute).toBe('/phone/jarvis');
+    // Jarvis is not a library module, so it has no More/drawer tile.
+    expect(phoneSurfaceByModuleId('jarvis')).toBeUndefined();
 
     const phoneJarvis = read('PhoneJarvis.tsx');
     expect(phoneJarvis).toMatch(/mapDesktopRouteToPhone/);

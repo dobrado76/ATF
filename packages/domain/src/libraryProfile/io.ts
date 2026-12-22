@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { normaliseLibraryProfile, type ProfileIssue } from './normalise.js';
 import { emptyLibraryProfile, LIBRARY_PROFILE_FILE, type LibraryProfile } from './types.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export function libraryProfilePath(root: string): string {
   return path.join(root, LIBRARY_PROFILE_FILE);
@@ -29,6 +30,6 @@ export function writeLibraryProfile(root: string, raw: unknown): { profile: Libr
   const file = libraryProfilePath(root);
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify(result.profile, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
   return result;
 }

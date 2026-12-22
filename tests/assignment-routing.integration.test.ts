@@ -21,7 +21,7 @@ type Desk = {
   snapshot: {
     units: Array<{ id: string }>;
     positions: Array<{ id: string; templateKey?: string }>;
-    employees: Array<{ id: string; title: string; reportsToEmployeeId?: string }>;
+    employees: Array<{ id: string; title: string; positionId?: string; reportsToEmployeeId?: string }>;
     tasks: Task[];
   };
 };
@@ -55,35 +55,17 @@ function attempt(input: Record<string, unknown>): { ok: boolean; message?: strin
   return result.ok ? { ok: true } : { ok: false, message: result.message };
 }
 
-function seedCosToEngineer(): { cosId: string; engineerId: string } {
-  let desk = call({ action: 'createUnit', title: 'Product Engineering' });
-  const unitId = desk.snapshot.units.at(-1)!.id;
-  desk = call({ action: 'applyTemplate', templateKey: 'chief_of_staff', unitId });
-  const cosSeat = desk.snapshot.positions.find((item) => item.templateKey === 'chief_of_staff')!.id;
-  desk = call({ action: 'applyTemplate', templateKey: 'software_engineer', unitId });
-  const engineerSeat = desk.snapshot.positions.find((item) => item.templateKey === 'software_engineer')!.id;
-  desk = call({
-    action: 'createEmployee',
-    title: 'Chief of Staff',
-    actorKind: 'virtual',
-    unitId,
-    positionId: cosSeat,
-    allowedCapabilities: ['plan', 'delegate', 'review'],
-    standingAuthority: ['manage_organization', 'delegate_task', 'prepare_draft'],
-  });
-  const cosId = desk.snapshot.employees.find((item) => item.title === 'Chief of Staff')!.id;
-  desk = call({
-    action: 'createEmployee',
-    title: 'Software Engineer',
-    actorKind: 'virtual',
-    unitId,
-    positionId: engineerSeat,
-    reportsToEmployeeId: cosId,
-    allowedCapabilities: ['code', 'tests', 'review'],
-    standingAuthority: [],
-  });
-  const engineerId = desk.snapshot.employees.find((item) => item.title === 'Software Engineer')!.id;
-  return { cosId, engineerId };
+/**
+ * A new library seeds Management (Test Lead) and Engineering (Software Engineer). Opening or syncing the
+ * library aligns every employee to report to the Test Lead, so that is the delegation line under test.
+ */
+function seededLeadAndEngineer(): { leadId: string; engineerId: string } {
+  const desk = currentDesk();
+  const seat = (templateKey: string) => desk.snapshot.positions.find((item) => item.templateKey === templateKey)!.id;
+  const lead = desk.snapshot.employees.find((item) => item.positionId === seat('test_lead'))!;
+  const engineer = desk.snapshot.employees.find((item) => item.positionId === seat('software_engineer'))!;
+  expect(engineer.reportsToEmployeeId).toBe(lead.id);
+  return { leadId: lead.id, engineerId: engineer.id };
 }
 
 function libraryTasks(root: string): LibraryTaskRow[] {
@@ -100,18 +82,18 @@ afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe('Chief of Staff → Software Engineer routing', () => {
+describe('Test Lead → Software Engineer routing', () => {
   it('delivers to the engineer queue, persists, and completes only with evidence', () => {
     const root = openLibrary();
-    const { cosId, engineerId } = seedCosToEngineer();
+    const { leadId, engineerId } = seededLeadAndEngineer();
     const title = 'Implement subscriber summary panel';
 
-    const desk = call({ action: 'delegate', title, supervisorId: cosId, assigneeId: engineerId, acceptanceCriteria: 'Renders fixture data.' });
+    const desk = call({ action: 'delegate', title, supervisorId: leadId, assigneeId: engineerId, acceptanceCriteria: 'Renders fixture data.' });
     const task = desk.snapshot.tasks.find((item) => item.title === title);
     expect(task?.assignment).toMatchObject({
       assigneeEmployeeId: engineerId,
-      supervisorEmployeeId: cosId,
-      requesterEmployeeId: cosId,
+      supervisorEmployeeId: leadId,
+      requesterEmployeeId: leadId,
       lifecycle: 'delegated',
     });
 
@@ -125,7 +107,7 @@ describe('Chief of Staff → Software Engineer routing', () => {
       engineering: idle,
     }).map((item) => item.id);
     expect(queue(engineerId)).toContain(task!.id);
-    expect(queue(cosId)).not.toContain(task!.id);
+    expect(queue(leadId)).not.toContain(task!.id);
 
     libraryService.close();
     const reopened = libraryService.open(root);
@@ -144,8 +126,8 @@ describe('Chief of Staff → Software Engineer routing', () => {
 
   it('refuses delegation outside the reporting line', () => {
     openLibrary();
-    const { cosId, engineerId } = seedCosToEngineer();
-    const refused = attempt({ action: 'delegate', title: 'Upward delegation', supervisorId: engineerId, assigneeId: cosId, acceptanceCriteria: 'x' });
+    const { leadId, engineerId } = seededLeadAndEngineer();
+    const refused = attempt({ action: 'delegate', title: 'Upward delegation', supervisorId: engineerId, assigneeId: leadId, acceptanceCriteria: 'x' });
     expect(refused.ok).toBe(false);
     expect(currentDesk().snapshot.tasks.some((item) => item.title === 'Upward delegation')).toBe(false);
   });

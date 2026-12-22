@@ -146,6 +146,7 @@ export function validatePublicPath(publicPath: string, assetRoots: string[]): vo
   if (!safe ||
     publicPath.includes('\\') || publicPath.includes('%') || publicPath.includes('//') ||
     /[?#]/.test(publicPath) ||
+    // eslint-disable-next-line no-control-regex -- control characters are matched deliberately
     /[\u0000-\u001f\u007f]/.test(publicPath) ||
     publicPath.slice(1).split('/').some((part) => part === '.' || part === '..' || !part)) {
     throw new Error(`Unsafe public content path: ${publicPath}`);

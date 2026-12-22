@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import { generateEntityId, serializeCanonicalJson } from '@mmg/schemas';
 import { findActiveSoftwareEngineer } from './assignmentRouting.js';
 import type { Employee, Position } from './engine.js';
@@ -221,7 +222,7 @@ export function ensureWorkforceDepartments(libraryRoot: string): { changed: bool
     changed = applyEmployeeModelPolicy(org, leadId) || changed;
   }
   if (!changed) return { changed: false };
-  fs.writeFileSync(organizationPath(libraryRoot), serializeCanonicalJson(org), 'utf8');
+  atomicWriteText(organizationPath(libraryRoot), serializeCanonicalJson(org));
   return { changed: true };
 }
 

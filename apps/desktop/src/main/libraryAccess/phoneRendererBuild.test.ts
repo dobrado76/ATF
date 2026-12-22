@@ -235,7 +235,8 @@ describe('Electron spawn environment and real build verification', () => {
     expect(capturedEnv?.ELECTRON_RUN_AS_NODE).toBe('1');
   });
 
-  it('real rebuildPhoneRenderer updates apps/desktop/out/renderer with current phone UI markers', async () => {
+  // Real electron-vite build that writes apps/desktop/out; quarantined from the hermetic gate (tests/quarantine.json).
+  it.runIf(process.env.ATF_REAL_BUILD === '1')('real rebuildPhoneRenderer updates apps/desktop/out/renderer with current phone UI markers', async () => {
     const repoRoot = path.resolve(import.meta.dirname, '../../../../..');
     const result = await rebuildPhoneRenderer(repoRoot, { reason: 'ci-real-build-verification' });
     expect(result.ok).toBe(true);

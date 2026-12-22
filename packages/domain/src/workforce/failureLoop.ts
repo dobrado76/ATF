@@ -8,6 +8,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import { generateEntityId, SCHEMA_VERSION, serializeCanonicalJson } from '@mmg/schemas';
 import { isPlantedSelfCheckCase } from '../testing/selfCheck.js';
 import type { TestCaseResult, TestRun } from '../testing/types.js';
@@ -152,9 +153,7 @@ function writeTask(libraryRoot: string, task: TaskFile): void {
   const dir = tasksDir(libraryRoot);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${task.id}.json`);
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, serializeCanonicalJson(task), 'utf8');
-  fs.renameSync(tmp, file);
+  atomicWriteText(file, serializeCanonicalJson(task));
 }
 
 function readTasks(libraryRoot: string): TaskFile[] {

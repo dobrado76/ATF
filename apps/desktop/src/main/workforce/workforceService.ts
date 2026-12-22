@@ -197,7 +197,7 @@ import {
 } from '@mmg/domain/workforce';
 import { parseSlashSkillIds } from '@mmg/domain/workforce/workbench';
 import { formatSlashSkillsForPrompt, resolveSlashSkillsForChat } from '../../../../../packages/domain/src/workforce/skillSlash.js';
-import { readBusinessOpsStore } from '@mmg/domain';
+import { readBusinessOpsStore, renameSyncWithRetry } from '@mmg/domain';
 import { hashBytes, loadVaultPages, maintenanceTargets, newId, principalFromEmployee, readManifest, resolveVault, saveProposal, scanRepository, type WikiProposal } from '@mmg/domain/wiki';
 import {
   REVIEW_BOARD_LOOP_SYSTEM,
@@ -1123,7 +1123,7 @@ function writeAgentSession(employeeId: string, sessionId: string | undefined, mo
   const file = agentSessionsPath();
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(sessions, null, 2), 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 function clearEmployeeAgentSessions(employeeId: string): void {
@@ -1143,7 +1143,7 @@ function clearEmployeeAgentSessions(employeeId: string): void {
   const file = agentSessionsPath();
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(sessions, null, 2), 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 /** Cursor sometimes glues sentence chunks: "working.Checking" → "working. Checking". */
@@ -3747,7 +3747,7 @@ function writeLibraryJson(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(value, null, 2), 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 function templatesFile(): string | null {

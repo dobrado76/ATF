@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import type { TestFlow } from './flowTypes.js';
 import { validateTestFlow } from './flowGraph.js';
 import { makeTestingId } from './validate.js';
@@ -13,10 +14,7 @@ function safeId(raw: string): string {
 }
 
 function writeJsonAtomic(filePath: string, data: unknown): void {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tmp = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-  fs.renameSync(tmp, filePath);
+  atomicWriteText(filePath, `${JSON.stringify(data, null, 2)}\n`);
 }
 
 export function listTestFlows(libraryRoot: string): TestFlow[] {

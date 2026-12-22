@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ApprovalToken, PairingRecord } from './policy.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type TelegramUpdateRecord = {
   updateId: number;
@@ -90,7 +91,7 @@ export function fileTelegramStore(file: string): TelegramStore {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const temp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(temp, `${JSON.stringify(safe, null, 2)}\n`, 'utf8');
-      fs.renameSync(temp, file);
+      renameSyncWithRetry(temp, file);
     },
   };
 }

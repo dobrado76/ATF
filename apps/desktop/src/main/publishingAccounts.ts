@@ -3,6 +3,7 @@ import path from 'node:path';
 import { app, safeStorage } from 'electron';
 import { LocalPublishQueue } from './localPublishQueue.js';
 import { randomUUID } from 'node:crypto';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type PublishingAccountSecret = {
   identifier?: string;
@@ -51,7 +52,7 @@ function save(value: AccountFile): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(value));
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export const localPublishQueue = new LocalPublishQueue(() =>

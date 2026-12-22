@@ -39,7 +39,7 @@ Provisional categories: testing store/definitions/reports = A essential; generic
 | ATF-AUDIT-003 fragmented execution | Confirmed architectural weakness: CLI and desktop have separate command/orchestration implementations. Equivalence by modality remains untested. |
 | ATF-AUDIT-004 lifecycle | Shell child kill and lack of CLI spawn error listener observed; Windows descendants/cancellation require live verification. |
 | ATF-AUDIT-005 partial flow | CLI labels NX sweep and warns in summary, but returns pass for subset and ignores report output flags; desktop visit limit may silently truncate. |
-| ATF-AUDIT-006 gate coverage | Confirmed root `npm test` lists only five files (`package.json:16`); full tests and CI enforcement not established. |
+| ATF-AUDIT-006 gate coverage | Confirmed root `npm test` lists only five files (`package.json:16`); full tests and CI enforcement not established. Remediated by WP-07: glob discovery, coverage gate, `npm run verify` and a Windows CI workflow. |
 | ATF-AUDIT-007 heritage | Confirmed retained exports and test-store Workforce import; necessity of each component remains uncertain. |
 | ATF-AUDIT-008 buffering | Confirmed unbounded CLI and NX accumulation; no load or memory measurements performed. |
 

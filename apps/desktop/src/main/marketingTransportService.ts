@@ -22,6 +22,7 @@ import {
 } from './bufferClient.js';
 import { createBufferClient } from './bufferClientFactory.js';
 import { BUFFER_CHANNEL_CACHE_MS, bufferRequestGate } from './bufferRequestGate.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const STORE_VERSION = 1;
 const MAX_RATE_LIMIT_JITTER_MS = 5_000;
@@ -493,7 +494,7 @@ export class MarketingTransportService {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(temp, serializeCanonicalJson(store), 'utf8');
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   }
 
   private encryptionAvailable(): boolean {

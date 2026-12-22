@@ -114,7 +114,7 @@ function htmlInlineToMarkdown(fragment: string, baseUrl?: string): string {
     const url = normalizeImageUrl(src, baseUrl);
     if (!url) return '';
     const rawAlt = /\balt=["']([^"']*)["']/i.exec(tag)?.[1] ?? 'Article image';
-    const alt = decodeEntities(rawAlt).replace(/[\[\]\n\r]/g, ' ').trim() || 'Article image';
+    const alt = decodeEntities(rawAlt).replace(/[[\]\n\r]/g, ' ').trim() || 'Article image';
     return `\n\n![${alt}](${url})\n\n`;
   });
 
@@ -132,7 +132,7 @@ function htmlInlineToMarkdown(fragment: string, baseUrl?: string): string {
     if (label.startsWith('![')) return `\n\n${label}\n\n`;
     const resolved = href ? resolveHttpHref(href, baseUrl) : undefined;
     if (resolved) {
-      const cleanLabel = label.replace(/[\[\]]/g, '');
+      const cleanLabel = label.replace(/[[\]]/g, '');
       return ` [${cleanLabel}](${resolved}) `;
     }
     return ` ${label} `;
@@ -228,7 +228,7 @@ export function htmlToCleanMarkdown(html: string, baseUrl?: string, heroImageUrl
       const url = normalizeImageUrl(src, baseUrl);
       if (url && isAllowedInlineImage(url)) {
         const rawAlt = /\balt=["']([^"']*)["']/i.exec(tag)?.[1] ?? 'Article image';
-        const alt = decodeEntities(rawAlt).replace(/[\[\]\n\r]/g, ' ').trim() || 'Article image';
+        const alt = decodeEntities(rawAlt).replace(/[[\]\n\r]/g, ' ').trim() || 'Article image';
         pushBlock(`![${alt}](${url})`);
       }
       continue;

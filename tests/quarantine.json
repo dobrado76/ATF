@@ -1,0 +1,89 @@
+{
+  "$comment": "Explicit quarantine for tests that cannot run in the hermetic gate (npm test / npm run verify). Every skip/skipIf/runIf/todo in a *.test.ts(x) file must be listed here; scripts/check-test-gate.mjs enforces it. Run quarantined suites with the listed enable flag (see docs/engineering/BASELINE.md). Debt: AUDIT-011.",
+  "entries": [
+    {
+      "file": "tests/attention-live.test.ts",
+      "requires": "Paid OpenAI API (network)",
+      "enable": "MMG_ATTENTION_LIVE=1 and OPENAI_API_KEY",
+      "reason": "Live semantic judgement against a real model; non-deterministic and costs money.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "tests/research-innovation-live.test.ts",
+      "requires": "Paid OpenAI API (network)",
+      "enable": "MMG_RESEARCH_LIVE=1 and OPENAI_API_KEY",
+      "reason": "Live model critique; non-deterministic and costs money.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "tests/work-engine-live.test.ts",
+      "requires": "Paid OpenAI API (network)",
+      "enable": "MMG_WORK_ENGINE_LIVE=1 and OPENAI_API_KEY",
+      "reason": "Live model performs a real code change; non-deterministic and costs money.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "tests/journal-r2-live.test.ts",
+      "requires": "Cloudflare R2 bucket credentials (network)",
+      "enable": "JOURNAL_R2_LIVE=1",
+      "reason": "Writes to a real object-storage validation prefix.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "tests/intellicad-com-smoke.test.ts",
+      "requires": "Windows (powershell.exe); does not need IntelliCAD itself",
+      "enable": "Runs automatically on win32 (the CI runner is windows-latest)",
+      "reason": "Exercises scripts/intellicad-com-smoke.ps1 argument handling; PowerShell is Windows-only.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "apps/desktop/src/main/ads/adsWin32.ntfs.test.ts",
+      "requires": "Windows NTFS alternate data streams",
+      "enable": "Runs automatically on win32 (the CI runner is windows-latest)",
+      "reason": "NTFS ADS do not exist on other platforms.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "apps/desktop/src/main/libraryAccess/phoneRendererBuild.test.ts",
+      "requires": "Full electron-vite renderer build writing into apps/desktop/out",
+      "enable": "ATF_REAL_BUILD=1",
+      "reason": "Non-hermetic: writes build output into the repository and takes ~30 s. The fake-spawn runner tests in the same file stay in the gate; npm run verify runs the real build separately. Known failing when enabled (2026-12-22): the build succeeds, but PhoneApp is not imported by any renderer entry, so the phone UI markers are tree-shaken out (AUDIT-031).",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "packages/domain/src/contextSeeds/contextSeeds.test.ts",
+      "requires": "Private real context-seed folder and zip (not in the repository)",
+      "enable": "Place the real seed at the path the test names",
+      "reason": "Owner-private data; synthetic seeds cover the behaviour in the same file.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "packages/domain/src/indexBuilder.test.ts",
+      "requires": "Private sample library (mmg.json) outside the repository",
+      "enable": "Provide the private sample library",
+      "reason": "Owner-private data.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "packages/domain/src/marketing/marketingCompatibility.test.ts",
+      "requires": "A real library (mmg.json)",
+      "enable": "MMG_LIBRARY_ROOT=<library path>",
+      "reason": "Validates existing owner Campaign/Promotion data without rewriting it.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "apps/desktop/e2e/intelligence-spine.live.spec.ts",
+      "requires": "Paid live AI providers, a configured library and a budget cap",
+      "enable": "MCC_LIVE_AI=1 MCC_LIVE_BUDGET_USD=<cap>, plus a Playwright testMatch override (the default config only matches *.electron.spec.ts)",
+      "reason": "Placeholder live demonstration, outside the default Playwright suite by design.",
+      "debt": "AUDIT-011"
+    },
+    {
+      "file": "tests/scenarios/principal-context.test.ts",
+      "requires": "Private BCC_Principal_Context_Vault_v0.4.zip at a hard-coded owner path",
+      "enable": "Place the zip at the path the test names",
+      "reason": "Owner-private data; the hard-coded path is itself debt.",
+      "debt": "AUDIT-011"
+    }
+  ]
+}

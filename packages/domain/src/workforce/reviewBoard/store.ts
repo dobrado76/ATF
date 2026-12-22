@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AudienceReview, ReviewBoardSettings, ReviewBoardStore } from './types.js';
 import { REVIEW_BOARD_SCHEMA, REVIEW_BOARD_SCHEMA_VERSION } from './types.js';
+import { renameSyncWithRetry } from '../../atomicWriteText.js';
 
 export const MAX_STORED_REVIEWS = 200;
 
@@ -64,7 +65,7 @@ function writeAtomic(file: string, body: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
   fs.writeFileSync(temp, body, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 /** Oldest finished reviews are dropped past the cap; running ones are always kept. */

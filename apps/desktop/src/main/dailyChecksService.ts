@@ -15,6 +15,7 @@ import type {
 } from '../shared/contracts.js';
 import { libraryService } from './libraryService.js';
 import { loadSettings, normalizeResonanceDomains, normalizeStrainDomains } from './settingsStore.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const CATALOGUE_NAME = 'catalogue.json';
 const RETIRED_NAME = 'retired-activities.json';
@@ -170,7 +171,7 @@ function writeJsonAtomic(file: string, data: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, serializeCanonicalJson(data), 'utf8');
-  fs.renameSync(tmp, file);
+  renameSyncWithRetry(tmp, file);
 }
 
 function readJson<T>(file: string): T | null {

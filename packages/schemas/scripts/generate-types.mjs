@@ -87,7 +87,8 @@ const relativeOutFile = path.relative(process.cwd(), outFile);
 
 if (process.argv.includes('--check')) {
   const current = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
-  if (current !== output) {
+  // Compare content, not line endings: Windows checkouts may convert LF to CRLF.
+  if (current.replace(/\r\n/g, '\n') !== output) {
     console.error(
       `Generated schema types are stale: ${relativeOutFile}. Run npm run generate:types -w @mmg/schemas.`,
     );

@@ -105,6 +105,11 @@ function openLibrary(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-qa-lib-'));
   roots.push(root);
   initLibrary({ root, name: 'QA auto approval test' });
+  // New libraries seed a Test Desk with a Test Lead, which moves every other seat onto Model Router.
+  // This suite exercises the scripted Cursor engineer + QA loop, so start from an empty organization.
+  const orgFile = path.join(root, 'workforce', 'organization.json');
+  const org = JSON.parse(fs.readFileSync(orgFile, 'utf8')) as Record<string, unknown>;
+  fs.writeFileSync(orgFile, JSON.stringify({ ...org, units: [], positions: [], employees: [] }), 'utf8');
   const opened = libraryService.open(root);
   if (!opened.ok) throw new Error(opened.error);
 }
@@ -129,6 +134,10 @@ function staffEngineering(grantQa: boolean): { engineerId: string; qaId: string 
   )?.templateKey;
   const engineer = staffed.snapshot.employees.find((item) => positionKey(item.id) === 'software_engineer')!;
   const qa = staffed.snapshot.employees.find((item) => positionKey(item.id) === 'qa_engineer')!;
+  // Seats default to Model Router; with no Cursor model catalog in tests, pin the account-default Cursor model.
+  for (const employeeId of [engineer.id, qa.id]) {
+    must(workforceService.command({ action: 'updateEmployee', employeeId, modelSelection: 'fixed' }));
+  }
   if (grantQa) {
     must(workforceService.command({ action: 'updateEmployee', employeeId: qa.id, standingAuthority: ['approve_engineering_qa'] }));
   }
@@ -292,7 +301,7 @@ describe('QA-driven Engineering auto-approval loop', () => {
     expect(readWorkspaces()[taskId]).toBeUndefined();
 
     // QA auto-approval can never publish: nothing reached the remote.
-    expect(git(remote, ['branch', '--list'])).toBe('');
+    expect(git(remote, [`--git-dir=${remote}`, 'branch', '--list'])).toBe('');
   }, timeout);
 
   it('visual/UX polish (qualitative_subjective): escalates to Owner with both verified & subjective lists and does not auto-merge', async () => {
@@ -359,7 +368,7 @@ describe('QA-driven Engineering auto-approval loop', () => {
     expect(qaEvidence?.note).toMatch(/^Passed/);
     expect(git(hoisted.repo.path, ['rev-parse', 'HEAD'])).toBe(startHead);
     expect(readWorkspaces()[taskId]?.branch).toMatch(/^wf\//);
-    expect(git(remote, ['branch', '--list'])).toBe('');
+    expect(git(remote, [`--git-dir=${remote}`, 'branch', '--list'])).toBe('');
   }, timeout);
 
   it('QA Engineer without approve_engineering_qa never auto-merges, even for an objectively verifiable change', async () => {

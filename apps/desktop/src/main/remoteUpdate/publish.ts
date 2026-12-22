@@ -13,6 +13,7 @@ import {
   readPublishedUpdate,
   writeBuildInfo,
 } from './stamp.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 let chain: Promise<void> = Promise.resolve();
 let queued = false;
@@ -160,7 +161,7 @@ async function publishUpdate(repoRoot: string): Promise<void> {
     const dest = path.join(releases, fileName);
     const partial = `${dest}.partial`;
     fs.copyFileSync(installer.file, partial);
-    fs.renameSync(partial, dest);
+    renameSyncWithRetry(partial, dest);
     const sha256 = await hashFile(dest);
     const published: PublishedUpdate = {
       version,
@@ -173,7 +174,7 @@ async function publishUpdate(repoRoot: string): Promise<void> {
     const manifest = path.join(releases, UPDATE_MANIFEST);
     const temp = `${manifest}.tmp`;
     fs.writeFileSync(temp, `${JSON.stringify(published, null, 2)}\n`, 'utf8');
-    fs.renameSync(temp, manifest);
+    renameSyncWithRetry(temp, manifest);
     writeStatus(releases, {
       phase: 'ready',
       message: `Paired computers can install ${published.version}.`,

@@ -18,10 +18,16 @@ const { workEngineService } = await import('./workEngineService.js');
 
 const roots: string[] = [];
 
-function openLibrary(): string {
+function openLibrary(opts: { withoutDefaultOrganization?: boolean } = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-capgraph-svc-'));
   roots.push(root);
   initLibrary({ root, name: 'Capability graph test' });
+  if (opts.withoutDefaultOrganization) {
+    // New libraries seat a Test Desk organization, including a Software Engineer. Start empty instead.
+    const orgFile = path.join(root, 'workforce', 'organization.json');
+    const org = JSON.parse(fs.readFileSync(orgFile, 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(orgFile, JSON.stringify({ ...org, units: [], positions: [], employees: [] }), 'utf8');
+  }
   const opened = libraryService.open(root);
   if (!opened.ok) throw new Error(opened.error);
   return root;
@@ -40,7 +46,7 @@ function command(input: Record<string, unknown>) {
 
 describe('capability graph service', () => {
   it('inventories the workforce and explains a software request with remediations', async () => {
-    openLibrary();
+    openLibrary({ withoutDefaultOrganization: true });
     command({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true });
     const inventory = capabilityGraphService.inventory();
     expect(inventory.ok, inventory.ok ? '' : inventory.message).toBe(true);
@@ -56,12 +62,16 @@ describe('capability graph service', () => {
     if (!ready.ok) return;
     expect(ready.requirements.some((item) => item.capabilityId === 'code_editing')).toBe(true);
     expect(ready.plan.explanation.length).toBeGreaterThan(0);
-    // Without an engineer, software work should not be ready — and should propose remediations.
-    if (!ready.plan.ready) {
-      expect(ready.plan.acquisition.length + ready.plan.missing.length).toBeGreaterThan(0);
-    }
+    // Without an engineer, software work is not ready — and should propose remediations.
+    expect(ready.plan.ready).toBe(false);
+    expect(ready.plan.acquisition.length + ready.plan.missing.length).toBeGreaterThan(0);
 
-    command({ action: 'applyTemplate', templateKey: 'software_engineer', staff: true });
+    const staffed = command({ action: 'applyTemplate', templateKey: 'software_engineer', staff: true });
+    const engineerId = staffed.snapshot.employees.find((item) => item.title === 'Software Engineer')?.id;
+    expect(engineerId).toBeTruthy();
+    // Templates now default to Model Router with no pinned provider, and the capability graph only
+    // derives runtime capabilities (git, shell, filesystem) from a pinned provider. Pin Cursor.
+    command({ action: 'updateEmployee', employeeId: engineerId, preferredProviderId: 'cursor', modelSelection: 'fixed' });
     const again = capabilityGraphService.readiness({
       request: 'Implement and test a small git worktree fix',
       workKind: 'software',

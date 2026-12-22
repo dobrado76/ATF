@@ -6,6 +6,7 @@ import {
   EMPTY_AUTOMATION_MEASURES,
   type AutomationMeasures,
 } from '@mmg/domain/marketing/automationMeasures';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 function filePath(): string {
   return path.join(app.getPath('userData'), 'publishing-automation-measures.v1.json');
@@ -26,6 +27,6 @@ export function recordAutomationMeasures(delta: Partial<AutomationMeasures>): Au
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(next));
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
   return next;
 }

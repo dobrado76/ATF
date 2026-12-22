@@ -17,6 +17,7 @@ import type {
   LibraryProfileSaveResult,
 } from '../shared/contracts.js';
 import { libraryService } from './libraryService.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const IMAGE_KINDS: readonly LibraryProfileImageKind[] = ['logo', 'logoLight', 'icon', 'banner', 'heroImage'];
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -111,7 +112,7 @@ export const libraryProfileService = {
     const target = path.join(root, 'brand', name);
     const temp = `${target}.${process.pid}.tmp`;
     fs.writeFileSync(temp, bytes);
-    fs.renameSync(temp, target);
+    renameSyncWithRetry(temp, target);
     const { profile } = readLibraryProfile(root);
     const next: LibraryProfile = { ...profile, identity: { ...profile.identity, [kind]: relative } };
     writeLibraryProfile(root, next);

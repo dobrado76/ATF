@@ -133,10 +133,11 @@ export function useEditableDocument(
       }
     } finally {
       if (inFlight.get(key) === value) inFlight.delete(key);
-      if ((saveEpoch.get(key) ?? 0) === epoch) return;
-      if (explicitOnly.has(key) || pendingChoice.has(key)) return;
-      const latest = textRef.current;
-      if (latest !== value) void persistRef.current(key, latest, true);
+      const superseded = (saveEpoch.get(key) ?? 0) !== epoch;
+      if (superseded && !explicitOnly.has(key) && !pendingChoice.has(key)) {
+        const latest = textRef.current;
+        if (latest !== value) void persistRef.current(key, latest, true);
+      }
     }
   };
 

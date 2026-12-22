@@ -174,7 +174,7 @@ describe('Jarvis navigation — rich aliases & sub-tab shortcuts', () => {
   });
 });
 
-describe.skip('Jarvis Phone route mapping (ATF is desktop-only)', () => {
+describe('Jarvis Phone route mapping (ATF is desktop-only)', () => {
   it('maps every Phone-supported LIBRARY_MODULES surface to its /phone/* route', () => {
     const libraryRouteById = new Map(LIBRARY_MODULES.map((m) => [m.id, m.route]));
     for (const surface of PHONE_MODULE_SURFACES) {
@@ -207,26 +207,6 @@ describe.skip('Jarvis Phone route mapping (ATF is desktop-only)', () => {
       supported: true,
       phoneRoute: '/phone/tasks?taskId=TASK-99',
     });
-    expect(mapDesktopRouteToPhone('/boards?projectId=proj-1')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/boards?projectId=proj-1',
-    });
-    expect(mapDesktopRouteToPhone('/calendar?date=2026-12-09')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/calendar?date=2026-12-09',
-    });
-    expect(mapDesktopRouteToPhone('/gantt?sprintId=sp-2')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/gantt?sprintId=sp-2',
-    });
-    expect(mapDesktopRouteToPhone('/search?q=roadmap')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/search?q=roadmap',
-    });
-    expect(mapDesktopRouteToPhone('/memory-explorer')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/memory',
-    });
     expect(mapDesktopRouteToPhone('/ip/ip-1')).toMatchObject({
       supported: true,
       phoneRoute: '/phone/projects',
@@ -235,10 +215,17 @@ describe.skip('Jarvis Phone route mapping (ATF is desktop-only)', () => {
       supported: true,
       phoneRoute: '/phone/projects',
     });
-    expect(mapDesktopRouteToPhone('/media')).toMatchObject({
-      supported: true,
-      phoneRoute: '/phone/media',
-    });
+    // These Phone views were removed; the routes now return the Desktop-only notice.
+    for (const route of [
+      '/boards?projectId=proj-1',
+      '/calendar?date=2026-12-09',
+      '/gantt?sprintId=sp-2',
+      '/search?q=roadmap',
+      '/memory-explorer',
+      '/media',
+    ]) {
+      expect(mapDesktopRouteToPhone(route), route).toMatchObject({ supported: false });
+    }
   });
 
   it('returns a clear non-fatal notice for Desktop-only screens with no Phone view', () => {

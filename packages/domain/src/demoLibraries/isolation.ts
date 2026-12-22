@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DemoMarker } from './types.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 /**
  * Isolation rules for demo libraries. A demo is a fictional organisation: it never reaches
@@ -71,5 +72,5 @@ export function writeDemoLocalSettings(root: string, settings: DemoLocalSettings
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }

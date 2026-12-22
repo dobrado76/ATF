@@ -33,6 +33,7 @@ import {
   writeSoeRecord,
   type SoeBaseline,
 } from './soeFiles.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type SoeStoreFactory = (input: {
   endpoint: string;
@@ -112,7 +113,7 @@ export class SoeService {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const temp = `${target}.${process.pid}.tmp`;
     fs.writeFileSync(temp, input.bytes);
-    fs.renameSync(temp, target);
+    renameSyncWithRetry(temp, target);
     return { ok: true as const, publicPath: input.publicPath, absolutePath: target };
   }
 

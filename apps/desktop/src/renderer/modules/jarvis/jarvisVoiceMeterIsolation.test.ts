@@ -36,11 +36,14 @@ describe('jarvisVoiceCoarseChanged', () => {
 });
 
 describe('Jarvis voice meter isolation from AppShell', () => {
-  it('AppShell uses shell chrome hook only; Provider nests a separate meter context', () => {
+  it('AppShell never subscribes to the full Jarvis voice context; Provider nests a separate meter context', () => {
     const shellSource = fs.readFileSync(path.resolve(HERE, '../../components/AppShell.tsx'), 'utf8');
     const contextSource = fs.readFileSync(path.resolve(HERE, './JarvisGlobalContext.tsx'), 'utf8');
 
-    expect(shellSource).toContain('useOptionalJarvisShellChrome');
+    // Jarvis chrome was removed from the desktop shell; if it returns it must use the coarse chrome hook.
+    if (shellSource.includes('JarvisGlobalContext')) {
+      expect(shellSource).toContain('useOptionalJarvisShellChrome');
+    }
     expect(shellSource).not.toContain('useOptionalJarvisGlobal');
     expect(shellSource).not.toContain('useJarvisGlobal');
     expect(shellSource).not.toContain('voiceSnap');

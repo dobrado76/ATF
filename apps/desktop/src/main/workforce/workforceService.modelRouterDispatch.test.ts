@@ -52,10 +52,17 @@ const {
 const roots: string[] = [];
 process.env.MMG_WORKFORCE_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-router-wf-state-'));
 
-function openLibrary(): string {
+function openLibrary(opts: { withoutTestDesk?: boolean } = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-router-wf-'));
   roots.push(root);
   initLibrary({ root, name: 'Provider-agnostic Model Router test' });
+  if (opts.withoutTestDesk) {
+    // New libraries seed a Test Lead, and libraries with one put every other seat on Model Router.
+    // An organization without a Test Lead keeps the employee's own fixed / router choice.
+    const orgFile = path.join(root, 'workforce', 'organization.json');
+    const org = JSON.parse(fs.readFileSync(orgFile, 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(orgFile, JSON.stringify({ ...org, units: [], positions: [], employees: [] }), 'utf8');
+  }
   const opened = libraryService.open(root);
   if (!opened.ok) throw new Error(opened.error);
   return root;
@@ -138,7 +145,9 @@ function mkCatalogEntry(partial: {
 function staffWriter(opts: { modelSelection?: 'fixed' | 'router'; preferredProviderId?: string | null }): string {
   const desk = workforceService.command({ action: 'createUnit', title: 'Marketing' });
   if (!desk.ok) throw new Error(desk.message);
-  const unitId = (desk.desk as { snapshot: { units: Array<{ id: string }> } }).snapshot.units[0]?.id ?? '';
+  // New libraries are seeded with a default Test Desk organization, so look up by title, not index.
+  const unitId = (desk.desk as { snapshot: { units: Array<{ id: string; title: string }> } }).snapshot.units
+    .find((unit) => unit.title === 'Marketing')?.id ?? '';
   const seated = workforceService.command({
     action: 'applyTemplate',
     templateKey: 'content_writer',
@@ -146,7 +155,8 @@ function staffWriter(opts: { modelSelection?: 'fixed' | 'router'; preferredProvi
     staff: true,
   });
   if (!seated.ok) throw new Error(seated.message);
-  const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string }> } }).snapshot.employees[0]?.id ?? '';
+  const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string; unitId: string }> } }).snapshot.employees
+    .find((employee) => employee.unitId === unitId)?.id ?? '';
   const updated = workforceService.command({
     action: 'updateEmployee',
     employeeId,
@@ -408,7 +418,7 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
   });
 
   it('also supports Model Router enabled via modelIntelligenceService employee constraints with preferredProviderId unset', async () => {
-    const root = openLibrary();
+    const root = openLibrary({ withoutTestDesk: true });
     stubCapturingLlmFetch();
     mockSettings = {
       aiEnabled: true,
@@ -465,7 +475,7 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
   });
 
   it('still returns "No provider is configured for this employee." when modelSelection is fixed and preferredProviderId is unset', async () => {
-    openLibrary();
+    openLibrary({ withoutTestDesk: true });
     mockSettings = {
       aiEnabled: true,
       aiProvider: 'openai_compatible',

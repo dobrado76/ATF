@@ -6,6 +6,7 @@ import { loadSnapshotCached, invalidateSnapshotCache } from './snapshotCache.js'
 import { calculateCoverage, type CoverageFinding } from './coverage.js';
 import { externalLinksFromRecord, primaryOpenLinkFromRecord, type ExternalLink, type OpenLink } from './externalLinks.js';
 import type { ValidationFinding } from './findings.js';
+import { renameSyncWithRetry } from './atomicWriteText.js';
 
 export const INDEX_FORMAT_VERSION = '1.0.0';
 
@@ -208,7 +209,7 @@ export function writeIndexFile(root: string, index: GeneratedIndex): GeneratedIn
   let renamed = false;
   for (let attempt = 0; attempt < 5 && !renamed; attempt++) {
     try {
-      fs.renameSync(temp, target);
+      renameSyncWithRetry(temp, target);
       renamed = true;
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;

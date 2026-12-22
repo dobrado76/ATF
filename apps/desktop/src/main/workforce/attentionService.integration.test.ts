@@ -57,9 +57,15 @@ function logLines(root: string): number {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
 }
 
+// New libraries are seeded with a Test Desk organization, so find seats by title, not position.
+function chiefOfStaffId(snapshot: Snap): string {
+  const cos = snapshot.employees.find((entry) => /chief of staff/i.test(entry.title));
+  if (!cos) throw new Error('Chief of Staff was not staffed.');
+  return cos.id;
+}
+
 function seedBlockedAssignment(): { cosId: string; taskId: string } {
-  const hired = command({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true });
-  const cosId = hired.employees[0]!.id;
+  const cosId = chiefOfStaffId(command({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true }));
   const assigned = command({ action: 'objective', title: 'Prepare the quarterly report', managerId: cosId, acceptanceCriteria: 'Report filed.' });
   const taskId = assigned.tasks.at(-1)!.id;
   command({ action: 'noteBlocker', taskId, employeeId: cosId, title: 'Waiting for finance figures' });
@@ -118,8 +124,7 @@ describe('attention service', () => {
 
   it('assigns an overdue library task to an employee through the existing objective command', async () => {
     openLibrary();
-    const hired = command({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true });
-    const cosId = hired.employees[0]!.id;
+    const cosId = chiefOfStaffId(command({ action: 'applyTemplate', templateKey: 'chief_of_staff', staff: true }));
     const created = libraryService.create({ entityType: 'task', record: { title: 'Renew the domain', status: 'backlog', priority: 'high', dueAt: '2020-01-01T00:00:00.000Z' } });
     expect(created.ok).toBe(true);
     scan();
@@ -170,7 +175,7 @@ describe('attention service', () => {
   it('scopes items and actions for an employee without management authority', () => {
     openLibrary();
     const { taskId } = seedBlockedAssignment();
-    const engineer = command({ action: 'applyTemplate', templateKey: 'software_engineer', staff: true }).employees.find((entry) => !/chief of staff/i.test(entry.title))!;
+    const engineer = command({ action: 'applyTemplate', templateKey: 'software_engineer', staff: true }).employees.find((entry) => entry.title === 'Software Engineer')!;
     scan();
     const visible = items({ employeeId: engineer.id });
     expect(visible.some((entry) => entry.correlationKey === `task:${taskId}:health`)).toBe(false);

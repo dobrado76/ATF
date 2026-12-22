@@ -1,0 +1,43 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # Windows: the desktop app, NTFS ADS and PowerShell-script suites target Windows.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configure git identity for repository-fixture tests
+        run: |
+          git config --global user.name "ATF CI"
+          git config --global user.email "ci@atf.invalid"
+
+      - name: Install
+        run: npm ci
+
+      # docs:support:check + typecheck + lint + test (gate check + full Vitest) + build
+      - name: Verify
+        run: npm run verify

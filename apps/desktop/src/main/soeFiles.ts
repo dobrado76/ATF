@@ -4,6 +4,7 @@ import path from 'node:path';
 import { atomicWriteJson, canonicalJson, incrementalRebuild, validatePublicPath } from '@mmg/domain';
 import type { SoeDatasetDefinition, SoeObjectDescriptor, SoeRecord } from '@mmg/domain';
 import { parseSoeRecord } from '@mmg/domain';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type SoeBaseline = {
   sourceEtag?: string;
@@ -159,7 +160,7 @@ function writeBytes(file: string, bytes: Buffer): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
   fs.writeFileSync(temp, bytes);
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function emptyDatasets(definitions: SoeDatasetDefinition[]): Record<string, Array<Record<string, unknown>>> {

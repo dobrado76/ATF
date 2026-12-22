@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import type { FixtureSpec, TestArtifactRef } from './types.js';
 
 export type DisposableWorkspace = {
@@ -136,7 +137,7 @@ export function quarantineDirtyWorkspace(
   if (fs.existsSync(workspace.workDir)) {
     fs.cpSync(workspace.workDir, qDir, { recursive: true });
   }
-  fs.writeFileSync(
+  atomicWriteText(
     path.join(qDir, 'quarantine-meta.json'),
     JSON.stringify(
       {
@@ -149,7 +150,6 @@ export function quarantineDirtyWorkspace(
       null,
       2,
     ),
-    'utf8',
   );
   cleanupDisposableWorkspace(workspace);
   return {

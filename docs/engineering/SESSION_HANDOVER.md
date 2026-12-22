@@ -34,6 +34,17 @@ Branch `dominic-branchaud-bsl-result-integrity-review-fixes`, based on main `3db
 - Not run here: lint, workspace build and `npm test` (WP-07 owns their configuration), packaged Electron, `npm run self-check`.
 - Limitations: a manual result can be marked only once and only on a finished run; a pre-run exception (for example, corrupt case JSON during desktop selection) rejects before any run record exists; process-tree kill on Stop is WP-03.
 
+## WP-07 quality gates
+
+On branch `dominic-branchaud-bsl-wp-07-quality-gates`, `npm run verify` is the single local and CI gate. It covers `docs:support:check`, `typecheck`, `lint`, `test` and `build`, and it exited **0** in 331 s.
+
+- `npm test` runs the coverage gate (`scripts/check-test-gate.mjs`) and then every Vitest file matched by the config. It exited 0 on two consecutive runs: 2,501 passed and 15 skipped. The skips are exactly the 12 quarantined files in `tests/quarantine.json`.
+- Lint has 0 errors; the 184 warnings are tracked in AUDIT-030. `tsc -b` and the build exit 0.
+- Test setup no longer writes into `node_modules`. Run tests with TEMP and TMP pointed at a disposable directory.
+- To add a skip-capable test, give it a quarantine entry; the gate rejects any unlisted skip. Never use `.only`.
+
+Details are in [baseline](BASELINE.md#wp-07-quality-gate-baseline-git-backed-worktree) and in [register](TECHNICAL_DEBT_REGISTER.md) entries AUDIT-006, 011 and 030 to 032.
+
 ## Approval gate and remaining work
 
 The user approved WP-01/02 and delegated the policy decision; do not proceed to WP-03 or later without authorization. The [execution contract](EXECUTION_CONTRACT.md) records fail-closed case-run completion verdicts, a breaking CLI exit change, JUnit representation and migration guidance. Selected skipped/blocked cases and empty runs do not pass at standard case-run completion; unsupported suite flow references, headless job matrices and ambiguous suite selectors are rejected. The pre-merge review findings (manual-review aggregation, CLI argument parsing, CLI/desktop crash finalisation, sweep reports and aggregation, Markdown marker, desktop suite+case ambiguity) are fixed; see below. Historical runs are not migrated. Verification and a complete consumer inventory remain outstanding; AUDIT-001 is not fully closed. AUDIT-005 flow completeness remains open, including the explicitly partial NX command sweep.

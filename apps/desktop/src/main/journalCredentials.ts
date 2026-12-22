@@ -7,6 +7,7 @@ import {
   JOURNAL_PREFIX,
   MEANINGFULNESS_BLOG_ID,
 } from '@mmg/domain';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export const DEFAULT_R2_ENDPOINT = '';
 export const DEFAULT_PUBLICATION_BUCKET = '';
@@ -136,7 +137,7 @@ export function createFileCredentialStore(options: {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   };
   const readBlog = (blogId: string) => {
     const stored = loadSlots()[blogId];

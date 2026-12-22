@@ -7,6 +7,7 @@ import {
   type LibraryAccessState,
   type PairedServer,
 } from './registry.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 type DiskPaired = Omit<PairedServer, 'token' | 'connected' | 'message'> & { tokenEnc?: string };
 
@@ -117,5 +118,5 @@ export function saveLibraryAccess(state: LibraryAccessState): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(disk, null, 2), 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }

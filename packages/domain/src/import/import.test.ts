@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { initLibrary } from '../initLibrary.js';
 import { rebuildIndex } from '../indexBuilder.js';
@@ -13,10 +12,6 @@ import {
 } from './index.js';
 
 const tempDirs: string[] = [];
-const fixturesRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../fixtures',
-);
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
@@ -28,6 +23,16 @@ function tempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-import-'));
   tempDirs.push(dir);
   return dir;
+}
+
+/** Self-contained HDPO-style source folder: IP metadata, a root README and one nested asset. */
+function writeHdpoSample(): string {
+  const source = path.join(tempDir(), 'hdpo-sample');
+  fs.mkdirSync(path.join(source, 'paper'), { recursive: true });
+  fs.writeFileSync(path.join(source, 'ip.meta.json'), `${JSON.stringify({ title: 'HDPO', slug: 'hdpo-sample' }, null, 2)}\n`, 'utf8');
+  fs.writeFileSync(path.join(source, 'README.md'), '# HDPO\n\nSample research programme.\n', 'utf8');
+  fs.writeFileSync(path.join(source, 'paper', 'README.md'), '# HDPO paper\n\nDraft manuscript.\n', 'utf8');
+  return source;
 }
 
 describe('import duplicates', () => {
@@ -53,7 +58,7 @@ describe('local folder import', () => {
     const libraryRoot = path.join(tempDir(), 'lib');
     initLibrary({ root: libraryRoot, name: 'Import Test Library' });
     const index = rebuildIndex(libraryRoot);
-    const source = path.join(fixturesRoot, 'import-sources/hdpo-sample');
+    const source = writeHdpoSample();
     expect(fs.existsSync(source)).toBe(true);
 
     const session = discoverLocalFolder({
@@ -95,7 +100,7 @@ describe('local folder import', () => {
       'utf8',
     );
     const index = rebuildIndex(libraryRoot);
-    const source = path.join(fixturesRoot, 'import-sources/hdpo-sample');
+    const source = writeHdpoSample();
     const session = discoverLocalFolder({
       folderPath: source,
       libraryRoot,

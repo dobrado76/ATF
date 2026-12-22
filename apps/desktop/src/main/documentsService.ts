@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeRevisionToken, validateDocumentsCatalogue, detachLibraryRoot, resolvePortablePath, isDropboxAliasPath, localiseDropboxPath } from '@mmg/domain';
+import { computeRevisionToken, validateDocumentsCatalogue, detachLibraryRoot, resolvePortablePath, isDropboxAliasPath, localiseDropboxPath, renameSyncWithRetry } from '@mmg/domain';
 import { serializeCanonicalJson } from '@mmg/schemas';
 import { libraryService } from './libraryService.js';
 import { configuredDocumentsDropboxRoot } from './libraryAccess/documentsRoot.js';
@@ -494,7 +494,7 @@ function writeTreeCache(
     const file = treeCacheFile(libraryRoot, categoryId);
     const tmp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, serializeCanonicalJson(record), 'utf8');
-    fs.renameSync(tmp, file);
+    renameSyncWithRetry(tmp, file);
   } catch {
     // Cache is disposable; scan still succeeded.
   }
@@ -694,7 +694,7 @@ function writeCatalogue(file: string, catalogue: DocumentsCatalogue, writeBak: b
   }
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, serializeCanonicalJson(catalogue), 'utf8');
-  fs.renameSync(tmp, file);
+  renameSyncWithRetry(tmp, file);
 }
 
 const PREVIEW_MAX_BYTES = 25 * 1024 * 1024;
@@ -867,7 +867,7 @@ export function writeTextFile(
   }
   const temporary = `${normalised}.${process.pid}.mcc-tmp`;
   fs.writeFileSync(temporary, contents, 'utf8');
-  fs.renameSync(temporary, normalised);
+  renameSyncWithRetry(temporary, normalised);
   return { ok: true, revision: computeRevisionToken(normalised) };
 }
 

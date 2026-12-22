@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import type { TestCase } from './types.js';
 import type { TestFlow, TestFlowEdge, TestFlowNode } from './flowTypes.js';
 import { fixturesRootDir } from './fixtures.js';
@@ -328,8 +329,7 @@ export function seedNxLaunchExamples(libraryRoot: string): { written: string[] }
   for (const fixture of FIXTURES) {
     const dest = path.join(fixturesRootDir(libraryRoot), fixture.relativePath);
     if (fs.existsSync(dest)) continue;
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, fixture.contents, 'utf8');
+    atomicWriteText(dest, fixture.contents);
     written.push(`testing/fixtures/${fixture.relativePath}`);
   }
   for (const example of nxLaunchExampleFlows()) {

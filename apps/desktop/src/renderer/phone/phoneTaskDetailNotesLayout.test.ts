@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 function readCss(): string {
-  return readFileSync(path.resolve(root, '../styles/app.css'), 'utf8');
+  return readFileSync(path.resolve(root, '../styles/app.css'), 'utf8').replace(/\r\n/g, '\n');
 }
 
 function readDetailEditor(): string {
@@ -32,8 +32,9 @@ describe('phone task detail layout and Home non-clipping', () => {
 
   it('2. phone-main only clips when the *active* Tasks keep shows detail', () => {
     const css = readCss();
+    // The selector may share a rule with other selectors (`a, b, c { ... }`).
     expect(css).toMatch(
-      /\.phone-main:has\(\.phone-keep\.is-active \[data-testid="phone-task-detail"\]\)\s*\{[^}]*overflow:\s*hidden/s,
+      /\.phone-main:has\(\.phone-keep\.is-active \[data-testid="phone-task-detail"\]\)\s*(?:,[^{};]*)?\{[^}]*overflow:\s*hidden/s,
     );
     // Buggy selector: any mounted detail (even in a hidden keep) would clip Home.
     expect(css).not.toMatch(/\.phone-main:has\(\[data-testid="phone-task-detail"\]\)\s*\{/);

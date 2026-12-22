@@ -16,6 +16,7 @@ import {
   type NewsRefreshInterval,
 } from './types.js';
 import { applyDeduplication } from './dedupe.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export function newsIntelPath(libraryRoot: string): string {
   return path.join(libraryRoot, 'workforce', 'news-intelligence', 'registry.json');
@@ -61,7 +62,7 @@ export function writeNewsStore(libraryRoot: string, store: NewsIntelligenceStore
     feeds: store.feeds.map((feed) => ({ ...feed, health: feedHealth(feed) })),
   };
   fs.writeFileSync(temp, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 function migrateStore(raw: Partial<NewsIntelligenceStore>, now: string): NewsIntelligenceStore {

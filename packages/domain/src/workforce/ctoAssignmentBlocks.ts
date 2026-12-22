@@ -217,7 +217,7 @@ export function resolveAssigneeFromText(
   });
 }
 
-const STRUCTURAL_ONLY_TITLE_RE = /^[\s{}\[\],;:"'`\-–—]+$/;
+const STRUCTURAL_ONLY_TITLE_RE = /^[\s{}[\],;:"'`\-–—]+$/;
 
 function isUsableAssignmentTitle(title: string): boolean {
   const trimmed = title.trim();

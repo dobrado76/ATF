@@ -314,12 +314,15 @@ describe('Jarvis global persistence & floating HUD', () => {
     expect(jarvisPageHtml).toContain('Lock only');
   });
 
-  it('enforces root ownership: App mounts JarvisGlobalProvider and JarvisPage never constructs or disposes JarvisVoiceController', () => {
+  it('enforces root ownership: desktop App does not mount Jarvis (redirects /jarvis) and JarvisPage never constructs or disposes JarvisVoiceController', () => {
     const appSource = fs.readFileSync(path.resolve(HERE, '../../App.tsx'), 'utf8');
     const pageSource = fs.readFileSync(path.resolve(HERE, './JarvisPage.tsx'), 'utf8');
     const contextSource = fs.readFileSync(path.resolve(HERE, './JarvisGlobalContext.tsx'), 'utf8');
 
-    expect(appSource).toContain('<JarvisGlobalProvider>');
+    // Jarvis is not a desktop screen: no provider/page at the root and /jarvis opens Workforce.
+    expect(appSource).not.toContain('JarvisGlobalProvider');
+    expect(appSource).not.toContain('<JarvisPage');
+    expect(appSource).toMatch(/path="\/jarvis"\s+element=\{<Navigate to="\/workforce" replace \/>\}/);
     expect(pageSource).toContain('useJarvisGlobal');
     expect(pageSource).not.toContain('new JarvisVoiceController');
     expect(pageSource).not.toContain('.dispose()');

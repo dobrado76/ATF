@@ -328,6 +328,7 @@ describe('library storage', () => {
     'apps/desktop/src/main/workforce/skillsBankService.ts',
     'apps/desktop/src/main/workforce/workforceService.ts',
     'packages/domain/src/atomicWrite.ts',
+    'packages/domain/src/atomicWriteText.ts',
     'packages/domain/src/backupRestore.ts',
     'packages/domain/src/channelIntelligence/store.ts',
     'packages/domain/src/demoLibraries/generate.ts',
@@ -350,6 +351,17 @@ describe('library storage', () => {
     'packages/domain/src/workforce/skillCatalogInstall.ts',
     'packages/domain/src/workforce/skillsBank.ts',
     'packages/domain/src/workforce/workEngine/skill.ts',
+    // Binary PNG run artifacts and visual baselines; atomicWriteText is UTF-8 text only.
+    'apps/desktop/src/main/testing/flowRunnerService.ts',
+    // Per-attempt `.scr` script in a disposable NX workspace, not library storage.
+    'apps/desktop/src/main/testing/nxAdapterService.ts',
+    // Recorder PowerShell script under os.tmpdir(), not library storage.
+    'apps/desktop/src/main/testing/uiaRecorderDriver.ts',
+    // NX exports and model dump inside a disposable workspace, not library storage.
+    'packages/domain/src/testing/nxAdapter.ts',
+    // Known debt: release JUnit XML and release note under testing/releases are written directly.
+    // Migrate to atomicWriteText and drop this entry.
+    'packages/domain/src/testing/reports.ts',
   ];
 
   it('does not add new non-atomic writers', () => {
