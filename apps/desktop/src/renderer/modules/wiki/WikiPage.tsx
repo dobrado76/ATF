@@ -66,7 +66,14 @@ type Desk = {
     intents?: Array<{ id: string; employeeId: string; kind: string; state: string; sortOrder: number; text: string; mode?: string; note?: string }>;
   };
   presence: Array<{ employeeId: string; title: string; presence: string }>;
-  cursor?: { agentCliOnPath: boolean; sdkInstalledInApp: boolean; apiKeyPresent: boolean; liveSession: boolean; unavailable: string[] };
+  copilot?: {
+    cliOnPath: boolean;
+    version?: string;
+    authStatus: 'verified' | 'unknown' | 'configured-via-environment';
+    authenticated: boolean;
+    blockedReason?: string;
+    loginCommand: 'copilot login';
+  };
 };
 
 type WikiFolder = { kind: 'folder'; path: string; name: string; children: WikiNode[] };
@@ -1534,7 +1541,7 @@ export function WikiPage() {
                 intents={bench.intents}
                 openTask={bench.assignment}
                 peers={[]}
-                cursor={desk?.cursor}
+                copilot={desk?.copilot}
                 sending={sending}
                 draft={draft}
                 onDraft={setDraft}

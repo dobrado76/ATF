@@ -101,9 +101,9 @@ const EMPTY_RECOMMENDATIONS = {
 const MOCK_FAIL = { ok: false as const, message: 'Browser mock: no Electron backend available.' };
 
 const PREVIEW_TEMPLATES: Record<string, { title: string; department: string; provider: string }> = {
-  cto: { title: 'Chief Technology Officer', department: 'Engineering', provider: 'cursor' },
-  software_engineer: { title: 'Software Engineer', department: 'Engineering', provider: 'cursor' },
-  qa_engineer: { title: 'Quality Assurance Engineer', department: 'Engineering', provider: 'cursor' },
+  cto: { title: 'Chief Technology Officer', department: 'Engineering', provider: 'copilot' },
+  software_engineer: { title: 'Software Engineer', department: 'Engineering', provider: 'copilot' },
+  qa_engineer: { title: 'Quality Assurance Engineer', department: 'Engineering', provider: 'copilot' },
   technical_researcher: { title: 'Technical Researcher', department: 'Engineering', provider: 'gemini' },
   writing_partner: { title: 'Writing Partner', department: 'Editorial', provider: 'anthropic' },
   critical_reviewer: { title: 'Critical Reviewer', department: 'Editorial', provider: 'anthropic' },
@@ -148,7 +148,7 @@ function createWorkforcePreview() {
   const policies: Array<{ id: string; title: string; scope: string; scopeId: string; monthlyLimit?: number; perAssignmentLimit?: number; perExecutionLimit?: number; allowPaidFallback?: boolean; allowedHighImpact?: string[]; spent?: number; reserved?: number }> = [];
   const teams: Array<{ id: string; title: string; objectiveTaskId: string; members: Array<{ employeeId: string; responsibility: string }> }> = [];
   let templates: Array<{ key: string; title: string; responsibilities: string[]; requiredCapabilities: string[]; defaultUnitTitle?: string; defaultProviderId?: string }> = [
-    { key: 'cto', title: 'Chief Technology Officer', responsibilities: ['Lead engineering'], requiredCapabilities: ['plan'], defaultUnitTitle: 'Engineering', defaultProviderId: 'cursor' },
+    { key: 'cto', title: 'Chief Technology Officer', responsibilities: ['Lead engineering'], requiredCapabilities: ['plan'], defaultUnitTitle: 'Engineering', defaultProviderId: 'copilot' },
   ];
   const standingAuthority = [
     { id: 'delegate_task', label: 'Delegate tasks' },
@@ -221,7 +221,7 @@ function createWorkforcePreview() {
     }),
     providers: [
       {
-        id: 'cursor',
+        id: 'copilot',
         billing: 'subscription',
         capabilities: ['code'],
         available: true,
@@ -239,12 +239,13 @@ function createWorkforcePreview() {
     },
     criticalPath: [],
     orphans: [],
-    cursor: {
-      agentCliOnPath: false,
-      sdkInstalledInApp: false,
-      apiKeyPresent: false,
-      liveSession: false,
-      unavailable: ['Live assistant stream', 'Tool calls from Cursor', 'File diffs from Cursor', 'Terminal output from Cursor'],
+    copilot: {
+      cliOnPath: true,
+      version: 'mock',
+      authStatus: 'unknown',
+      authenticated: false,
+      blockedReason: 'Browser preview does not verify GitHub Copilot login.',
+      loginCommand: 'copilot login',
     },
   });
 
@@ -3594,7 +3595,7 @@ export function createBrowserMock(): MmgDesktopApi {
 export function isBrowserRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   if ((window as unknown as { mmg?: unknown }).mmg) return false;
-  // vite.web.config serves the browser mock. Cursor's shell is Electron, so the
+  // vite.web.config serves the browser mock. The desktop shell is Electron, so the
   // user-agent check alone would hide that server behind the missing-preload banner.
   if (window.location.port === '5199') return true;
   return !navigator.userAgent.includes('Electron');

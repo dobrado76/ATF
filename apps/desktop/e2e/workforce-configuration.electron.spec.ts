@@ -24,7 +24,7 @@ test('preferred model persists after restart (C3)', async () => {
   await workforceCommand(page, {
     action: 'updateEmployee',
     employeeId: engineerId,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     preferredModelId: 'e2e-model-composer',
   });
   let desk = await workforceSnapshot(page);
@@ -61,7 +61,7 @@ test('reparent changes reporting line and who may delegate (C4)', async () => {
     unitId,
     positionId: pmSeat,
     reportsToEmployeeId: cos!.id,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     allowedCapabilities: ['plan', 'delegate'],
     standingAuthority: ['delegate_task', 'prepare_draft'],
   });

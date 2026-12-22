@@ -8,7 +8,7 @@ import { DEMO_FIXTURE_ORIGIN, DEMO_FIXTURE_TAG } from '../libraryProfile/provena
 import { assumptionFingerprint } from '../workforce/assumptions/fingerprint.js';
 import { ASSUMPTION_SCHEMA, ASSUMPTION_SCHEMA_VERSION, type AssumptionRecord, type AssumptionStatus, type AssumptionStore, type AssumptionSubjectRef } from '../workforce/assumptions/types.js';
 import type { DecisionRecord } from '../workforce/decisionRecords.js';
-import { discoverCursorCliModels, emptyModelRegistryStore } from '../workforce/modelIntelligence/index.js';
+import { discoverCopilotCliModels, emptyModelRegistryStore } from '../workforce/modelIntelligence/index.js';
 import type { ModelEvaluationRun } from '../workforce/modelIntelligence/types.js';
 import { RESOURCE_ECONOMICS_SCHEMA, RESOURCE_ECONOMICS_SCHEMA_VERSION, type ResourceEconomicsStore } from '../workforce/resourceEconomics/types.js';
 import type { SkillAssignment, SkillRecord } from '../workforce/skills.js';
@@ -1266,28 +1266,28 @@ export function writeStoreFixtures(pkg: DemoPackage, _root: string, context: Sto
   // Model Router usage budgets (BCC-tracked; not vendor dashboard scrapes). Emberforge only.
   if (pkg.id === 'emberforge') {
     const when = at(past(1), 12);
-    // Seed Cursor coding_agent catalog so Softeng Model Router can resolve without a live --list-models refresh.
-    const cursorSeed = discoverCursorCliModels({
+    // Seed the Copilot coding-agent catalog so Softeng can resolve offline.
+    const copilotSeed = discoverCopilotCliModels({
       models: [
-        { id: 'composer-2.5', label: 'Composer 2.5' },
-        { id: 'composer-2', label: 'Composer 2' },
+        { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
+        { id: 'gpt-5.3-codex', label: 'GPT-5.3 Codex' },
         { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
         { id: 'auto', label: 'Auto' },
       ],
       now: when,
     });
     const registry = emptyModelRegistryStore();
-    const seedId = cursorSeed.entries[0]?.id ?? 'cursor:cursor-cli:composer-2.5';
+    const seedId = copilotSeed.entries[0]?.id ?? 'copilot:copilot-cli:gpt-6.3-astra';
     write(path.join('workforce', 'model-intelligence.json'), json({
       ...registry,
-      entries: cursorSeed.entries,
+      entries: copilotSeed.entries,
       lastRefreshAt: when,
       lifecycleEvents: [{
-        id: ids.mint('MLEV', 'cursor-seed'),
+        id: ids.mint('MLEV', 'copilot-seed'),
         kind: 'new_model',
         modelId: seedId,
-        provider: 'cursor',
-        summary: 'Demo fixture: Cursor CLI catalog seeded for Softeng Model Router.',
+        provider: 'copilot',
+        summary: 'Demo fixture: GitHub Copilot CLI catalog seeded for Softeng Model Router.',
         detectedAt: when,
       }],
     }));
@@ -1960,7 +1960,7 @@ export function writeStoreFixtures(pkg: DemoPackage, _root: string, context: Sto
       organizationId: ids.company,
       assignmentTaskId: taskId,
       employeeId: assigneeId,
-      providerId: item.providerId ?? 'cursor',
+      providerId: item.providerId ?? 'copilot',
       ...(item.modelId ? { modelId: item.modelId } : {}),
       processState: item.outcome === 'failed' ? 'failed' : 'completed',
       liveVerified: item.liveVerified === true,

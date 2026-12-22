@@ -8,7 +8,7 @@ The seeded home provider is LM Studio (`lm_studio`) at `http://127.0.0.1:1234/v1
 
 ## JEV
 
-JEV is Model Intelligence. It chooses a model for a pass so a hard case can use a stronger model without making that the default. On the org chart, Model Router with no pinned provider reads **JEV**. The Test Lead reads **Cursor · auto**.
+JEV is Model Intelligence. It chooses a model for a pass so a hard case can use a stronger model without making that the default. Default employees constrain those choices to GitHub Copilot and the chart reads **GitHub Copilot · JEV**. The Test Lead reads **GitHub Copilot · auto**. An employee explicitly pinned to LM Studio or another provider keeps that route.
 
 Frontier providers (OpenAI, Gemini, OpenRouter) are optional and need a key. A key is not permission to inject input.
 

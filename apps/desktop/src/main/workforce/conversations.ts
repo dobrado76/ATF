@@ -140,7 +140,7 @@ export function renameCtoConversation(
 
 /**
  * Removes the conversation from the library list.
- * Transcript events stay in the library; the Cursor session cache for this id is cleared by the caller.
+ * Transcript events stay in the library; the GitHub Copilot session cache for this id is cleared by the caller.
  * Refuses when it is the employee's only conversation.
  */
 export function deleteCtoConversation(

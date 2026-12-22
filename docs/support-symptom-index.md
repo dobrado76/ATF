@@ -23,7 +23,7 @@ Use this index to find a section in this knowledge base.
 | Org chart is still one Test Desk | Troubleshooting · FAQ 8 |
 | Self-check failed, or a failure should become a fix | Self-test and improvement loop · Troubleshooting · FAQ 43 · User guide · Configuration |
 | Complete refuses a repair | Troubleshooting · FAQ 43 · User guide |
-| Chart says Cursor · auto or JEV | Reference · FAQ 14 |
+| Chart says GitHub Copilot · auto or JEV | Reference · FAQ 14 |
 | Scripted test seems to call a model | User guide · FAQ 17 |
 | Computer Use does not start | HITL protocol · FAQ 18 |
 | Need Emergency Stop | HITL protocol · FAQ 19 |

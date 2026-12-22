@@ -38,7 +38,7 @@ The window title and product name are Automated Testing Framework (ATF).
 | Computer Use Operator | `computer_use_operator` | Yes, after you Approve. Test Desk |
 | Product Librarian | `knowledge_curator` | No. Test Desk. Maintains the software wiki |
 
-The Test Lead’s chart line is **Cursor · auto** (`preferredProviderId` `cursor`, no pinned model). Every other employee uses Model Router (`modelSelection` `router`, no `preferredProviderId`). That line reads **JEV**.
+The Test Lead’s chart line is **GitHub Copilot · auto** (`preferredProviderId` `copilot`, no pinned model). Other default employees use `modelSelection` `router` with `preferredProviderId` `copilot`, shown as **GitHub Copilot · JEV**. Explicitly pinned non-Copilot providers remain visible and route only through that selected provider.
 
 ## Wiki paths inside a library
 

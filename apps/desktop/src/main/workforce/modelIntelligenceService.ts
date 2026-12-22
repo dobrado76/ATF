@@ -1,4 +1,4 @@
-import { generateEntityId } from '@mmg/schemas';
+﻿import { generateEntityId } from '@mmg/schemas';
 import { OpenAiCompatibleProvider } from '@mmg/domain';
 import {
   advisorModelRecommendations,
@@ -11,8 +11,8 @@ import {
   classifyAndReclassifyModelFailure,
   classifyRoutingTaskSlot,
   classifyTaskComplexity,
-  CURSOR_CLI_CONNECTION_ID,
-  discoverCursorCliModels,
+  COPILOT_CLI_CONNECTION_ID,
+  discoverCopilotCliModels,
   discoverModelsForConnection,
   discoverSpecialisedMediaStudioModels,
   ELEVENLABS_API_CONNECTION_ID,
@@ -56,10 +56,11 @@ import {
   type VerifiedRoutingTable,
 } from '@mmg/domain/workforce';
 import { normalizeAiConnectionsSettings } from '../../shared/aiConnections.js';
+import { COPILOT_MODEL_FALLBACK } from '../../shared/copilotModelFallback.js';
 import { demoLiveAiAllowed, refuseInDemo } from '../demoIsolation.js';
 import { libraryService } from '../libraryService.js';
 import { loadSettings } from '../settingsStore.js';
-import { listCursorModels } from './cursorAgent.js';
+import { listCopilotModels } from './copilotAgent.js';
 import { jevService } from './jevService.js';
 import { productEvolutionService } from './productEvolutionService.js';
 
@@ -73,7 +74,6 @@ type RoutingEmployee = {
   allowedCapabilities?: string[];
   modelSelection?: Employee['modelSelection'];
 };
-
 export type ResolveForDispatchServiceInput = {
   taskId?: string;
   title: string;
@@ -83,7 +83,7 @@ export type ResolveForDispatchServiceInput = {
   projectId?: string;
   taskPolicy?: Partial<RoutingPolicyConfig>;
   criticalApproved?: boolean;
-  /** Cursor engineer / QA / CTO CLI vs OpenAI-compatible tool-loop vs image generation. */
+  /** GitHub Copilot engineer / QA / CTO CLI vs OpenAI-compatible tool-loop vs image generation. */
   dispatchRuntime?: DispatchRuntime;
   /** Optional explicit mode override (e.g. `'router'` for image_generation endpoint routing). */
   mode?: 'fixed' | 'router';
@@ -121,9 +121,15 @@ function seedSpecialisedMediaStudiosIfMissing(entries: readonly ModelRegistryEnt
 function readStore(): { root?: string; store: ModelRegistryStore } {
   const root = libraryService.getRoot() ?? undefined;
   const rawStore = root ? readModelRegistryStore(root) : fallbackStore;
-  const seeded = seedSpecialisedMediaStudiosIfMissing(rawStore.entries);
+  const copilotEntries = discoverCopilotCliModels({ models: COPILOT_MODEL_FALLBACK }).entries;
+  const existingModelIds = new Set(rawStore.entries.map((entry) => entry.id));
+  const seededCopilot = [
+    ...rawStore.entries,
+    ...copilotEntries.filter((entry) => !existingModelIds.has(entry.id)),
+  ];
+  const seeded = seedSpecialisedMediaStudiosIfMissing(seededCopilot);
   const backfilled = applyPublishedProfilesToEntries(seeded.entries);
-  if (seeded.addedCount > 0 || backfilled.updatedCount > 0 || !rawStore.routingTable) {
+  if (seeded.addedCount > 0 || seededCopilot.length !== rawStore.entries.length || backfilled.updatedCount > 0 || !rawStore.routingTable) {
     const entries = backfilled.entries;
     const routingTable = buildVerifiedRoutingTable(entries, rawStore.defaultPolicy);
     const next = writeStore(root, {
@@ -245,29 +251,29 @@ export const modelIntelligenceService = {
       newEvents.unshift(...reconciled.events);
     }
 
-    // Cursor agent CLI models (coding_agent) so Softeng / engineer routes have eligible catalog entries.
+    // GitHub Copilot agent CLI models (coding_agent) so Softeng / engineer routes have eligible catalog entries.
     try {
-      const cursorModels = await listCursorModels();
-      const cursorDiscovered = discoverCursorCliModels({ models: cursorModels });
-      discoveredCount += cursorDiscovered.entries.length;
-      const cursorReconciled = reconcileDiscoveredModels({
+      const copilotModels = await listCopilotModels();
+      const copilotDiscovered = discoverCopilotCliModels({ models: copilotModels });
+      discoveredCount += copilotDiscovered.entries.length;
+      const copilotReconciled = reconcileDiscoveredModels({
         existing: entries,
-        discovered: cursorDiscovered.entries,
-        connectionId: CURSOR_CLI_CONNECTION_ID,
+        discovered: copilotDiscovered.entries,
+        connectionId: COPILOT_CLI_CONNECTION_ID,
         discoverySucceeded: true,
       });
-      entries = cursorReconciled.entries;
-      newEvents.unshift(...cursorReconciled.events);
+      entries = copilotReconciled.entries;
+      newEvents.unshift(...copilotReconciled.events);
     } catch (err) {
-      errors.push(`Cursor CLI: ${err instanceof Error ? err.message : String(err)}`);
-      const cursorOffline = reconcileDiscoveredModels({
+      errors.push(`GitHub Copilot CLI: ${err instanceof Error ? err.message : String(err)}`);
+      const copilotOffline = reconcileDiscoveredModels({
         existing: entries,
         discovered: [],
-        connectionId: CURSOR_CLI_CONNECTION_ID,
+        connectionId: COPILOT_CLI_CONNECTION_ID,
         discoverySucceeded: false,
       });
-      entries = cursorOffline.entries;
-      newEvents.unshift(...cursorOffline.events);
+      entries = copilotOffline.entries;
+      newEvents.unshift(...copilotOffline.events);
     }
 
     // Specialised media & audio studios (ElevenLabs API capabilities & Google NotebookLM formats).
@@ -302,7 +308,7 @@ export const modelIntelligenceService = {
       discoveredCount,
       lifecycleEventsCount: newEvents.length - initial.lifecycleEvents.length,
       errors,
-      message: `Model discovery complete: ${entries.length} catalogued model(s) across ${settings.aiConnections.length} connection(s) + Cursor CLI${errors.length ? ` (${errors.length} offline/warn)` : ''}.`,
+      message: `Model discovery complete: ${entries.length} catalogued model(s) across ${settings.aiConnections.length} connection(s) + GitHub Copilot CLI${errors.length ? ` (${errors.length} offline/warn)` : ''}.`,
     };
   },
 
@@ -428,7 +434,7 @@ export const modelIntelligenceService = {
   },
 
   /**
-   * Single resolve API for Cursor + OpenAI-compatible dispatches.
+   * Single resolve API for GitHub Copilot + OpenAI-compatible dispatches.
    * Honors employee modelSelection fixed|router, image-seat filters, Level-5 / unknown-price rules,
    * and owner usage budgets (soft warn / hard block).
    */
@@ -478,7 +484,7 @@ export const modelIntelligenceService = {
       || employeeRequiresImageCapable(input.employee);
 
     const dispatchRuntime: DispatchRuntime = input.dispatchRuntime
-      ?? (input.employee?.preferredProviderId === 'cursor' ? 'cursor' : 'auto');
+      ?? (input.employee?.preferredProviderId === 'copilot' ? 'copilot' : 'auto');
     const routingSlot = classifyRoutingTaskSlot({
       assessment,
       dispatchRuntime,

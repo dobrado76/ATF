@@ -175,7 +175,7 @@ const ALLOWED_WORKFORCE_ACTIONS = new Set<string>([
   'renameConversation',
   'createAssignment',
   'updateEmployee',
-  'listCursorModels',
+  'listCopilotModels',
   'listProviderModels',
   'runDiff',
   'approveRun',

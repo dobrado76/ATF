@@ -38,7 +38,7 @@ test.beforeAll(async () => {
     unitId: seeded.unitId,
     positionId: seat,
     reportsToEmployeeId: cosId,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     allowedCapabilities: ['code', 'tests'],
     standingAuthority: [],
   });

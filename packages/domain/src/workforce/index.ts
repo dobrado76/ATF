@@ -310,8 +310,7 @@ export { classifyRepoChange, handleSupervisorRequest, restartAfterApproval, rest
 export type { ChangeEffect, RuntimeMode, SupervisorMode, SupervisorRequestResult } from './lifecycle.js';
 export { parseChiefActionBlocks } from './chiefActions.js';
 export type { ChiefAction, ParsedChiefAction } from './chiefActions.js';
-export { mapCursorAcpUpdate, mapCursorCliLine, mapCursorSdkMessage, partialAssistantAction } from './cursorActivity.js';
-export type { ActivitySource, NormalizedActivity } from './cursorActivity.js';
+export { mapCopilotCliLine, type NormalizedActivity } from './copilotActivity.js';
 export type {
   Approver,
   Capability,
@@ -632,7 +631,7 @@ export * from './workLogMilestonesStore.js';
 export * from './statusBubbleAggregation.js';
 export * from './systemBubblePresentation.js';
 export { confirmInvestigationCause, confirmRepairReady, noteRepairJobFailed, type FailureCause } from './failureLoop.js';
-export { ensureWorkforceDepartments } from './testDesk.js';
+export { ensureWorkforceDepartments, migrateWorkforceProviderDefaults } from './testDesk.js';
 export { markRepairJob, noteRepairMerged, prepareRepairDispatch, repairMergeGate } from './repairDispatch.js';
 export * from './amendAssignment.js';
 export * from './taskBriefEdit.js';

@@ -87,12 +87,12 @@ describe('compactSidebar helpers', () => {
   });
 
   it('formats provider/backend lines for full-detail secondary chrome', () => {
-    expect(providerModelLine({ preferredProviderId: 'cursor', preferredModelId: 'claude-sonnet' })).toBe('Cursor · claude-sonnet');
-    expect(providerModelLine({ preferredProviderId: 'cursor' })).toBe('Cursor · auto');
+    expect(providerModelLine({ preferredProviderId: 'copilot', preferredModelId: 'claude-sonnet' })).toBe('GitHub Copilot · claude-sonnet');
+    expect(providerModelLine({ preferredProviderId: 'copilot' })).toBe('GitHub Copilot · auto');
     expect(providerModelLine({ preferredProviderId: 'openai', preferredModelId: 'gpt-4o' })).toBe('OpenAI · gpt-4o');
     expect(providerModelLine({ preferredProviderId: 'anthropic' })).toBe('Anthropic');
     expect(providerModelLine({ preferredProviderId: 'lm_studio', preferredModelId: 'qwen' })).toBe('Lm Studio · qwen');
-    expect(providerModelLine({ preferredProviderId: 'cursor', modelSelection: 'router' })).toBe('Cursor · JEV');
+    expect(providerModelLine({ preferredProviderId: 'copilot', modelSelection: 'router' })).toBe('GitHub Copilot · JEV');
     expect(providerModelLine({ preferredProviderId: 'openai', preferredModelId: 'gpt-5.1-codex', modelSelection: 'router' })).toBe('OpenAI · JEV (gpt-5.1-codex)');
     expect(providerModelLine({ preferredProviderId: 'lm_studio', modelSelection: 'router' })).toBe('Lm Studio · JEV');
     expect(providerModelLine({})).toBe('No provider');

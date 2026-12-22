@@ -67,11 +67,11 @@ function runtimeSupports(providerId: string | undefined, def: CapabilityDefiniti
 function toolAvailable(toolId: string, input: CapabilityGraphInput): CapResolutionStatus {
   if (toolId === 'jev') return input.jevConfigured ? 'available_unverified' : 'missing';
   if (toolId === 'soe') return input.soeAvailable !== false ? 'available_unverified' : 'missing';
-  if (toolId === 'git' || toolId === 'cursor_engineer' || toolId === 'node_test' || toolId === 'shell' || toolId === 'filesystem') {
-    const eng = input.employees.find((item) => item.status === 'active' && (item.preferredProviderId === 'cursor' || item.preferredProviderId === 'claude_code' || item.preferredProviderId === 'codex'));
+  if (toolId === 'git' || toolId === 'copilot_engineer' || toolId === 'node_test' || toolId === 'shell' || toolId === 'filesystem') {
+    const eng = input.employees.find((item) => item.status === 'active' && (item.preferredProviderId === 'copilot' || item.preferredProviderId === 'claude_code' || item.preferredProviderId === 'codex'));
     if (!eng) return 'missing';
-    const runtime = capabilitiesForProvider(eng.preferredProviderId ?? 'cursor');
-    if (toolId === 'shell' || toolId === 'git' || toolId === 'node_test' || toolId === 'cursor_engineer') {
+    const runtime = capabilitiesForProvider(eng.preferredProviderId ?? 'copilot');
+    if (toolId === 'shell' || toolId === 'git' || toolId === 'node_test' || toolId === 'copilot_engineer') {
       return runtime.capabilities.shell === true ? 'available_unverified' : runtime.capabilities.shell === false ? 'unsupported' : 'unknown';
     }
     return runtime.capabilities.filesystem_read === true ? 'available_unverified' : 'missing';

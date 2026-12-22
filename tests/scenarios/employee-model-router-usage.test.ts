@@ -15,7 +15,7 @@ import {
   buildUsageOverviewCards,
   checkModelUsageBudget,
   classifyTaskComplexity,
-  discoverCursorCliModels,
+  discoverCopilotCliModels,
   effectiveModelSelection,
   readModelUsageBudgetsStore,
   resolveForDispatch,
@@ -97,7 +97,7 @@ describe('scenario: employee Model Router + usage budgets (no paid inference)', 
 
     const fixed = resolveForDispatch({
       mode: 'fixed',
-      preferredModelId: 'composer-2',
+      preferredModelId: 'gpt-6.3-astra',
       decisionId: 'scen-fixed',
       assessment,
       candidates: [cheap],
@@ -105,7 +105,7 @@ describe('scenario: employee Model Router + usage budgets (no paid inference)', 
       resolvedFrom,
     });
     expect(fixed.ok).toBe(true);
-    expect(fixed.providerModelId).toBe('composer-2');
+    expect(fixed.providerModelId).toBe('gpt-6.3-astra');
 
     const routed = resolveForDispatch({
       mode: 'router',
@@ -144,13 +144,13 @@ describe('scenario: employee Model Router + usage budgets (no paid inference)', 
       providerModelId: 'gpt-4o',
       runtimeCompatibility: ['openai_compatible', 'tool_loop'],
     });
-    const cursorCatalog = discoverCursorCliModels({
-      models: [{ id: 'composer-2.5' }, { id: 'auto' }],
+    const copilotCatalog = discoverCopilotCliModels({
+      models: [{ id: 'gpt-6.3-astra' }, { id: 'auto' }],
       now: '2026-12-09T00:00:00.000Z',
     });
     const softengFail = resolveForDispatch({
       mode: 'router',
-      dispatchRuntime: 'cursor',
+      dispatchRuntime: 'copilot',
       decisionId: 'scen-softeng-fail',
       employeeId: 'emp-softeng',
       assessment: softengAssessment,
@@ -163,18 +163,18 @@ describe('scenario: employee Model Router + usage budgets (no paid inference)', 
 
     const softengOk = resolveForDispatch({
       mode: 'router',
-      dispatchRuntime: 'cursor',
-      preferredProviderId: 'cursor',
+      dispatchRuntime: 'copilot',
+      preferredProviderId: 'copilot',
       decisionId: 'scen-softeng-ok',
       employeeId: 'emp-softeng',
       assessment: softengAssessment,
-      candidates: [openaiOnly, ...cursorCatalog.entries],
+      candidates: [openaiOnly, ...copilotCatalog.entries],
       policy,
       resolvedFrom,
     });
     expect(softengOk.ok).toBe(true);
-    expect(softengOk.providerId).toBe('cursor');
-    expect(softengOk.providerModelId).toBe('composer-2.5');
+    expect(softengOk.providerId).toBe('copilot');
+    expect(softengOk.providerModelId).toBe('gpt-6.3-astra');
 
     upsertModelUsageBudget(root, {
       id: 'bud-hard-week',

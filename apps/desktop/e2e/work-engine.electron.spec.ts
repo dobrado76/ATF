@@ -118,7 +118,7 @@ test('supervised operations work waits for a scoped approval, then runs and conf
   if (change?.state !== 'done') expect(after.result?.outcome ?? 'failed').not.toBe('verified');
 });
 
-test('an engineering step without a Cursor agent is blocked honestly, not reported done', async () => {
+test('an engineering step without a GitHub Copilot agent is blocked honestly, not reported done', async () => {
   test.setTimeout(120_000);
   const page = ctx.page;
   await gotoWorkforce(page);
@@ -138,7 +138,7 @@ test('an engineering step without a Cursor agent is blocked honestly, not report
   });
   const step = halted.steps.find((item) => item.id === implement!.id)!;
   expect(step.state).not.toBe('done');
-  if (step.state === 'blocked') expect(step.error ?? '').toMatch(/Cursor/i);
+  if (step.state === 'blocked') expect(step.error ?? '').toMatch(/GitHub Copilot/i);
   expect(halted.result?.outcome).not.toBe('verified');
 
   const cancel = await work<{ ok: boolean; spec?: Spec }>(page, 'workCancel', id);

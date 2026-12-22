@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { authorTestCase, caseSubject } from './caseAuthoring.js';
 import { parseFailureConfirmation, parseTestCaseDeleteRequest, parseTestCaseDescription, parseTestCasePriority, parseTestCaseRename, parseTestCaseRunRequest, renameTestCase, setTestCaseDescription, setTestCasePriority, testCaseExists } from './testLeadCommands.js';
@@ -33,7 +33,7 @@ import {
   addIndependentReview,
   classifyRepoChange,
   restartAfterApproval,
-  mapCursorCliLine,
+  mapCopilotCliLine,
   applyProposal,
   assembleContext,
   compactTechnicalEvents,
@@ -41,6 +41,7 @@ import {
   confirmInvestigationCause,
   confirmRepairReady,
   ensureWorkforceDepartments,
+  migrateWorkforceProviderDefaults,
   noteRepairJobFailed,
   noteRepairMerged,
   prepareRepairDispatch,
@@ -336,10 +337,10 @@ import {
   touchCtoConversation,
   type CtoConversation,
 } from './conversations.js';
-import { cursorInstallReport, type CursorInstallReport } from './cursorInstall.js';
+import { copilotInstallReport, type CopilotInstallReport } from './copilotInstall.js';
 import { cancelProviderExecution, executeMockProvider, listWorkforceProviders } from './providers.js';
 import { curatedProviderModels } from '../../shared/providerModelCatalog.js';
-import { ctoCliMode, cursorModelArg, killTree, listCursorModels, locateAgent, resolveAgentMode, resumeSessionId, runAgent, startAgentStream, type AgentChatMode, type AgentRunResult, type CursorModelOption, type StoredAgentSession } from './cursorAgent.js';
+import { ctoCliMode, copilotModelArg, killTree, listCopilotModels as listAvailableCopilotModels, locateCopilot, readCopilotUsageFile, resolveAgentMode, resumeSessionId, runCopilot, startCopilotStream, type AgentChatMode, type AgentRunResult, type CopilotModelOption, type StoredAgentSession } from './copilotAgent.js';
 import { demoLiveAiAllowed } from '../demoIsolation.js';
 import {
   buildEngineerCommitSubject,
@@ -393,7 +394,6 @@ export type LiveEngineeringPhase = {
   label: string;
   qaName?: string;
 };
-
 export function formatEngineeringPhaseLabel(phase: EngineeringRunPhase, qaName?: string): string {
   switch (phase) {
     case 'coding':
@@ -424,7 +424,7 @@ type Desk = {
     employeeId: string;
     title: string;
     supervisorId?: string;
-    /** Latest Cursor session activity line when this person is working. */
+    /** Latest GitHub Copilot session activity line when this person is working. */
     sessionLine?: string;
     /** Active engineering pipeline phase (e.g. coding, checking, qa_reviewing, auto_merging). */
     phase?: EngineeringRunPhase;
@@ -438,7 +438,7 @@ type Desk = {
     providerProcess: 'only-during-an-explicit-dispatch';
     cloud: 'not-claimed';
   };
-  cursor: CursorInstallReport;
+  copilot: CopilotInstallReport;
   engineering: {
     running: string[];
     queued: string[];
@@ -1008,7 +1008,7 @@ function desk(snapshot: WorkforceSnapshot, answer?: ReturnType<typeof explain>):
       });
       const resolvedSessionLine =
         liveConverse
-          ? liveConverse.line || sessionLine || 'Cursor agent is working…'
+          ? liveConverse.line || sessionLine || 'GitHub Copilot agent is working…'
           : qaEntry
             ? sessionLine || derived.note
             : awaitingQaTask || queuedTask
@@ -1041,7 +1041,7 @@ function desk(snapshot: WorkforceSnapshot, answer?: ReturnType<typeof explain>):
       providerProcess: 'only-during-an-explicit-dispatch',
       cloud: 'not-claimed',
     },
-    cursor: cursorInstallReport(),
+    copilot: copilotInstallReport(),
     engineering: {
       running: [...liveRuns.keys()],
       queued: orderedQueue.map((item) => item.taskId),
@@ -1093,7 +1093,7 @@ function credentialConfigured(providerId: string): boolean {
   }
 }
 
-/** Cursor chat ids per employee. A cache: losing it only starts a fresh conversation. */
+/** GitHub Copilot chat ids per employee. A cache: losing it only starts a fresh conversation. */
 function agentSessionsPath(): string {
   return path.join(app.getPath('userData'), 'workforce-agent-sessions.json');
 }
@@ -1146,7 +1146,7 @@ function clearEmployeeAgentSessions(employeeId: string): void {
   renameSyncWithRetry(temp, file);
 }
 
-/** Cursor sometimes glues sentence chunks: "working.Checking" → "working. Checking". */
+/** GitHub Copilot sometimes glues sentence chunks: "working.Checking" → "working. Checking". */
 function ensureSentenceSpacing(text: string): string {
   return text.replace(/([.!?])(?=["'”’)]*[A-Za-z])/g, '$1 ');
 }
@@ -1253,7 +1253,7 @@ You may also ask the owner to edit that JSON on disk; the next Workforce load re
 For engineering implementation work, either ask the CTO or write \`\`\`assignment blocks the same way the CTO does (Assignee Softeng). For wiki / vault knowledge work, write an \`\`\`assignment block with **Assignee: Knorator · Knowledge Curator (…id…)** so MMG delivers it to the Knowledge Curator tool-loop — never hand wiki articles to Softeng. When the Owner asks you to amend an existing Planned/queued Softeng task (or says not to create a new one), include \`TaskId: <id>\` from Current workforce so MMG updates that task in place — never emit a second block that duplicates the same work. Keep replies short. When a list or comparison is clearer, use Markdown: headings, **bold**, bullet lists, and a table with each row on its own line. Do not paste thinking or tool narration into the reply.`;
 
 const ENGINEER_RULES = `Rules:
-- Make the change completely. Follow the repository rules in .cursor/rules and AGENTS.md.
+- Make the change completely. Follow the repository rules in .github/copilot-instructions.md, AGENTS.md, and any applicable custom instructions.
 - Do not run npm install and do not change dependencies. node_modules is shared with the main copy.
 - Do not commit, push, merge, or switch branches. MMG commits your work.
 - Do not start the app, dev servers, or other long-running processes.
@@ -1413,7 +1413,7 @@ function isExecutiveOfficer(employee: Employee | undefined, snapshot?: Workforce
   return isChiefOfStaff(employee, snapshot) || isCtoRole(employee, snapshot);
 }
 
-/** Live Cursor converse: CTO, Chief of Staff, or anyone with delegate_task. */
+/** Live GitHub Copilot converse: CTO, Chief of Staff, or anyone with delegate_task. */
 function isCto(employee: Employee | undefined): boolean {
   return canDelegate(employee);
 }
@@ -1507,11 +1507,11 @@ let ctoChain: Promise<unknown> = Promise.resolve();
 const ctoTurns = new Map<string, { cancel: () => void; employeeId: string; line: string }>();
 /** Conversation ids currently being auto-resumed after a BCC restart (avoids double-kick). */
 const resumingCtoTurns = new Set<string>();
-/** Last auto-resume attempt per conversation — snapshot polls must not hammer Cursor. */
+/** Last auto-resume attempt per conversation — snapshot polls must not hammer GitHub Copilot. */
 const resumeAttemptAt = new Map<string, number>();
 const RESUME_RETRY_MS = 30_000;
 
-/** One CTO turn at a time, so two turns never resume the same Cursor chat together. */
+/** One CTO turn at a time, so two turns never resume the same GitHub Copilot chat together. */
 function serialCto<T>(job: () => Promise<T>): Promise<T> {
   const next = ctoChain.then(job, job);
   ctoChain = next.catch(() => undefined);
@@ -1562,7 +1562,7 @@ async function ctoTurn(ctoId: string, message: string, conversationId?: string, 
   if (conversationId) {
     ctoTurns.set(conversationId, {
       employeeId: ctoId,
-      line: mode === 'agent' ? 'Cursor agent started…' : mode === 'plan' ? 'Planning…' : 'Answering…',
+      line: mode === 'agent' ? 'GitHub Copilot agent started…' : mode === 'plan' ? 'Planning…' : 'Answering…',
       cancel: () => {
         cancelled = true;
         if (child) killTree(child);
@@ -1586,25 +1586,27 @@ async function ctoTurn(ctoId: string, message: string, conversationId?: string, 
     description: typeof message === 'string' ? message.slice(0, 400) : undefined,
     workKind: 'general',
     employee: actor,
-    dispatchRuntime: 'cursor',
+    dispatchRuntime: 'copilot',
   });
   if (!chatRoute.ok || chatRoute.blocked) {
-    return { ok: false, message: chatRoute.message ?? 'Model Router blocked this Cursor chat turn.' };
+    return { ok: false, message: chatRoute.message ?? 'Model Router blocked this GitHub Copilot chat turn.' };
   }
-  const model = cursorModelArg(
+  const model = copilotModelArg(
     chatRoute.mode === 'router'
       ? chatRoute.providerModelId
       : actor?.preferredModelId,
   );
-  const turn = (fresh: boolean) => runAgent({
+  const turn = (fresh: boolean) => runCopilot({
     prompt: `${fresh || testingContext ? `${brief}\n\n` : ''}${modeLine}\n\nCurrent workforce:\n${state}${testingContext ? `\n\n${testingContext}` : ''}\n\n${message}`,
     cwd: repoRoot(),
+    repositoryRoot: repoRoot(),
+    editing: false,
     mode: cliMode,
     resume: fresh ? undefined : resume,
     ...(model ? { model } : {}),
     onChild: (spawned) => {
       child = spawned;
-      setConverseSessionLine(conversationId, model ? `Cursor · ${model} working…` : 'Cursor agent is working…');
+      setConverseSessionLine(conversationId, model ? `GitHub Copilot · ${model} working…` : 'GitHub Copilot agent is working…');
       broadcast();
       if (cancelled) killTree(spawned);
     },
@@ -1620,8 +1622,8 @@ async function ctoTurn(ctoId: string, message: string, conversationId?: string, 
     }
     modelIntelligenceService.recordUsage({
       employeeId: actor?.id ?? ctoId,
-      providerId: 'cursor',
-      modelId: model || chatRoute.providerModelId || 'cursor-auto',
+      providerId: 'copilot',
+      modelId: model || chatRoute.providerModelId || 'copilot-auto',
       decisionId: chatRoute.decisionId,
       confidence: 'unknown',
       estimatedCostUsd: null,
@@ -1735,7 +1737,7 @@ function recordCtoReply(
       const text = cancelled ? 'Cancelled.' : result.message;
       pushWorkforceEvent(snapshot.events, event(
         org,
-        cancelled ? 'You cancelled this turn. Nothing further was sent.' : `I could not reach Cursor. ${result.message}`,
+        cancelled ? 'You cancelled this turn. Nothing further was sent.' : `I could not reach GitHub Copilot. ${result.message}`,
         cancelled ? 'status' : 'blocker',
         ctoId,
         conversationId,
@@ -2340,7 +2342,7 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
     workKind: start.workKind,
     employee: start.engineer,
     projectId: start.projectId,
-    dispatchRuntime: 'cursor',
+    dispatchRuntime: 'copilot',
   });
   if (!dispatchRoute.ok || dispatchRoute.blocked) {
     mutate((snapshot, org) => {
@@ -2371,7 +2373,7 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
   if (!workspace) workspace = await createWorkspace(repo, job.taskId, start.title, { criteria: start.criteria });
 
   const executionId = generateEntityId('WFEXEC');
-  const routedCursorModel = (() => {
+  const routedCopilotModel = (() => {
     const id = dispatchRoute.mode === 'router'
       ? (dispatchRoute.providerModelId ?? dispatchRoute.selectedModel?.providerModelId)
       : start.preferredModelId;
@@ -2387,8 +2389,8 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
       organizationId: org,
       assignmentTaskId: task.id,
       employeeId: start.engineerId,
-      providerId: dispatchRoute.providerId ?? 'cursor',
-      ...(routedCursorModel ? { modelId: routedCursorModel } : {}),
+      providerId: dispatchRoute.providerId ?? 'copilot',
+      ...(routedCopilotModel ? { modelId: routedCopilotModel } : {}),
       ...(workspace!.sessionId ? { sessionId: workspace!.sessionId } : {}),
       resumeRef: workspace!.branch,
       processState: 'working',
@@ -2399,14 +2401,15 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
     });
     setLifecycle(task, 'executing');
     const modeLabel = dispatchRoute.mode === 'router'
-      ? `Model Router → ${routedCursorModel ?? 'auto'}`
-      : (routedCursorModel ? `fixed ${routedCursorModel}` : 'Cursor default (auto)');
+      ? `Model Router → ${routedCopilotModel ?? 'auto'}`
+      : (routedCopilotModel ? `fixed ${routedCopilotModel}` : 'GitHub Copilot default (auto)');
     pushWorkforceEvent(snapshot.events, runEvent(org, `Started “${task.title}” on branch ${workspace!.branch} (${modeLabel}).`, 'status', start.engineerId, task.id, executionId));
   });
 
   const logDir = path.join(app.getPath('userData'), 'workforce-logs');
   fs.mkdirSync(logDir, { recursive: true });
   const logFile = path.join(logDir, `${executionId}.ndjson`);
+  const usageFile = path.join(logDir, `${executionId}.usage.json`);
   let buffered: Record<string, unknown>[] = [];
   let finalText = '';
   let lastMessage = '';
@@ -2439,10 +2442,13 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
     });
   };
   const timer = setInterval(flush, 2500);
-  const engineerModel = cursorModelArg(routedCursorModel);
-  const stream = startAgentStream({
+  const engineerModel = copilotModelArg(routedCopilotModel);
+  const stream = startCopilotStream({
     prompt: engineerPrompt({ title: start.title, criteria: start.criteria, branch: workspace.branch, feedback: job.feedback, resumed }),
     cwd: workspace.worktree,
+    repositoryRoot: repo,
+    editing: true,
+    usageFile,
     resume: resumed ? workspace.sessionId : undefined,
     ...(engineerModel ? { model: engineerModel } : {}),
     onLine: (line) => {
@@ -2454,13 +2460,17 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
         return;
       }
       if (typeof parsed.session_id === 'string') sessionId = parsed.session_id;
+      else if (typeof parsed.sessionId === 'string') sessionId = parsed.sessionId;
+      else if (parsed.session && typeof parsed.session === 'object' && typeof (parsed.session as { id?: unknown }).id === 'string') {
+        sessionId = (parsed.session as { id: string }).id;
+      }
       if (parsed.type === 'result' && typeof parsed.result === 'string' && !lastMessage) finalText = parsed.result.trim();
       if (parsed.type === 'assistant' && typeof parsed.model_call_id === 'string') {
         const content = (parsed.message as { content?: Array<{ text?: string }> } | undefined)?.content ?? [];
         const text = content.map((block) => block.text ?? '').join('').trim();
-        if (text) buffered.push({ kind: 'assistant_delta', source: 'cursor_cli', text: text.slice(0, 4000) });
+        if (text) buffered.push({ kind: 'assistant_delta', source: 'copilot_cli', text: text.slice(0, 4000) });
       }
-      for (const activity of mapCursorCliLine(parsed)) {
+      for (const activity of mapCopilotCliLine(parsed)) {
         if (activity.kind === 'assistant_delta' && activity.text?.trim()) {
           lastMessage = activity.text.trim();
           finalText = lastMessage;
@@ -2476,18 +2486,22 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
   }
   liveRuns.get(job.taskId)!.child = stream.child;
   const exit = await stream.done;
+  const copilotUsage = readCopilotUsageFile(usageFile);
   clearInterval(timer);
   flush();
   workspace = { ...workspace, ...(sessionId ? { sessionId } : {}) };
   saveWorkspace(workspace);
-  // Cursor CLI rarely reports tokens — record a run with unknown cost (never invent $0).
+  // GitHub Copilot CLI rarely reports tokens — record a run with unknown cost (never invent $0).
   modelIntelligenceService.recordUsage({
     employeeId: start.engineerId,
     taskId: job.taskId,
     executionId,
     decisionId: dispatchRoute.decisionId,
-    providerId: dispatchRoute.providerId ?? 'cursor',
-    modelId: routedCursorModel || dispatchRoute.providerModelId || 'cursor-auto',
+    providerId: dispatchRoute.providerId ?? 'copilot',
+    modelId: routedCopilotModel || dispatchRoute.providerModelId || 'copilot-auto',
+    promptTokens: copilotUsage?.inputTokens,
+    completionTokens: copilotUsage?.outputTokens,
+    totalTokens: (copilotUsage?.inputTokens ?? 0) + (copilotUsage?.outputTokens ?? 0) || undefined,
     confidence: 'unknown',
     estimatedCostUsd: null,
     workKind: start.workKind,
@@ -2529,10 +2543,10 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
       const task = snapshot.tasks.find((item) => item.id === job.taskId);
       if (task) setLifecycle(task, 'failed');
       finishExecution(snapshot, 'failed');
-      pushWorkforceEvent(snapshot.events, runEvent(org, `The Cursor agent stopped (exit ${exit.code}).${detail ? `\n${detail}` : ''}`, 'blocker', start.engineerId, job.taskId, executionId));
+      pushWorkforceEvent(snapshot.events, runEvent(org, `The GitHub Copilot agent stopped (exit ${exit.code}).${detail ? `\n${detail}` : ''}`, 'blocker', start.engineerId, job.taskId, executionId));
     });
     liveRuns.delete(job.taskId);
-    await reportToCto(job.taskId, `The Cursor agent stopped (exit ${exit.code}). ${detail}`);
+    await reportToCto(job.taskId, `The GitHub Copilot agent stopped (exit ${exit.code}). ${detail}`);
     return;
   }
 
@@ -2625,7 +2639,7 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
       if (task) setLifecycle(task, 'revision_required');
       finishExecution(snapshot, 'failed');
       for (const check of failed) {
-        pushWorkforceEvent(snapshot.events, runEvent(org, check.name, 'agent_activity', start.engineerId, job.taskId, executionId, { kind: 'terminal', source: 'cursor_cli', name: check.name, status: 'error', output: check.output }));
+        pushWorkforceEvent(snapshot.events, runEvent(org, check.name, 'agent_activity', start.engineerId, job.taskId, executionId, { kind: 'terminal', source: 'copilot_cli', name: check.name, status: 'error', output: check.output }));
       }
       pushWorkforceEvent(snapshot.events, runEvent(org, `${failed.map((check) => check.name).join(' and ')} failed. Sending the errors back to the engineer (fix ${rounds + 1} of 2).`, 'status', start.engineerId, job.taskId, executionId));
     });
@@ -2676,7 +2690,7 @@ async function runEngineerInner(job: EngineerJob): Promise<void> {
       finishExecution(snapshot, 'awaiting_approval', { evidenceRefs: [workspace!.branch] });
     }
     for (const check of checks) {
-      pushWorkforceEvent(snapshot.events, runEvent(org, check.name, 'agent_activity', start.engineerId, task.id, executionId, { kind: 'terminal', source: 'cursor_cli', name: check.name, status: check.ok ? 'completed' : 'error', output: check.output }));
+      pushWorkforceEvent(snapshot.events, runEvent(org, check.name, 'agent_activity', start.engineerId, task.id, executionId, { kind: 'terminal', source: 'copilot_cli', name: check.name, status: check.ok ? 'completed' : 'error', output: check.output }));
     }
     pushWorkforceEvent(snapshot.events, runEvent(
       org,
@@ -2784,7 +2798,7 @@ async function runQaGate(input: {
       organizationId: org,
       assignmentTaskId: input.taskId,
       employeeId: qaEngineer.id,
-      providerId: 'cursor',
+      providerId: 'copilot',
       resumeRef: input.workspace.branch,
       processState: 'working',
       duplicateGuard: `${input.taskId}:qa:${qaExecutionId}`,
@@ -2866,22 +2880,22 @@ async function runQaGate(input: {
     description: input.criteria,
     workKind: 'software',
     employee: qaEngineer,
-    dispatchRuntime: 'cursor',
+    dispatchRuntime: 'copilot',
   });
   if (!qaRoute.ok || qaRoute.blocked) {
-    const reason = qaRoute.message ?? 'Model Router blocked Cursor QA.';
+    const reason = qaRoute.message ?? 'Model Router blocked GitHub Copilot QA.';
     await holdForOwner({
       qaItem: {
         kind: QA_EVIDENCE_KIND,
         ref: qaEngineer.id,
-        note: `Failed (${qaName}): Model Router blocked Cursor QA — ${reason}`.slice(0, 1500),
+        note: `Failed (${qaName}): Model Router blocked GitHub Copilot QA — ${reason}`.slice(0, 1500),
         independent: true,
       },
       reasons: [reason],
       eventTitle: `QA could not start: ${reason}`,
       failed: true,
       report: [
-        'QA Model Router blocked the Cursor verification run.',
+        'QA Model Router blocked the GitHub Copilot verification run.',
         reason,
       ],
     });
@@ -2892,7 +2906,7 @@ async function runQaGate(input: {
       pushWorkforceEvent(snapshot.events, runEvent(org, warning, 'status', qaEngineer.id, input.taskId, qaExecutionId));
     });
   }
-  const qaModel = cursorModelArg(
+  const qaModel = copilotModelArg(
     qaRoute.mode === 'router'
       ? qaRoute.providerModelId
       : qaEngineer.preferredModelId,
@@ -2911,9 +2925,11 @@ async function runQaGate(input: {
 
   try {
     // Strictly read-only on the worktree (--mode ask: no file edits).
-    const result = await runAgent({
+    const result = await runCopilot({
       prompt,
       cwd: input.workspace.worktree,
+      repositoryRoot: repoRoot(),
+      editing: false,
       mode: 'ask',
       ...(qaModel ? { model: qaModel } : {}),
     });
@@ -2922,8 +2938,8 @@ async function runQaGate(input: {
       taskId: input.taskId,
       executionId: qaExecutionId,
       decisionId: qaRoute.decisionId,
-      providerId: 'cursor',
-      modelId: qaModel || qaRoute.providerModelId || 'cursor-auto',
+      providerId: 'copilot',
+      modelId: qaModel || qaRoute.providerModelId || 'copilot-auto',
       confidence: 'unknown',
       estimatedCostUsd: null,
       workKind: 'software',
@@ -3319,7 +3335,7 @@ async function reportToCto(taskId: string, report: string): Promise<void> {
   const ctoId = task?.assignment?.supervisorEmployeeId && isCto(snapshot.employees.find((item) => item.id === task.assignment?.supervisorEmployeeId))
     ? task.assignment.supervisorEmployeeId
     : snapshot.employees.find((item) => item.status === 'active' && isCto(item))?.id;
-  if (!task || !ctoId || !locateAgent()) return;
+  if (!task || !ctoId || !locateCopilot()) return;
   const engineer = personLabel(snapshot, snapshot.employees.find((item) => item.id === task.assignment?.assigneeEmployeeId), 'The engineer');
   const ownerRequests = snapshot.events
     .filter((item) => item.assignmentTaskId === taskId && item.category === 'instruction')
@@ -3361,11 +3377,11 @@ function recoverAfterRestart(): void {
     recovered = true;
     const toQueue: EngineerJob[] = [];
     let recoveredTasks: WorkforceTask[] = [];
-    const hasAgent = Boolean(locateAgent());
+    const hasAgent = Boolean(locateCopilot());
     mutate((snapshot, org) => {
       const workspaces = readWorkspaces();
       for (const execution of snapshot.executions) {
-        if (execution.providerId !== 'cursor' || execution.processState !== 'working' || liveRuns.has(execution.assignmentTaskId)) continue;
+        if (execution.providerId !== 'copilot' || execution.processState !== 'working' || liveRuns.has(execution.assignmentTaskId)) continue;
         const task = snapshot.tasks.find((item) => item.id === execution.assignmentTaskId);
         const workspace = workspaces[execution.assignmentTaskId];
         const branch = workspace?.branch;
@@ -3451,7 +3467,7 @@ function instructionAttachmentsFromDetail(detail?: string): Array<{
 
 /**
  * Phone/Desktop retried the same clientRequestId after the instruction was
- * persisted but before Cosner finished (screen-off, abort, Cursor blip, or a
+ * persisted but before Cosner finished (screen-off, abort, GitHub Copilot blip, or a
  * finally that used to wipe pending). Wait for any live turn, then resume so
  * recordCtoReply can still hand Softeng assignment fences.
  */
@@ -3626,7 +3642,7 @@ async function resumeOnePendingCtoTurn(pending: PendingCtoTurn): Promise<void> {
     try {
       const result = await ctoTurn(
         pending.employeeId,
-        // Re-attach the durable owner/dispatch message so a fresh Cursor session
+        // Re-attach the durable owner/dispatch message so a fresh GitHub Copilot session
         // cannot void the owner prompt or owed ```assignment fences.
         ctoTurnResumePrompt(pending.message),
         pending.conversationId,
@@ -3637,7 +3653,7 @@ async function resumeOnePendingCtoTurn(pending: PendingCtoTurn): Promise<void> {
           await finishResumedCtoTurn(pending, result);
           resumeAttemptAt.delete(pending.conversationId);
         }
-        // Transient Cursor failure: keep pending so a later snapshot can finish.
+        // Transient GitHub Copilot failure: keep pending so a later snapshot can finish.
         // Do not record a settling blocker that would void the owner prompt.
         return;
       }
@@ -3653,7 +3669,7 @@ async function resumeOnePendingCtoTurn(pending: PendingCtoTurn): Promise<void> {
 function resumePendingCtoTurnsIfNeeded(): void {
   if (isBranchPreviewMode()) return;
   const root = libraryService.getRoot();
-  if (!root || !locateAgent()) return;
+  if (!root || !locateCopilot()) return;
   const now = Date.now();
   for (const pending of listPendingCtoTurns(root)) {
     if (ctoTurns.has(pending.conversationId) || resumingCtoTurns.has(pending.conversationId)) continue;
@@ -3864,7 +3880,10 @@ function syncOrganizationFile(
     writeOrganizationFile(snapshot, org);
     return { snapshot };
   }
-  if (root) ensureWorkforceDepartments(root);
+  if (root) {
+    migrateWorkforceProviderDefaults(root);
+    ensureWorkforceDepartments(root);
+  }
   let mtime = 0;
   try {
     mtime = fs.statSync(file).mtimeMs;
@@ -4124,21 +4143,21 @@ export const workforceService = {
     return workforceBackgroundTick();
   },
 
-  /** Live Cursor CLI model catalogue for Organization / phone editors. */
-  async listCursorModels(): Promise<{ ok: true; models: CursorModelOption[] } | { ok: false; message: string }> {
+  /** Live GitHub Copilot CLI model catalogue for Organization / phone editors. */
+  async listCopilotModels(): Promise<{ ok: true; models: CopilotModelOption[] } | { ok: false; message: string }> {
     try {
-      const models = await listCursorModels();
+      const models = await listAvailableCopilotModels();
       return { ok: true, models };
     } catch (error) {
-      return { ok: false, message: error instanceof Error ? error.message : 'Could not list Cursor models.' };
+      return { ok: false, message: error instanceof Error ? error.message : 'Could not list GitHub Copilot models.' };
     }
   },
 
-  /** Model catalogue for any workforce provider (Cursor CLI, OpenAI, Anthropic, Gemini, Grok, Codex). */
-  async listProviderModels(providerId: string): Promise<{ ok: true; models: CursorModelOption[] } | { ok: false; message: string }> {
+  /** Model catalogue for any workforce provider (GitHub Copilot CLI, OpenAI, Anthropic, Gemini, Grok, Codex). */
+  async listProviderModels(providerId: string): Promise<{ ok: true; models: CopilotModelOption[] } | { ok: false; message: string }> {
     const id = String(providerId ?? '').trim().toLowerCase();
-    if (!id || id === 'cursor') {
-      return this.listCursorModels();
+    if (!id || id === 'copilot') {
+      return this.listCopilotModels();
     }
     const base = curatedProviderModels(id);
     // For OpenAI / compatible API providers, also merge any live models configured on matching AI connections.
@@ -4146,7 +4165,7 @@ export const workforceService = {
       const settings = loadSettings();
       const conns = Array.isArray(settings.aiConnections) ? settings.aiConnections : [];
       const seen = new Set(base.map((m) => m.id));
-      const merged: CursorModelOption[] = [...base];
+      const merged: CopilotModelOption[] = [...base];
       for (const conn of conns) {
         const modelId = String(conn.model ?? '').trim();
         if (modelId && !seen.has(modelId)) {
@@ -4169,7 +4188,7 @@ export const workforceService = {
     }
   },
 
-  /** A message to someone who can delegate goes to a live Cursor agent. Everyone else answers from records. */
+  /** A message to someone who can delegate goes to a live GitHub Copilot agent. Everyone else answers from records. */
   async converse(input: Record<string, unknown>): Promise<{ ok: true; desk: Desk; message?: string; reply?: string; focusEmployeeId?: string } | { ok: false; message: string }> {
     let loaded: ReturnType<typeof loadSnapshotSynced>;
     try {
@@ -4184,7 +4203,7 @@ export const workforceService = {
     const text = String(input.text ?? '').trim();
     const org = organizationId();
     // Softeng / non-delegate (including attachment-only) or chat amend commands use command → say.
-    if (!employee || !text || !org || caseSubject(text) || (isTestLeadRole(employee, loaded.snapshot) && (parseTestCaseRename(text) || parseTestCasePriority(text) || parseTestCaseDescription(text) || parseTestCaseRunRequest(text) || parseTestCaseDeleteRequest(text) || parseFailureConfirmation(text))) || parseChatAmendCommand(text) || !canDelegate(employee) || !locateAgent()) {
+    if (!employee || !text || !org || caseSubject(text) || (isTestLeadRole(employee, loaded.snapshot) && (parseTestCaseRename(text) || parseTestCasePriority(text) || parseTestCaseDescription(text) || parseTestCaseRunRequest(text) || parseTestCaseDeleteRequest(text) || parseFailureConfirmation(text))) || parseChatAmendCommand(text) || !canDelegate(employee) || !locateCopilot()) {
       return workforceService.command(input);
     }
 
@@ -4303,7 +4322,7 @@ export const workforceService = {
           conversation.id,
           originatingPrompt,
         );
-        // Durable reply is on disk — clear before chief-actions so reboot mid-approve does not re-ask Cursor.
+        // Durable reply is on disk — clear before chief-actions so reboot mid-approve does not re-ask GitHub Copilot.
         clearPendingCtoTurn(conversation.id, pending.turnId);
         return saved;
       });
@@ -4333,7 +4352,7 @@ export const workforceService = {
     }
   },
 
-  /** Software work for an engineer and executive planning for CoS/CTO run live through the Cursor agent. Marketing / knowledge / research / writing seats default to the provider tool-loop (including Marketing Manager with delegate_task). */
+  /** Software work for an engineer and executive planning for CoS/CTO run live through the GitHub Copilot agent. Marketing / knowledge / research / writing seats default to the provider tool-loop (including Marketing Manager with delegate_task). */
   async dispatch(input: Record<string, unknown>): Promise<{ ok: true; desk: Desk; message?: string; reply?: string; focusEmployeeId?: string } | { ok: false; message: string }> {
     const taskId = String(input.taskId ?? '');
     let snapshot: WorkforceSnapshot;
@@ -4361,13 +4380,13 @@ export const workforceService = {
         snapshot = loadSnapshot().snapshot;
       }
     }
-    const cursorAvailable = Boolean(locateAgent());
+    const copilotAvailable = Boolean(locateCopilot());
     const dispatchPath = resolveDispatchExecutionPath({
       toolLoopFlag: input.toolLoop === true,
       allowedCapabilities: owner?.allowedCapabilities,
       workKind: task?.assignment?.workKind,
       isExecutiveOfficer: isExecutiveOfficer(owner, snapshot) || (isTestLeadRole(owner, snapshot) && canDelegate(owner)),
-      cursorAgentAvailable: cursorAvailable,
+      copilotAvailable: copilotAvailable,
       softwareEngineerPathEligible: canRunCode(snapshot, task),
     });
     // Tool-loop seats (Marq / Knorator / Reach / …) — including when Phone omits toolLoop.
@@ -4384,7 +4403,7 @@ export const workforceService = {
       });
       if (!gate.ok) return gate;
     }
-    if (dispatchPath === 'executive_cursor' && task && owner) {
+    if (dispatchPath === 'executive_copilot' && task && owner) {
       mutate((current, org) => {
         const item = current.tasks.find((entry) => entry.id === taskId);
         if (!item) return;
@@ -4432,7 +4451,7 @@ export const workforceService = {
         };
       }
     }
-    if (!canRunCode(snapshot, task) || !locateAgent()) return workforceService.command(input);
+    if (!canRunCode(snapshot, task) || !locateCopilot()) return workforceService.command(input);
     if (liveRuns.has(taskId)) return { ok: true, desk: desk(snapshot), message: 'This assignment is already running.' };
     const lifecycle = task!.assignment?.lifecycle;
     if (lifecycle === 'awaiting_review') return { ok: true, desk: desk(snapshot), message: 'This work is waiting for your review. Approve it, request changes, or discard it.' };
@@ -4933,7 +4952,7 @@ export const workforceService = {
           intent.state = 'delivered';
           intent.providerReceivedAt = now;
           intent.updatedAt = now;
-          intent.note = 'Delivered. The Cursor agent restarted its turn with this instruction.';
+          intent.note = 'Delivered. The GitHub Copilot agent restarted its turn with this instruction.';
         }
       }
     });
@@ -6281,7 +6300,7 @@ export const workforceService = {
       if (Array.isArray(input.allowedCapabilities)) employee.allowedCapabilities = input.allowedCapabilities.map(String);
       if (Array.isArray(input.standingAuthority)) employee.standingAuthority = input.standingAuthority.map(String);
       if (input.preferredProviderId === null || input.preferredProviderId === '') {
-        delete employee.preferredProviderId;
+        employee.preferredProviderId = 'copilot';
       } else if (typeof input.preferredProviderId === 'string') {
         employee.preferredProviderId = input.preferredProviderId;
       }
@@ -7384,13 +7403,18 @@ export const workforceService = {
     const task = snapshot.tasks.find((item) => item.id === input.taskId);
     const assignee = snapshot.employees.find((item) => item.id === task?.assignment?.assigneeEmployeeId);
     if (!task || !assignee) return { ok: false, message: 'Assignment or assignee is missing.' };
+    if (!assignee.preferredProviderId?.trim() || assignee.preferredProviderId === 'cursor') {
+      assignee.preferredProviderId = 'copilot';
+    }
     const settings = loadSettings();
     const mockMode = (process.env.MMG_E2E_AI_MOCK === '1' && typeof process.env.MMG_E2E_LIBRARY_ROOT === 'string')
       || !demoLiveAiAllowed();
     const effectiveMode = modelIntelligenceService.effectiveModeForEmployee(assignee);
     const hasPreferredProvider = Boolean(assignee.preferredProviderId?.trim());
     const useProviderAgnosticRouter = effectiveMode === 'router' && !hasPreferredProvider;
-    const routerDispatchRuntime = 'openai_compatible' as const;
+    const routerDispatchRuntime = assignee.preferredProviderId === 'copilot'
+      ? 'copilot' as const
+      : 'openai_compatible' as const;
 
     let routedProviderId: string | undefined;
     let adaptiveRoute: Awaited<ReturnType<typeof modelIntelligenceService.resolveForDispatchWithJev>> | undefined;
@@ -7646,7 +7670,7 @@ export const workforceService = {
         workKind: task.assignment?.workKind,
         employee: assignee,
         projectId: task.projectId,
-        dispatchRuntime: 'openai_compatible',
+        dispatchRuntime: routerDispatchRuntime,
       });
       if (!adaptiveRoute.ok || adaptiveRoute.blocked) {
         pushWorkforceEvent(snapshot.events, {
@@ -7751,7 +7775,35 @@ export const workforceService = {
     }> = [];
     const mediaImageErrors: string[] = [];
     let submitMediaImageCalls = 0;
-    const loop = await runToolLoop({
+    const loop = selected.kind === 'copilot'
+      ? await runCopilot({
+        prompt: `${system}\n\n${context.text}\n\nRequest: ${typeof input.prompt === 'string' ? input.prompt : task.title}\n\nReturn a concise final answer. Do not edit files or run mutating commands; all deliverables remain pending human review.`,
+        cwd: libraryRoot,
+        repositoryRoot: repoRoot(),
+        editing: false,
+        mode: 'ask',
+        model: assignee.preferredModelId,
+      }).then((result) => {
+        completions += 1;
+        return result.ok
+          ? {
+            ok: true as const,
+            answer: result.text,
+            changeSet: undefined,
+            events: [{
+              kind: 'answer' as const,
+              title: result.text,
+              detail: undefined,
+            }],
+          }
+          : {
+            ok: false as const,
+            message: result.message,
+            changeSet: undefined,
+            events: [] as Array<{ kind: 'answer'; title: string; detail?: unknown }>,
+          };
+      })
+      : await runToolLoop({
       system,
       user: `${context.text}\n\nRequest: ${typeof input.prompt === 'string' ? input.prompt : task.title}`,
       view: { pages, sources, extracted: new Map() },
@@ -8996,13 +9048,13 @@ export const workforceService = {
       sessionId: selected.kind === 'mock' ? `mock-${executionId}` : undefined,
       processState: effectiveLoopOk ? 'awaiting_approval' : 'failed',
       duplicateGuard: `${task.id}:${task.assignment?.objectiveHash ?? task.title}`,
-      liveVerified: selected.kind === 'openai_compatible' && effectiveLoopOk,
+      liveVerified: selected.kind !== 'mock' && effectiveLoopOk,
       missingTelemetry: selected.kind === 'mock' ? ['No live provider was called.'] : [],
       usage: {
         ...(totalTokens > 0 ? { tokens: totalTokens } : {}),
         ...(hasReportedCost ? { reportedCost: reportedCostUsd } : {}),
         costPrecision: hasReportedCost ? 'reported' : (adaptiveRoute.decision.expectedCostUsd !== null ? 'estimated' : 'unknown'),
-        billingKind: selected.kind === 'openai_compatible' ? 'metered' : 'unknown',
+        billingKind: selected.kind === 'copilot' ? 'subscription' : selected.kind === 'openai_compatible' ? 'metered' : 'unknown',
       },
     });
     modelIntelligenceService.recordOutcome({
@@ -9019,7 +9071,7 @@ export const workforceService = {
       completionTokens,
       latencyMs: Date.now() - loopStarted,
       reportedCostUsd: hasReportedCost ? reportedCostUsd : undefined,
-      verificationOutcome: selected.kind === 'openai_compatible' && effectiveLoopOk ? 'verified_success' : effectiveLoopOk ? 'unverified' : 'failed',
+      verificationOutcome: selected.kind !== 'mock' && effectiveLoopOk ? 'verified_success' : effectiveLoopOk ? 'unverified' : 'failed',
     });
     const usageConfidence = totalTokens > 0
       ? (hasReportedCost ? 'measured' as const : 'estimated' as const)
@@ -9158,7 +9210,7 @@ export const workforceService = {
       focusEmployeeId: assignee.id,
       executionId,
       loopOk: effectiveLoopOk,
-      liveProvider: selected.kind === 'openai_compatible',
+      liveProvider: selected.kind !== 'mock',
       modelCalls: selected.kind === 'mock' ? 0 : completions,
       ...(hasReportedCost ? { reportedCostUsd } : {}),
       ...(effectiveLoopOk && loop.ok && loop.answer ? { reply: loop.answer } : {}),
@@ -9339,9 +9391,8 @@ function staffFromTemplate(
     ...(reportsTo ? { reportsToEmployeeId: reportsTo } : {}),
     actorKind: 'virtual',
     status: 'active',
-    ...(templateKey === 'test_lead'
-      ? { preferredProviderId: 'cursor', modelSelection: 'fixed' as const }
-      : { modelSelection: 'router' as const }),
+    preferredProviderId: template.defaultProviderId ?? 'copilot',
+    modelSelection: 'router',
     allowedCapabilities: template.requiredCapabilities,
     ...(templateKey === 'cto' ? { standingAuthority: ['delegate_task', 'prepare_draft'] } : {}),
     ...(templateKey === 'test_lead' ? { standingAuthority: ['delegate_task'] } : {}),

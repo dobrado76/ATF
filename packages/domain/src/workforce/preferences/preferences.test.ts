@@ -154,7 +154,7 @@ describe('User Intent & Preference Intelligence', () => {
     const seeds = latentNeedsFromSignals({
       now: NOW,
       repeatedManualTitles: ['Tidy inbox', 'Tidy inbox again', 'Tidy inbox copy'],
-      unresolvedLimitations: ['Engineer queue cannot run without the Cursor CLI installed.'],
+      unresolvedLimitations: ['Engineer queue cannot run without the GitHub Copilot CLI installed.'],
     });
     const proposed = proposeLatentNeeds(store, seeds, { id: (i) => `NEED-${i}`, now: NOW });
     store = proposed.store;

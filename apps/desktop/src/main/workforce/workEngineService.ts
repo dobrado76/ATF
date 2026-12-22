@@ -213,7 +213,7 @@ async function executeEngineer(spec: WorkSpecification, step: WorkStep, taskId: 
   }
   return {
     state: 'blocked',
-    error: `No isolated engineering workspace started (${result.message ?? 'no Cursor agent'}). Install the Cursor CLI for software employees, then retry this step.`,
+    error: `No isolated engineering workspace started (${result.message ?? 'no GitHub Copilot agent'}). Install the GitHub Copilot CLI for software employees, then retry this step.`,
   };
 }
 

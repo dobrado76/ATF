@@ -78,6 +78,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
   const routed = {
     actorKind: 'virtual' as const,
     status: 'active' as const,
+    preferredProviderId: 'copilot',
     modelSelection: 'router' as const,
   };
   fs.mkdirSync(path.join(root, 'workforce'), { recursive: true });
@@ -188,7 +189,7 @@ export function initLibrary(options: InitLibraryOptions): { root: string; librar
           unitId: managementUnitId,
           actorKind: 'virtual' as const,
           status: 'active' as const,
-          preferredProviderId: 'cursor',
+          preferredProviderId: 'copilot',
           modelSelection: 'fixed' as const,
           allowedCapabilities: ['plan', 'delegate', 'review'],
           standingAuthority: ['delegate_task'],

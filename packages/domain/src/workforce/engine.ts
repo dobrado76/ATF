@@ -83,7 +83,7 @@ export type Employee = {
   preferredProviderId?: string;
   preferredModelId?: string;
   /**
-   * `fixed` (default) uses preferredModelId / Cursor auto.
+   * `fixed` (default) uses preferredModelId / Copilot auto.
    * `router` resolves a model per dispatch via Model Intelligence.
    */
   modelSelection?: 'fixed' | 'router';
@@ -1018,18 +1018,9 @@ export function routeProvider(input: {
   if (preferred?.available && covers(preferred, input.requiredCapabilities)) {
     return { ok: true, providerId: preferred.id };
   }
-  const fallback = input.providers.find((provider) => provider.id === input.employee.fallbackProviderId);
-  if (fallback) {
-    if (fallback.billing === 'metered' && !input.allowPaidFallback) {
-      return { ok: false, message: 'Paid fallback is not authorized.' };
-    }
-    if (!fallback.available || !covers(fallback, input.requiredCapabilities)) {
-      return { ok: false, message: 'Fallback provider cannot meet the required capabilities.' };
-    }
-    return { ok: true, providerId: fallback.id };
-  }
-  if (input.allowImplicit === false) {
-    if (!input.employee.preferredProviderId) return { ok: false, message: 'No provider is configured for this employee.' };
+  // Workforce never silently changes providers. A fallback ID remains descriptive
+  // until the owner explicitly updates the employee's preferred provider.
+  if (input.employee.preferredProviderId) {
     if (preferred?.available) {
       const missing = input.requiredCapabilities.filter((cap) => !preferred.capabilities.includes(cap));
       if (missing.length > 0) {
@@ -1040,6 +1031,9 @@ export function routeProvider(input: {
       }
     }
     return { ok: false, message: 'The configured provider is not available. No other provider was selected.' };
+  }
+  if (input.allowImplicit === false) {
+    return { ok: false, message: 'No provider is configured for this employee.' };
   }
   const eligible = input.providers.find(
     (provider) => provider.available && provider.billing !== 'metered' && covers(provider, input.requiredCapabilities),

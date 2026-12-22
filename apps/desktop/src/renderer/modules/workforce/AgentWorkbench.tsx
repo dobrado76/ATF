@@ -120,12 +120,13 @@ type ThreadEvent = {
   artifactRefs?: string[];
 };
 
-type CursorReport = {
-  agentCliOnPath: boolean;
-  sdkInstalledInApp: boolean;
-  apiKeyPresent: boolean;
-  liveSession: boolean;
-  unavailable: string[];
+type CopilotReport = {
+  cliOnPath: boolean;
+  version?: string;
+  authStatus: 'verified' | 'unknown' | 'configured-via-environment';
+  authenticated: boolean;
+  blockedReason?: string;
+  loginCommand: 'copilot login';
 };
 
 type Props = {
@@ -138,7 +139,7 @@ type Props = {
   intents: Intent[];
   openTask?: { id: string; title: string; assignment?: { lifecycle?: string } };
   peers: Array<{ id: string; title: string; presence: string }>;
-  cursor?: CursorReport;
+  copilot?: CopilotReport;
   sending: boolean;
   /** True while an employee turn is in flight (thinking/pending). Never locks Send. */
   thinking?: boolean;
@@ -210,7 +211,7 @@ function readActivity(detail?: string): Activity | null {
   }
 }
 
-/** Cursor sometimes glues sentence chunks: "working.Checking" → "working. Checking". */
+/** Copilot sometimes glues sentence chunks: "working.Checking" → "working. Checking". */
 function ensureSentenceSpacing(text: string): string {
   return text.replace(/([.!?])(?=["'”’)]*[A-Za-z])/g, '$1 ');
 }
@@ -498,7 +499,7 @@ const AgentSessionPanelInner = memo(function AgentSessionPanelInner({
   modelId,
   modelSelection,
   events,
-  cursor,
+  copilot,
   liveRun = false,
   hiddenTypes = [],
 }: {
@@ -506,7 +507,7 @@ const AgentSessionPanelInner = memo(function AgentSessionPanelInner({
   modelId?: string;
   modelSelection?: 'fixed' | 'router';
   events: ThreadEvent[];
-  cursor?: CursorReport;
+  copilot?: CopilotReport;
   liveRun?: boolean;
   hiddenTypes?: SessionFilterKey[];
 }) {
@@ -622,8 +623,10 @@ const AgentSessionPanelInner = memo(function AgentSessionPanelInner({
         <span className="agent-session-status">
           {liveRun ? 'Live run' : activities.length ? `${activities.length} recent step${activities.length === 1 ? '' : 's'}` : 'Idle'}
         </span>
-        <span className="agent-session-pill" title={cursor?.agentCliOnPath ? 'Cursor CLI installed (uses `agent login`).' : 'Cursor CLI not found.'}>
-          {cursor?.agentCliOnPath ? 'Cursor CLI' : 'No CLI'}
+        <span className="agent-session-pill" title={copilot?.blockedReason ?? (copilot?.cliOnPath ? 'GitHub Copilot CLI installed. Login is validated at dispatch.' : 'GitHub Copilot CLI not found.')}>
+          {copilot?.cliOnPath
+            ? `GitHub Copilot CLI${copilot.version ? ` ${copilot.version}` : ''} · ${copilot.authenticated ? 'logged in' : 'login unverified'}`
+            : 'Copilot CLI missing'}
         </span>
         <span
           className="agent-session-pill"
@@ -631,11 +634,11 @@ const AgentSessionPanelInner = memo(function AgentSessionPanelInner({
             ? 'Model Router resolves a catalog model per dispatch via Model Intelligence. Change mode in Organization.'
             : modelId
               ? `This employee’s preferred model (${modelId}). Change it in Organization.`
-              : 'No preferred model set — Cursor uses the account default (auto). Set one in Organization.'}
+              : 'No preferred model set — GitHub Copilot uses the account default (auto). Set one in Organization.'}
         >
           {modelSelection === 'router'
             ? (modelId ? `Model Router · ${modelId}` : 'Model Router')
-            : (modelId ? modelId : 'Cursor default (auto)')}
+            : (modelId ? modelId : 'GitHub Copilot default (auto)')}
         </span>
       </div>
       {activities.length === 0 ? (
@@ -665,7 +668,7 @@ export function AgentSessionPanel(props: {
   modelId?: string;
   modelSelection?: 'fixed' | 'router';
   events: ThreadEvent[];
-  cursor?: CursorReport;
+  copilot?: CopilotReport;
   liveRun?: boolean;
   hiddenTypes?: SessionFilterKey[];
 }) {

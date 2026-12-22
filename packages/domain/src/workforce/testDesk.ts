@@ -121,50 +121,55 @@ function addSeat(
     ...(org.organizationId ? { organizationId: org.organizationId } : {}),
     actorKind: 'virtual',
     status: 'active',
+    preferredProviderId: 'copilot',
     modelSelection: 'router',
     allowedCapabilities: input.allowedCapabilities,
   }];
   return true;
 }
 
-/** Test Lead uses Cursor with no pinned model (account default). Everyone else uses Model Router with no pinned provider. */
+/**
+ * Existing libraries migrate Cursor's implicit default to Copilot. Explicit
+ * non-Copilot pins (for example LM Studio testing) remain untouched.
+ */
 function applyEmployeeModelPolicy(org: OrgFile, leadId: string): boolean {
   let changed = false;
   for (const employee of org.employees ?? []) {
     if (!employee.id) continue;
-    if (employee.id === leadId) {
+    const isLead = employee.id === leadId;
+    if (isLead) {
       if (employee.standingAuthority === undefined) {
         employee.standingAuthority = ['delegate_task'];
         changed = true;
       }
-      if (employee.preferredProviderId !== 'cursor') {
-        employee.preferredProviderId = 'cursor';
-        changed = true;
-      }
-      if (employee.preferredModelId) {
-        delete employee.preferredModelId;
-        changed = true;
-      }
-      if (employee.modelSelection === 'router') {
-        delete employee.modelSelection;
-        changed = true;
-      }
-      continue;
     }
-    if (employee.modelSelection !== 'router') {
-      employee.modelSelection = 'router';
+    const provider = employee.preferredProviderId?.trim();
+    if (!provider || provider === 'cursor') {
+      employee.preferredProviderId = 'copilot';
       changed = true;
     }
-    if (employee.preferredProviderId) {
-      delete employee.preferredProviderId;
-      changed = true;
-    }
-    if (employee.preferredModelId) {
-      delete employee.preferredModelId;
+    if (!employee.modelSelection) {
+      employee.modelSelection = isLead ? 'fixed' : 'router';
       changed = true;
     }
   }
   return changed;
+}
+
+export function migrateWorkforceProviderDefaults(libraryRoot: string): { changed: boolean } {
+  const org = readOrg(libraryRoot);
+  if (!org) return { changed: false };
+  let changed = false;
+  for (const employee of org.employees ?? []) {
+    if (employee.actorKind === 'human') continue;
+    const provider = employee.preferredProviderId?.trim();
+    if (!provider || provider === 'cursor') {
+      employee.preferredProviderId = 'copilot';
+      changed = true;
+    }
+  }
+  if (changed) atomicWriteText(organizationPath(libraryRoot), serializeCanonicalJson(org));
+  return { changed };
 }
 
 /**

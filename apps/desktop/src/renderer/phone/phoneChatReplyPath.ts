@@ -15,7 +15,7 @@ export {
 /** How often PhoneConversation reloads the desk while a say is in flight. */
 export const PHONE_CHAT_POLL_MS = PHONE_PRESENCE_BUSY_POLL_MS;
 
-/** Live Cursor turns can outlast the default invoke timeout (queue + model). */
+/** Live GitHub Copilot turns can outlast the default invoke timeout (queue + model). */
 export const PHONE_SAY_TIMEOUT_MS = 15 * 60 * 1000;
 
 export const PHONE_DEFAULT_INVOKE_TIMEOUT_MS = 45_000;

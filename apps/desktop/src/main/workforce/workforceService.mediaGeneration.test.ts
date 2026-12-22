@@ -57,10 +57,7 @@ function openLibrary(): void {
   if (!opened.ok) throw new Error(opened.error);
 }
 
-/**
- * Libraries with a Test Lead put every other seat on Model Router with no pinned provider,
- * so the Graphic Designer is routed through the catalog. Seed one callable OpenAI chat model.
- */
+/** Seed one callable model for the Graphic Designer's explicit OpenAI pin. */
 function seedOpenAiCatalog(root: string): void {
   const now = new Date().toISOString();
   const published = Object.fromEntries(
@@ -149,6 +146,13 @@ function staffGraphicDesigner(): string {
   const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string; unitId: string; title: string }> } }).snapshot.employees
     .find((employee) => employee.unitId === unitId && employee.title === 'Graphic Designer')?.id ?? '';
   if (!employeeId) throw new Error('Graphic Designer was not staffed.');
+  const updated = workforceService.command({
+    action: 'updateEmployee',
+    employeeId,
+    preferredProviderId: 'openai',
+    modelSelection: 'router',
+  });
+  if (!updated.ok) throw new Error(updated.message);
   return employeeId;
 }
 

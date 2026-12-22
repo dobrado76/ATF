@@ -159,11 +159,15 @@ export function exposeSkill(input: {
   skill: ResolvedSkill;
   workspaceRoot: string;
 }): { exposure: 'native_link' | 'context'; path?: string; note: string } {
-  const native = input.providerId === 'cursor' || input.providerId === 'claude_code' || input.providerId === 'codex';
+  const native = input.providerId === 'copilot' || input.providerId === 'claude_code' || input.providerId === 'codex';
   if (!native) {
     return { exposure: 'context', note: 'The skill text is included in the assignment context. No native skill directory was loaded.' };
   }
-  const folder = input.providerId === 'claude_code' ? '.claude/skills' : input.providerId === 'codex' ? '.codex/skills' : '.cursor/skills';
+  const folder = input.providerId === 'claude_code'
+    ? '.claude/skills'
+    : input.providerId === 'codex'
+      ? '.codex/skills'
+      : '.github/skills';
   const link = path.join(input.workspaceRoot, folder, input.skill.skillId);
   fs.mkdirSync(path.dirname(link), { recursive: true });
   if (!fs.existsSync(link)) {

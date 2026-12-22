@@ -1,4 +1,5 @@
 import type { BillingKind } from '@mmg/domain/workforce';
+import { copilotInstallReport } from './copilotInstall.js';
 
 export type WorkforceProviderReport = {
   id: string;
@@ -19,13 +20,13 @@ export type WorkforceExecutionEvent = {
 
 const CATALOG: WorkforceProviderReport[] = [
   {
-    id: 'cursor',
+    id: 'copilot',
     billing: 'subscription',
     capabilities: ['code', 'tests', 'plan', 'sessions', 'delegate', 'operations', 'review', 'writing', 'marketing', 'research', 'knowledge', 'knowledge-wiki', 'design', 'media', 'image'],
     available: true,
     liveVerified: false,
     missingTelemetry: ['assistant_stream', 'tool_call', 'file_diff', 'terminal_output', 'usage', 'permission_request'],
-    note: 'No Cursor session is attached. A dispatch records a mock execution and does not stream tool calls, diffs, or terminal output.',
+    note: 'Uses the installed GitHub Copilot CLI. Authentication is validated at dispatch; the binary alone is not proof of login.',
     runtime: 'coding',
   },
   {
@@ -91,7 +92,7 @@ const CATALOG: WorkforceProviderReport[] = [
   {
     id: 'lm_studio',
     billing: 'local',
-    capabilities: ['writing'],
+    capabilities: ['writing', 'marketing', 'research', 'operations', 'review', 'plan', 'computer_use'],
     available: true,
     liveVerified: false,
     missingTelemetry: ['file_changed', 'command_started', 'test_result'],
@@ -101,7 +102,14 @@ const CATALOG: WorkforceProviderReport[] = [
 ];
 
 export function listWorkforceProviders(): WorkforceProviderReport[] {
-  return CATALOG.map((provider) => ({ ...provider, capabilities: [...provider.capabilities], missingTelemetry: [...provider.missingTelemetry] }));
+  const copilot = copilotInstallReport();
+  return CATALOG.map((provider) => ({
+    ...provider,
+    available: provider.id === 'copilot' ? copilot.cliOnPath : provider.available,
+    capabilities: [...provider.capabilities],
+    missingTelemetry: [...provider.missingTelemetry],
+    note: provider.id === 'copilot' && copilot.blockedReason ? copilot.blockedReason : provider.note,
+  }));
 }
 
 export function validateProviderConnection(input: {
@@ -111,6 +119,17 @@ export function validateProviderConnection(input: {
 }): { ok: boolean; liveVerified: false; message: string } {
   const provider = CATALOG.find((item) => item.id === input.providerId);
   if (!provider) return { ok: false, liveVerified: false, message: `Unknown provider ${input.providerId}.` };
+  if (input.providerId === 'copilot') {
+    const status = copilotInstallReport();
+    if (!status.cliOnPath) {
+      return { ok: false, liveVerified: false, message: status.blockedReason ?? 'GitHub Copilot CLI is not installed.' };
+    }
+    return {
+      ok: false,
+      liveVerified: false,
+      message: status.blockedReason ?? 'GitHub Copilot login is unverified until a live dispatch succeeds.',
+    };
+  }
   if (input.live && !input.hasCredential && provider.billing !== 'local') {
     return { ok: false, liveVerified: false, message: `${provider.id} rejected the connection. No credential is stored, and nothing was sent.` };
   }

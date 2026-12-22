@@ -108,7 +108,7 @@ describe('institutional evolution & succession', () => {
     const protectedProposal = {
       ...proposal,
       protectAssignmentIds: ['task-critical-1'],
-      workforceOps: [modelReplacementOp(fx.primaryId, 'cursor', 'gpt-y')],
+      workforceOps: [modelReplacementOp(fx.primaryId, 'copilot', 'gpt-y')],
     };
     expect(guardAgainstOrphans({
       proposal: protectedProposal,

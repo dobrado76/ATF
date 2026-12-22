@@ -11,19 +11,19 @@ import type {
 } from './types.js';
 
 /** Which runtime will execute the dispatch — constrains eligible catalog models. */
-export type DispatchRuntime = 'cursor' | 'openai_compatible' | 'image_generation' | 'auto';
+export type DispatchRuntime = 'copilot' | 'openai_compatible' | 'image_generation' | 'auto';
 
 export type ResolveForDispatchInput = {
   mode: ModelSelectionMode;
-  /** Employee preferred / pinned provider model id (Cursor CLI id or API model id). */
+  /** Employee preferred / pinned provider model id (GitHub Copilot CLI id or API model id). */
   preferredModelId?: string;
   /** Catalog entry id when already resolved. */
   preferredModelEntryId?: string;
   fallbackModelEntryId?: string;
   requireImageCapable?: boolean;
   /**
-   * When `cursor`, only coding_agent / Cursor catalog entries are eligible
-   * (Softeng engineer / QA / CTO Cursor CLI paths). Never pass a non-Cursor id to `--model`.
+   * When `copilot`, only coding-agent / Copilot catalog entries are eligible
+   * (engineering, QA and executive CLI paths). Never pass another provider's id to `--model`.
    */
   dispatchRuntime?: DispatchRuntime;
   /** Prefer this provider when filtering (e.g. employee.preferredProviderId). */
@@ -127,7 +127,7 @@ export function isNonToolLoopModel(entry: ModelRegistryEntry): boolean {
   if (entry.metadata?.modalities?.textOut === false) return true;
   if (entry.runtimeCompatibility.some((cap) => NON_TOOL_LOOP_RUNTIMES.has(cap))) return true;
   if (
-    !isCursorCodingAgentModel(entry)
+    !isCopilotCodingAgentModel(entry)
     && !entry.runtimeCompatibility.includes('openai_compatible')
     && !entry.runtimeCompatibility.includes('tool_loop')
   ) {
@@ -182,8 +182,8 @@ export function imageGenerationModelQualityPrior(entry: ModelRegistryEntry): num
   return 72;
 }
 
-export function isCursorCodingAgentModel(entry: ModelRegistryEntry): boolean {
-  if (entry.provider === 'cursor') return true;
+export function isCopilotCodingAgentModel(entry: ModelRegistryEntry): boolean {
+  if (entry.provider === 'copilot') return true;
   return entry.runtimeCompatibility.includes('coding_agent')
     || entry.runtimeCompatibility.includes('native_cli');
 }
@@ -201,8 +201,8 @@ export function filterCandidatesForDispatch(
 
   if (runtime === 'image_generation') {
     list = list.filter(isImageGenerationModel);
-  } else if (runtime === 'cursor') {
-    list = list.filter((e) => isCursorCodingAgentModel(e) && !isNonToolLoopModel(e));
+  } else if (runtime === 'copilot') {
+    list = list.filter((e) => isCopilotCodingAgentModel(e) && !isNonToolLoopModel(e));
     if (opts?.requireImageCapable) {
       list = list.filter(isImageCapableModel);
     }
@@ -231,7 +231,7 @@ export function filterCandidatesForDispatch(
   }
 
   const preferred = opts?.preferredProviderId?.trim().toLowerCase();
-  if (preferred && preferred !== 'mock' && runtime !== 'cursor') {
+  if (preferred && preferred !== 'mock' && runtime !== 'copilot') {
     const narrowed = list.filter((e) => String(e.provider).toLowerCase() === preferred);
     if (narrowed.length) list = narrowed;
   }
@@ -252,7 +252,7 @@ export function assessmentForDispatchRuntime(
   assessment: TaskAssessment,
   dispatchRuntime?: DispatchRuntime,
 ): TaskAssessment {
-  if (dispatchRuntime === 'cursor') {
+  if (dispatchRuntime === 'copilot') {
     const required = new Set(assessment.requiredRuntimeCapabilities);
     required.add('coding_agent');
     required.delete('openai_compatible');
@@ -277,7 +277,7 @@ export function assessmentForDispatchRuntime(
 
 /**
  * Resolve which model a dispatch should use.
- * Fixed mode short-circuits to the preferred pin (or Cursor auto when empty).
+ * Fixed mode short-circuits to the preferred pin (or Copilot auto when empty).
  * Router mode runs selectAdaptiveModel and fails closed when nothing is eligible.
  * Level-5 / unknown-price rules are unchanged (enforced inside selectAdaptiveModel).
  */
@@ -394,11 +394,11 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
     }
 
     if (
-      input.dispatchRuntime === 'cursor'
+      input.dispatchRuntime === 'copilot'
       && preferredId
       && preferredId !== 'auto'
       && entry
-      && !isCursorCodingAgentModel(entry)
+      && !isCopilotCodingAgentModel(entry)
     ) {
       const decision: RoutingDecisionRecord = {
         id: input.decisionId,
@@ -413,7 +413,7 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
         candidatesEvaluated: [],
         policyResolvedFrom: input.resolvedFrom,
         preferenceUsed: input.policy.preference,
-        explanation: `Fixed model “${preferredId}” is not a Cursor coding-agent model; pick a Cursor CLI model or switch to Model Router.`,
+        explanation: `Fixed model “${preferredId}” is not a Copilot coding-agent model; pick a GitHub Copilot CLI model or switch to Model Router.`,
         decidedAt: now,
       };
       return {
@@ -433,7 +433,7 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
       taskTitle: input.taskTitle,
       tier: assessment.recommendedTier,
       selectedModelId: entry?.id,
-      providerId: entry?.provider ?? (input.dispatchRuntime === 'cursor' ? 'cursor' : undefined),
+      providerId: entry?.provider ?? (input.dispatchRuntime === 'copilot' ? 'copilot' : undefined),
       providerModelId: entry?.providerModelId ?? preferredId,
       endpoint: entry?.endpoint,
       expectedSuccessProb: 1,
@@ -454,7 +454,7 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
       ok: true,
       blocked: false,
       modelId: entry?.id ?? preferredId,
-      providerId: entry?.provider ?? (input.dispatchRuntime === 'cursor' ? 'cursor' : undefined),
+      providerId: entry?.provider ?? (input.dispatchRuntime === 'copilot' ? 'copilot' : undefined),
       providerModelId: entry?.providerModelId ?? preferredId,
       endpoint: entry?.endpoint,
       decisionId: decision.id,
@@ -470,8 +470,8 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
   });
 
   if (candidates.length === 0) {
-    const reason = input.dispatchRuntime === 'cursor'
-      ? 'No Cursor coding-agent catalog models are eligible. Discover Cursor models (agent --list-models) or set a fixed Cursor model.'
+    const reason = input.dispatchRuntime === 'copilot'
+      ? 'No Copilot coding-agent catalog models are eligible. Refresh the GitHub Copilot CLI model list or set a fixed Copilot model.'
       : input.dispatchRuntime === 'image_generation'
         ? 'No image-generation catalog models are eligible for Model Router.'
         : input.requireImageCapable
@@ -596,17 +596,17 @@ export function resolveForDispatch(input: ResolveForDispatchInput): ResolveForDi
   // Return the original (unmodified) catalog entry when transient image priors were applied.
   const originalSelected = candidates.find((c) => c.id === routed.selectedModel!.id) ?? routed.selectedModel;
 
-  // Never hand a non-Cursor provider model id to the Cursor CLI.
-  if (input.dispatchRuntime === 'cursor' && !isCursorCodingAgentModel(originalSelected)) {
+  // Never hand another provider's model id to the GitHub Copilot CLI.
+  if (input.dispatchRuntime === 'copilot' && !isCopilotCodingAgentModel(originalSelected)) {
     return {
       mode,
       ok: false,
       blocked: true,
-      message: 'Model Router selected a non-Cursor model for a Cursor engineer dispatch — refused.',
+      message: 'Model Router selected a non-Copilot model for a Copilot engineer dispatch — refused.',
       decisionId: routed.decision.id,
       decision: {
         ...routed.decision,
-        explanation: 'Model Router selected a non-Cursor model for a Cursor engineer dispatch — refused.',
+        explanation: 'Model Router selected a non-Copilot model for a Copilot engineer dispatch — refused.',
       },
     };
   }

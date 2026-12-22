@@ -40,9 +40,9 @@ export type SkillRuntimeAdapter = {
 };
 
 const PROVIDER_MATRIX: Record<string, RuntimeCapabilities> = {
-  cursor: {
-    id: 'cursor',
-    label: 'Cursor',
+  copilot: {
+    id: 'copilot',
+    label: 'GitHub Copilot',
     known: true,
     capabilities: {
       instruction: true,

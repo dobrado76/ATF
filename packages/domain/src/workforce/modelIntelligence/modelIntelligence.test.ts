@@ -8,7 +8,7 @@ import { classifyTaskComplexity } from './classify.js';
 import {
   applyManualPricingOverride,
   buildModelEntryId,
-  discoverCursorCliModels,
+  discoverCopilotCliModels,
   discoverModelsForConnection,
   effectivePricing,
   reconcileDiscoveredModels,
@@ -562,7 +562,7 @@ describe('resolveForDispatch (fixed | router)', () => {
     const assessment = classifyTaskComplexity({ title: 'Write unit tests for parser', workKind: 'software' });
     const { policy, resolvedFrom } = resolveHierarchicalPolicy({ organization: { preference: 'balanced' } });
     const entry = mkEntry({
-      provider: 'cursor',
+      provider: 'copilot',
       providerModelId: 'composer-2',
       runtimeCompatibility: ['coding_agent', 'native_cli'],
     });
@@ -671,7 +671,7 @@ describe('resolveForDispatch (fixed | router)', () => {
     expect(autoResult.ok).toBe(false);
     expect(autoResult.blocked).toBe(true);
   });
-  it('Softeng Cursor router succeeds with discoverCursorCliModels coding_agent catalog', () => {
+  it('Softeng Copilot router succeeds with discoverCopilotCliModels coding_agent catalog', () => {
     const assessment = classifyTaskComplexity({
       title: 'Implement drag-handle reorder for Softeng Assignments queue',
       workKind: 'software',
@@ -684,32 +684,32 @@ describe('resolveForDispatch (fixed | router)', () => {
       providerModelId: 'gpt-4o',
       runtimeCompatibility: ['openai_compatible', 'tool_loop'],
     });
-    const cursorCatalog = discoverCursorCliModels({
-      models: [{ id: 'composer-2.5', label: 'Composer 2.5' }, { id: 'auto' }],
+    const copilotCatalog = discoverCopilotCliModels({
+      models: [{ id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' }, { id: 'auto' }],
       now: '2026-12-09T00:00:00.000Z',
     });
-    expect(cursorCatalog.entries.every((e) => e.runtimeCompatibility.includes('coding_agent'))).toBe(true);
-    expect(estimateExecutionCostUsd(cursorCatalog.entries[0]!, 3_000, 1_000)).toBe(0);
+    expect(copilotCatalog.entries.every((e) => e.runtimeCompatibility.includes('coding_agent'))).toBe(true);
+    expect(estimateExecutionCostUsd(copilotCatalog.entries[0]!, 3_000, 1_000)).toBe(0);
 
     const ok = resolveForDispatch({
       mode: 'router',
-      dispatchRuntime: 'cursor',
-      preferredProviderId: 'cursor',
+      dispatchRuntime: 'copilot',
+      preferredProviderId: 'copilot',
       decisionId: 'test-softeng-cursor-ok',
       employeeId: 'emp-softeng',
       assessment,
-      candidates: [openaiOnly, ...cursorCatalog.entries],
+      candidates: [openaiOnly, ...copilotCatalog.entries],
       policy,
       resolvedFrom,
     });
     expect(ok.ok).toBe(true);
     expect(ok.blocked).toBe(false);
-    expect(ok.providerId).toBe('cursor');
-    expect(ok.providerModelId).toBe('composer-2.5');
+    expect(ok.providerId).toBe('copilot');
+    expect(ok.providerModelId).toBe('gpt-6.3-astra');
     expect(ok.selectedModel?.runtimeCompatibility).toContain('coding_agent');
   });
 
-  it('Softeng Cursor router fails closed when catalog has no coding_agent / Cursor models', () => {
+  it('Softeng Copilot router fails closed when catalog has no coding_agent / Copilot models', () => {
     const assessment = classifyTaskComplexity({
       title: 'Fix Softeng worktree resume race',
       workKind: 'software',
@@ -723,7 +723,7 @@ describe('resolveForDispatch (fixed | router)', () => {
     });
     const fail = resolveForDispatch({
       mode: 'router',
-      dispatchRuntime: 'cursor',
+      dispatchRuntime: 'copilot',
       decisionId: 'test-softeng-cursor-fail',
       employeeId: 'emp-softeng',
       assessment,
@@ -733,7 +733,7 @@ describe('resolveForDispatch (fixed | router)', () => {
     });
     expect(fail.ok).toBe(false);
     expect(fail.blocked).toBe(true);
-    expect(fail.message).toMatch(/Cursor coding-agent/i);
+    expect(fail.message).toMatch(/Copilot coding-agent/i);
   });
 
   it('routes image_generation exclusively to image models and NEVER routes openai_compatible tool loops to image-only models', () => {
@@ -1129,7 +1129,7 @@ describe('model usage ledger + budgets', () => {
     expect(measured.estimatedCostUsd).toBe(0.5);
 
     const unknown = appendModelUsageEvent(root, {
-      providerId: 'cursor',
+      providerId: 'copilot',
       modelId: 'composer-2',
       employeeId: 'emp-1',
       confidence: 'unknown',
@@ -1197,8 +1197,8 @@ describe('Published capability profiles, utility classification & backfill', () 
       ['google/gemini-2.5-pro', 'openrouter', 'gemini-2.5-pro'],
       ['models/gemini-2.5-flash', 'gemini', 'gemini-2.5-flash'],
       ['gemini-2.0-flash-exp', 'gemini', 'gemini-2.0'],
-      ['composer-2.5', 'cursor', 'composer-2.5'],
-      ['auto', 'cursor', 'cursor-auto'],
+      ['gpt-6.3-astra', 'copilot', 'gpt-6'],
+      ['auto', 'copilot', 'copilot-auto'],
       ['grok-4.7-high', 'grok', 'grok-4'],
       ['grok-3-mini', 'grok', 'grok-3-mini'],
       ['deepseek/deepseek-r1:free', 'openrouter', 'deepseek-r1'],
@@ -1753,7 +1753,7 @@ describe('Overhauled Model Router: accurate endpoint classification, stale catal
       fetchImpl: mockFetch,
       now: '2026-12-11T00:00:00.000Z',
     });
-    const cursor = discoverCursorCliModels({
+    const cursor = discoverCopilotCliModels({
       models: [{ id: 'composer-2.5', label: 'Composer 2.5' }, { id: 'auto' }],
       now: '2026-12-11T00:00:00.000Z',
     });

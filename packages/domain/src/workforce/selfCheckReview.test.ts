@@ -66,7 +66,7 @@ describe('self-check proposals', () => {
     const engineer = softwareEngineerOnDesk(root);
     expect(engineer?.title).toBe('Software Engineer');
     expect(engineer?.modelSelection).toBe('router');
-    expect(engineer?.preferredProviderId).toBeUndefined();
+    expect(engineer?.preferredProviderId).toBe('copilot');
   });
 
   it('adds a Software Engineer to a desk that does not have one', () => {
@@ -103,9 +103,9 @@ describe('self-check proposals', () => {
     expect(placed.positions.find((position) => position.templateKey === 'qa_engineer')?.unitId).toBe(engineering?.id);
     expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.reportsToEmployeeId === 'lead')).toBe(true);
     const placedLead = placed.employees.find((employee) => employee.title === 'Test Lead');
-    expect(placedLead?.preferredProviderId).toBe('cursor');
-    expect(placedLead?.modelSelection).toBeUndefined();
-    expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === undefined)).toBe(true);
+    expect(placedLead?.preferredProviderId).toBe('copilot');
+    expect(placedLead?.modelSelection).toBe('fixed');
+    expect(placed.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'copilot')).toBe(true);
   });
 
   it('does not open a fix when ATF reported the planted failure correctly', () => {

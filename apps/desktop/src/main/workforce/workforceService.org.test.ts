@@ -384,7 +384,7 @@ describe('workforce organization commands', () => {
     const hired = seated.snapshot.employees.find((employee) => !beforeIds.has(employee.id));
     const employeeId = hired?.id ?? '';
     const person = (result: Desk) => result.snapshot.employees.find((employee) => employee.id === employeeId);
-    expect(hired?.preferredProviderId).toBeUndefined();
+    expect(hired?.preferredProviderId).toBe('copilot');
     expect(hired?.modelSelection).toBe('router');
     expect(seated.snapshot.proposals.some((proposal) => proposal.operations[0]?.op === 'hire')).toBe(false);
 
@@ -666,13 +666,12 @@ describe('workforce organization commands', () => {
       maxDelegationDepth: null,
     });
 
-    // Verify employee JSON on disk omits all cleared optional keys.
+    // Verify employee JSON omits cleared optional keys; the provider resets to Copilot.
     const empFile = path.join(root, 'workforce', 'employees', `${employeeId}.json`);
     const diskRecord = JSON.parse(fs.readFileSync(empFile, 'utf8')) as Record<string, unknown>;
     for (const key of [
       'name',
       'reportsToEmployeeId',
-      'preferredProviderId',
       'fallbackProviderId',
       'preferredModelId',
       'instructionsDocumentId',
@@ -684,6 +683,7 @@ describe('workforce organization commands', () => {
       expect(diskRecord[key], `expected ${key} to be omitted from employee json`).toBeUndefined();
       expect(key in diskRecord, `expected ${key} not to be present in employee json`).toBe(false);
     }
+    expect(diskRecord.preferredProviderId).toBe('copilot');
 
     // Export organization.json and verify it omits "name".
     call({ action: 'exportOrganization' });
@@ -706,7 +706,7 @@ describe('workforce organization commands', () => {
     expect(reloadedEmp?.name).toBeUndefined();
     const lead = reloaded.snapshot.employees.find((employee) => employee.title === 'Test Lead');
     expect(reloadedEmp?.reportsToEmployeeId).toBe(lead?.id);
-    expect(reloadedEmp?.preferredProviderId).toBeUndefined();
+    expect(reloadedEmp?.preferredProviderId).toBe('copilot');
     expect(reloadedEmp?.modelSelection).toBe('router');
     expect(reloadedEmp?.fallbackProviderId).toBeUndefined();
     expect(reloadedEmp?.preferredModelId).toBeUndefined();

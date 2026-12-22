@@ -1,6 +1,6 @@
 /**
  * Deterministic Cosner converse resume-after-restart.
- * Scripted Cursor agent — no paid inference.
+ * Scripted GitHub Copilot agent — no paid inference.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,7 +23,7 @@ const hoisted = await vi.hoisted(async () => {
   return {
     stateDir,
     workspaces: {} as Record<string, { taskId: string; worktree: string; branch: string; base: string; title?: string; fixRounds?: number }>,
-    runAgent: vi.fn(async (_input: { prompt: string }): Promise<ScriptedAgentResult> => ({
+    runCopilot: vi.fn(async (_input: { prompt: string }): Promise<ScriptedAgentResult> => ({
       ok: true,
       text: 'Resumed Cosner reply after BCC restart.',
       sessionId: 'sess-resume-1',
@@ -49,11 +49,11 @@ vi.mock('../supervisorClient.js', async (importOriginal) => ({
   })),
 }));
 
-vi.mock('./cursorAgent.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./cursorAgent.js')>()),
-  locateAgent: () => ({ node: 'node', script: 'agent.js' }),
-  startAgentStream: vi.fn(() => ({ error: 'Mocked engineer disabled in ctoResume test' })),
-  runAgent: (input: { prompt: string }) => hoisted.runAgent(input),
+vi.mock('./copilotAgent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./copilotAgent.js')>()),
+  locateCopilot: () => ({ node: 'node', script: 'agent.js' }),
+  startCopilotStream: vi.fn(() => ({ error: 'Mocked engineer disabled in ctoResume test' })),
+  runCopilot: (input: { prompt: string }) => hoisted.runCopilot(input),
 }));
 
 vi.mock('./engineerWorkspace.js', async (importOriginal) => ({
@@ -171,8 +171,8 @@ beforeEach(() => {
   __testEngineerQueue.setBusy(true);
   clearAllPendingCtoTurns();
   __testPendingCtoTurns.resetRecovered();
-  hoisted.runAgent.mockClear();
-  hoisted.runAgent.mockImplementation(async (_input: { prompt: string }): Promise<ScriptedAgentResult> => ({
+  hoisted.runCopilot.mockClear();
+  hoisted.runCopilot.mockImplementation(async (_input: { prompt: string }): Promise<ScriptedAgentResult> => ({
     ok: true,
     text: 'Resumed Cosner reply after BCC restart.',
     sessionId: 'sess-resume-1',
@@ -202,7 +202,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     expect(engineer).toBeDefined();
     if (!lead || !engineer) throw new Error('Expected Test Lead and Software Engineer');
 
-    hoisted.runAgent.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
+    hoisted.runCopilot.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
       expect(prompt).toContain('You are the Test Lead for ATF');
       expect(prompt).toContain('Current testing inventory and recent run summaries');
       expect(prompt).toContain('echo inspection');
@@ -245,7 +245,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
       },
     });
     if (!created.ok) throw new Error(created.message);
-    hoisted.runAgent.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
+    hoisted.runCopilot.mockImplementation(async ({ prompt }): Promise<ScriptedAgentResult> => {
       expect(prompt).toContain('You are the Test Lead for ATF');
       return {
         ok: true,
@@ -270,7 +270,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    hoisted.runAgent.mockImplementation(async (_input: { prompt: string }) => {
+    hoisted.runCopilot.mockImplementation(async (_input: { prompt: string }) => {
       await gate;
       return { ok: true as const, text: 'Live Cosner reply.', sessionId: 'sess-live' };
     });
@@ -318,10 +318,10 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     expect(snap.ok).toBe(true);
 
     await vi.waitFor(() => {
-      expect(hoisted.runAgent).toHaveBeenCalled();
+      expect(hoisted.runCopilot).toHaveBeenCalled();
     });
 
-    const firstCall = hoisted.runAgent.mock.calls[0]?.[0] as { prompt?: string } | undefined;
+    const firstCall = hoisted.runCopilot.mock.calls[0]?.[0] as { prompt?: string } | undefined;
     const resumePrompt = String(firstCall?.prompt ?? '');
     expect(resumePrompt).toContain(ctoTurnResumePrompt(ownerMessage));
     expect(resumePrompt).toContain('Owner instruction before restart');
@@ -336,7 +336,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     expect(events.some((item) => item.category === 'reply' && /Resumed Cosner reply/i.test(item.title))).toBe(true);
   });
 
-  it('keeps pending and retries after a transient Cursor failure instead of voiding the owner prompt', async () => {
+  it('keeps pending and retries after a transient GitHub Copilot failure instead of voiding the owner prompt', async () => {
     const { root, employeeId, conversationId } = openLibraryWithCosner();
     const softeng = workforceService.command({ action: 'applyTemplate', templateKey: 'software_engineer', staff: true });
     expect(softeng.ok).toBe(true);
@@ -356,10 +356,10 @@ describe('workforce Cosner converse resume after BCC restart', () => {
       },
     });
 
-    hoisted.runAgent
+    hoisted.runCopilot
       .mockImplementationOnce(async (): Promise<ScriptedAgentResult> => ({
         ok: false,
-        message: 'Cursor CLI unavailable.',
+        message: 'GitHub Copilot CLI unavailable.',
       }))
       .mockImplementation(async (): Promise<ScriptedAgentResult> => ({
         ok: true,
@@ -378,7 +378,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     __testPendingCtoTurns.resumeNow();
 
     await vi.waitFor(() => {
-      expect(hoisted.runAgent).toHaveBeenCalledTimes(1);
+      expect(hoisted.runCopilot).toHaveBeenCalledTimes(1);
     });
     expect(getPendingCtoTurn(conversationId)?.message).toBe(ownerMessage);
 
@@ -416,8 +416,8 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     const ownerText = 'Let’s do it — Model Router + queueable Send';
 
     // Persist instruction, then throw before recordCtoReply so the turn stays unsettled.
-    hoisted.runAgent.mockImplementation(async () => {
-      throw new Error('Cursor child killed mid-turn');
+    hoisted.runCopilot.mockImplementation(async () => {
+      throw new Error('GitHub Copilot child killed mid-turn');
     });
     const first = await workforceService.converse({
       action: 'say',
@@ -438,7 +438,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     __testPendingCtoTurns.clearResumeCooldown(conversationId);
     __testPendingCtoTurns.resetRecovered();
 
-    hoisted.runAgent.mockImplementation(async (): Promise<ScriptedAgentResult> => ({
+    hoisted.runCopilot.mockImplementation(async (): Promise<ScriptedAgentResult> => ({
       ok: true,
       text: [
         'Starting Softeng on that work.',
@@ -475,7 +475,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     }
 
     // Settled retry is a pure ACK — no second Softeng task.
-    hoisted.runAgent.mockClear();
+    hoisted.runCopilot.mockClear();
     const ack = await workforceService.converse({
       action: 'say',
       employeeId,
@@ -486,7 +486,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     });
     expect(ack.ok).toBe(true);
     if (ack.ok) expect(ack.message).toMatch(/Already recorded/i);
-    expect(hoisted.runAgent).not.toHaveBeenCalled();
+    expect(hoisted.runCopilot).not.toHaveBeenCalled();
     const after = workforceService.snapshot();
     expect(after.ok).toBe(true);
     if (!after.ok) return;
@@ -495,7 +495,7 @@ describe('workforce Cosner converse resume after BCC restart', () => {
     expect(softengTasks).toHaveLength(1);
   });
 
-  it('does not re-ask Cursor when a reply already settled after the pending turn started', async () => {
+  it('does not re-ask GitHub Copilot when a reply already settled after the pending turn started', async () => {
     const { root, employeeId, conversationId } = openLibraryWithCosner();
     const startedAt = new Date(Date.now() - 60_000).toISOString();
 
@@ -518,13 +518,13 @@ describe('workforce Cosner converse resume after BCC restart', () => {
       startedAt,
     });
 
-    hoisted.runAgent.mockClear();
+    hoisted.runCopilot.mockClear();
     __testPendingCtoTurns.resetRecovered();
     __testPendingCtoTurns.resumeNow();
 
     await vi.waitFor(() => {
       expect(getPendingCtoTurn(conversationId)).toBeUndefined();
     });
-    expect(hoisted.runAgent).not.toHaveBeenCalled();
+    expect(hoisted.runCopilot).not.toHaveBeenCalled();
   });
 });

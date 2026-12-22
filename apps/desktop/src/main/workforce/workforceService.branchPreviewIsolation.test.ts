@@ -18,7 +18,7 @@ const hoisted = await vi.hoisted(async () => {
   process.env.MMG_WORKFORCE_STATE_DIR = stateDir;
   return {
     stateDir,
-    runAgent: vi.fn(async () => ({
+    runCopilot: vi.fn(async () => ({
       ok: true as const,
       text: 'Should never be called in preview mode.',
       sessionId: 'sess-never',
@@ -32,10 +32,10 @@ vi.mock('electron', () => ({
   safeStorage: { isEncryptionAvailable: () => false, encryptString: (value: string) => Buffer.from(value) },
 }));
 
-vi.mock('./cursorAgent.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./cursorAgent.js')>()),
-  locateAgent: () => ({ node: 'node', script: 'agent.js' }),
-  runAgent: () => hoisted.runAgent(),
+vi.mock('./copilotAgent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./copilotAgent.js')>()),
+  locateCopilot: () => ({ node: 'node', script: 'agent.js' }),
+  runCopilot: () => hoisted.runCopilot(),
 }));
 
 const { libraryService } = await import('../libraryService.js');
@@ -69,7 +69,7 @@ beforeEach(() => {
   clearAllPendingCtoTurns();
   __testEngineerQueue.clear();
   __testPendingCtoTurns.resetRecovered();
-  hoisted.runAgent.mockClear();
+  hoisted.runCopilot.mockClear();
 });
 
 afterEach(() => {
@@ -114,7 +114,7 @@ describe('MMG_BRANCH_PREVIEW strict isolation', () => {
     expect(__testEngineerQueue.getQueue()).toEqual([]);
     expect(__testPendingCtoTurns.activeConversationIds()).toEqual([]);
     expect(__testPendingCtoTurns.resumingConversationIds()).toEqual([]);
-    expect(hoisted.runAgent).not.toHaveBeenCalled();
+    expect(hoisted.runCopilot).not.toHaveBeenCalled();
 
     // Pending CTO turn file remains completely untouched.
     expect(getPendingCtoTurn(conversationId)?.message).toContain('Do not resume me in preview mode');

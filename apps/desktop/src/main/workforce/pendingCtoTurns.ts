@@ -2,7 +2,7 @@
  * Durable in-flight Cosner / desk-agent converse turns.
  *
  * `ctoTurns` is process memory only. Approve & merge → supervisorRestart (or any
- * BCC reboot) kills the Cursor child before `recordCtoReply` runs. This file
+ * BCC reboot) kills the GitHub Copilot child before `recordCtoReply` runs. This file
  * keeps enough state in userData so `recoverAfterRestart` can resume the same
  * conversation without re-recording the owner instruction.
  *
@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { OriginatingPromptSnapshot } from '@mmg/domain/workforce/workLog';
-import type { AgentChatMode } from './cursorAgent.js';
+import type { AgentChatMode } from './copilotAgent.js';
 import { renameSyncWithRetry } from '@mmg/domain';
 
 export type PendingCtoTurnKind = 'converse' | 'dispatch';
@@ -23,7 +23,7 @@ export type PendingCtoTurn = {
   kind: PendingCtoTurnKind;
   conversationId: string;
   employeeId: string;
-  /** Prompt that was (or will be) sent to Cursor for this turn. */
+  /** Prompt that was (or will be) sent to GitHub Copilot for this turn. */
   message: string;
   mode: AgentChatMode;
   originatingPrompt?: OriginatingPromptSnapshot;
@@ -39,7 +39,7 @@ const RESUME_PROMPT =
  * Resume prompt for a stranded Cosner/CTO turn after BCC restart.
  *
  * Always re-attaches the original owner/dispatch message when present. After a
- * process kill the Cursor session often cannot resume; a fresh session that only
+ * process kill the GitHub Copilot session often cannot resume; a fresh session that only
  * sees “continue” would void the owner prompt and any owed ```assignment fences.
  * The desk transcript still must not record a second owner instruction bubble.
  */

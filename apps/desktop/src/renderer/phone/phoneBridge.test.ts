@@ -72,9 +72,9 @@ describe('phone bridge', () => {
     expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'updateEmployee', employeeId: 'eng-1', preferredModelId: 'composer-2.5' }])).toBe(true);
     expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'updateEmployee', employeeId: 'eng-1', status: 'paused' }])).toBe(true);
     expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'updateEmployee', employeeId: 'eng-1', standingAuthority: ['delegate_task'] }])).toBe(false);
-    expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'listCursorModels' }])).toBe(true);
+    expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'listCopilotModels' }])).toBe(true);
     expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'listProviderModels', providerId: 'gemini' }])).toBe(true);
-    expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'updateEmployee', employeeId: 'eng-1', preferredModelId: 'gemini-4-neon', preferredProviderId: 'cursor', modelSelection: 'fixed' }])).toBe(true);
+    expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'updateEmployee', employeeId: 'eng-1', preferredModelId: 'gemini-4-neon', preferredProviderId: 'copilot', modelSelection: 'fixed' }])).toBe(true);
     expect(phoneInvokeAllowed(IPC.workforceCommand, [{ action: 'newConversation', employeeId: 'cosner' }])).toBe(false);
     expect(phoneInvokeAllowed(IPC.workforceChatAttachmentsGetDraft, [{ employeeId: 'cos', conversationId: 'c1' }])).toBe(true);
     expect(phoneInvokeAllowed(IPC.workforceChatAttachmentsStageClipboard, [{ employeeId: 'cos', conversationId: 'c1', dataUrl: 'data:image/png;base64,aa' }])).toBe(true);

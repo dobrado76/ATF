@@ -139,7 +139,7 @@ describe('amendPendingAssignment', () => {
           organizationId: 'ORG-1',
           assignmentTaskId: 'TASK-4',
           employeeId: 'EMP-1',
-          providerId: 'cursor',
+          providerId: 'copilot',
           processState: 'working',
         },
       ],

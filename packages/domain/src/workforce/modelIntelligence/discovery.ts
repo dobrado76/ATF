@@ -635,23 +635,23 @@ export function setPublishedRating(
   };
 }
 
-/** Synthetic connection id for Cursor agent CLI `--list-models` catalog entries. */
-export const CURSOR_CLI_CONNECTION_ID = 'cursor-cli';
+/** Synthetic connection id for models advertised by the GitHub Copilot CLI. */
+export const COPILOT_CLI_CONNECTION_ID = 'copilot-cli';
 
-export type CursorCliModelInput = { id: string; label?: string };
+export type CopilotCliModelInput = { id: string; label?: string };
 
 /**
- * Build Model Intelligence catalog entries from Cursor CLI model ids.
- * Entries are `coding_agent` + `native_cli` so Softeng / Cursor engineer routes can match.
+ * Build Model Intelligence catalog entries from GitHub Copilot CLI model ids.
+ * Entries are `coding_agent` + `native_cli` so Softeng / Copilot engineer routes can match.
  * Pricing is subscription / unknown (never invent $0 token rates).
  */
-export function discoverCursorCliModels(input: {
-  models: readonly CursorCliModelInput[];
+export function discoverCopilotCliModels(input: {
+  models: readonly CopilotCliModelInput[];
   connectionId?: string;
   now?: string;
 }): { ok: true; entries: ModelRegistryEntry[] } {
   const now = input.now ?? new Date().toISOString();
-  const connectionId = input.connectionId ?? CURSOR_CLI_CONNECTION_ID;
+  const connectionId = input.connectionId ?? COPILOT_CLI_CONNECTION_ID;
   const entries: ModelRegistryEntry[] = [];
   const seen = new Set<string>();
 
@@ -662,16 +662,16 @@ export function discoverCursorCliModels(input: {
     const isAuto = rawId === 'auto';
     let entry: ModelRegistryEntry = {
       id: buildModelEntryId({
-        provider: 'cursor',
+        provider: 'copilot',
         connectionId,
         providerModelId: rawId,
       }),
       modelFamily: inferModelFamily(rawId),
-      provider: 'cursor',
+      provider: 'copilot',
       connectionId,
       providerModelId: rawId,
       displayName: model.label?.trim() || rawId,
-      endpoint: 'cursor-agent-cli',
+      endpoint: 'copilot-cli',
       availability: 'discovered',
       isLocal: false,
       runtimeCompatibility: ['coding_agent', 'native_cli'],
@@ -680,19 +680,19 @@ export function discoverCursorCliModels(input: {
         modalities: { textIn: true, textOut: true },
         toolCalling: true,
         lifecycleState: 'active',
-        sources: { discovery: { source: 'cursor-cli-list-models', retrievedAt: now } },
+        sources: { discovery: { source: 'copilot-cli-list-models', retrievedAt: now } },
       },
       pricing: {
         currency: 'USD',
         billingUnit: 'subscription',
-        priceSource: 'cursor-cli',
+        priceSource: 'copilot-cli',
         confidence: 'unknown',
         lastVerifiedAt: now,
       },
       evidenceProfiles: { published: {}, mcc_benchmark: {}, observed_operational: {} },
       lastDiscoveredAt: now,
     };
-    const publishedProfile = lookupPublishedCapabilityProfile(rawId, 'cursor');
+    const publishedProfile = lookupPublishedCapabilityProfile(rawId, 'copilot');
     if (publishedProfile) {
       entry = {
         ...entry,
@@ -710,7 +710,7 @@ export function discoverCursorCliModels(input: {
           score: 80,
           samples: 1,
           uncertainty: 12,
-          source: 'cursor-cli-prior',
+          source: 'copilot-cli-prior',
           lastEvaluatedAt: now,
         });
       }

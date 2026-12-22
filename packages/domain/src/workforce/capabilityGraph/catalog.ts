@@ -65,7 +65,7 @@ export const BUILTIN_CAPABILITIES: CapabilityDefinition[] = [
     verificationChips: ['code'],
     runtimeNeeds: ['instruction', 'filesystem_write', 'shell'],
     skillHints: ['code', 'engineer'],
-    toolProviders: ['cursor_engineer', 'git'],
+    toolProviders: ['copilot_engineer', 'git'],
     dependsOn: ['filesystem_access', 'shell_execution', 'model_inference'],
   },
   {

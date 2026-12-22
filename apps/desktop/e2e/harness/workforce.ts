@@ -78,7 +78,7 @@ export async function seedCosToEngineerOrg(page: Page): Promise<{
     actorKind: 'virtual',
     unitId,
     positionId: cosPositionId,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     allowedCapabilities: ['plan', 'delegate', 'review'],
     standingAuthority: ['manage_organization', 'delegate_task', 'prepare_draft'],
   });
@@ -92,7 +92,7 @@ export async function seedCosToEngineerOrg(page: Page): Promise<{
     unitId,
     positionId: engineerPositionId,
     reportsToEmployeeId: cosId,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     allowedCapabilities: ['code', 'tests', 'review'],
     standingAuthority: [],
   });

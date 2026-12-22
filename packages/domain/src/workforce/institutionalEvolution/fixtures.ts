@@ -44,7 +44,7 @@ export function institutionalEvolutionFixtures() {
       operationalMemoryRefs: [{ id: 'mem-1', title: 'Auth spike notes' }],
       recentDeliverables: [{ id: 'del-1', title: 'PR #42 draft' }],
       requiredSkills: ['work-execution'],
-      tools: ['git', 'cursor'],
+      tools: ['git', 'copilot'],
       permissions: ['prepare_draft'],
       pendingApprovals: [{ id: 'appr-1', title: 'Merge policy exception' }],
       workSpecId: 'WSPEC_fixture',
@@ -57,12 +57,12 @@ export function institutionalEvolutionFixtures() {
     successor: {
       employeeId: backupId,
       status: 'active',
-      preferredProviderId: 'cursor',
+      preferredProviderId: 'copilot',
       preferredModelId: 'gpt-x',
       standingAuthority: ['prepare_draft'],
       allowedCapabilities: ['code', 'tests'],
       skillIds: ['work-execution'],
-      toolAccess: ['git', 'cursor'],
+      toolAccess: ['git', 'copilot'],
       knowledgeScope: { organization: true },
     },
     requirements: {

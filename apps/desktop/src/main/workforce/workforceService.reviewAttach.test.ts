@@ -11,6 +11,11 @@ vi.mock('electron', () => ({
   shell: { openPath: async () => '' },
 }));
 
+vi.mock('./copilotAgent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./copilotAgent.js')>()),
+  locateCopilot: () => undefined,
+}));
+
 const { libraryService } = await import('../libraryService.js');
 const { workforceService } = await import('./workforceService.js');
 const { chatAttachmentService } = await import('./chatAttachmentService.js');

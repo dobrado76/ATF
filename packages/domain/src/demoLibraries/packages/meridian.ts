@@ -276,7 +276,7 @@ export const meridian: DemoPackage = {
       name: 'Annika Brandt-Osei',
       title: 'Operations Director and Chief of Staff',
       positionKey: 'pos-cos',
-      providerId: 'cursor',
+      providerId: 'copilot',
       modelId: 'claude-sonnet-4-5',
       projects: 'all',
       restricted: true,

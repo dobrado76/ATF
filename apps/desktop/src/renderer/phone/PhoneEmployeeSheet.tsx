@@ -4,16 +4,16 @@ import { employeeLabel } from '@mmg/domain/workforce/labels';
 import { ModalBackdrop } from '../components/ModalBackdrop';
 import { flashStatus } from '../state/statusBar';
 import {
-  CURSOR_MODEL_FALLBACK,
+  COPILOT_MODEL_FALLBACK,
   buildModelPickerOptions,
-  isCursorProvider,
+  isCopilotProvider,
   preferPhoneModelListPicker,
   preferredModelFieldHint,
   preferredProviderEmptyOptionLabel,
   preferredProviderFieldHint,
   resolveEditorModels,
   shouldSyncEmployeeModelDraft,
-  type CursorModelOption,
+  type CopilotModelOption,
 } from '../modules/workforce/employeeModelCatalog';
 
 export type PhoneEditableEmployee = {
@@ -54,7 +54,7 @@ export function PhoneEmployeeSheet({
   const [modelSelection, setModelSelection] = useState<'fixed' | 'router'>('fixed');
   const [modelFilter, setModelFilter] = useState('');
   const [status, setStatus] = useState('active');
-  const [providerModels, setProviderModels] = useState<CursorModelOption[]>(() => [...CURSOR_MODEL_FALLBACK]);
+  const [providerModels, setProviderModels] = useState<CopilotModelOption[]>(() => [...COPILOT_MODEL_FALLBACK]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsLoadError, setModelsLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -98,13 +98,13 @@ export function PhoneEmployeeSheet({
   useEffect(() => {
     if (!open) return;
     const requestId = ++modelsRequestIdRef.current;
-    const effectiveProvider = provider || 'cursor';
-    const cursor = isCursorProvider(effectiveProvider);
-    let seeded: CursorModelOption[] = [];
+    const effectiveProvider = provider || 'copilot';
+    const cursor = isCopilotProvider(effectiveProvider);
+    let seeded: CopilotModelOption[] = [];
     if (cursor) {
-      seeded = [...CURSOR_MODEL_FALLBACK];
+      seeded = [...COPILOT_MODEL_FALLBACK];
       setProviderModels((prev) => {
-        seeded = prev.length > 0 ? prev : [...CURSOR_MODEL_FALLBACK];
+        seeded = prev.length > 0 ? prev : [...COPILOT_MODEL_FALLBACK];
         return seeded;
       });
     } else {
@@ -113,7 +113,7 @@ export function PhoneEmployeeSheet({
     setModelsLoading(true);
     setModelsLoadError(null);
     const request = cursor
-      ? window.mmg.workforce.command({ action: 'listCursorModels' })
+      ? window.mmg.workforce.command({ action: 'listCopilotModels' })
       : window.mmg.workforce.command({ action: 'listProviderModels', providerId: effectiveProvider });
     void request
       .then((result) => {
@@ -150,7 +150,7 @@ export function PhoneEmployeeSheet({
     modelFilter,
   });
   const useListPicker = preferPhoneModelListPicker(modelOptions.length)
-    && (isCursorProvider(provider) || providerModels.length > 0);
+    && (isCopilotProvider(provider) || providerModels.length > 0);
 
   const saveSettings = async () => {
     setSaving(true);
@@ -250,7 +250,7 @@ export function PhoneEmployeeSheet({
               <span>{employeeLabel(employee, positionTitle)}</span>
             </h2>
             <p className="phone-muted" style={{ margin: '4px 0 0' }}>
-              Provider, Cursor model, status, and new assignments
+              Provider, GitHub Copilot model, status, and new assignments
             </p>
           </div>
           <button
@@ -275,7 +275,7 @@ export function PhoneEmployeeSheet({
               value={provider}
               onChange={(e) => {
                 const next = e.target.value;
-                if (provider === 'cursor' && next !== 'cursor') setModel('');
+                if (provider === 'copilot' && next !== 'copilot') setModel('');
                 setProvider(next);
               }}
             >
@@ -305,7 +305,7 @@ export function PhoneEmployeeSheet({
               <option value="router">Model Router</option>
             </select>
             <span className="phone-field-hint">
-              Model Router matches task complexity to strength and token cost, and uses JEV when it is configured. Weak cheap models stay off routine work. Fixed pins one model (or Cursor auto).
+              Model Router matches task complexity to strength and token cost, and uses JEV when it is configured. Weak cheap models stay off routine work. Fixed pins one model (or GitHub Copilot auto).
             </span>
           </label>
 
@@ -349,7 +349,7 @@ export function PhoneEmployeeSheet({
                   })}
                 </div>
               </>
-            ) : isCursorProvider(provider) || providerModels.length > 0 ? (
+            ) : isCopilotProvider(provider) || providerModels.length > 0 ? (
               <select
                 className="phone-input"
                 value={model}

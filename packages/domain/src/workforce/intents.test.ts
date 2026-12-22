@@ -95,7 +95,7 @@ describe('agent intents', () => {
       organizationId: snapshot.employees[0]!.organizationId,
       assignmentTaskId: 'MMG-TASK-01ARZ3NDEKTSV4RRFFQ69G5FAV',
       employeeId: snapshot.employees[0]!.id,
-      providerId: 'cursor',
+      providerId: 'copilot',
       processState: 'working',
     });
     const amended = submitIntent({

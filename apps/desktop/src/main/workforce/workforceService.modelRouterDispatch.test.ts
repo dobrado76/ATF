@@ -1,11 +1,10 @@
 /**
- * Provider-agnostic Model Router dispatch & per-provider aiConnections credential resolution tests:
- * - Employee with modelSelection='router' (on employee or via scoped constraints) and preferredProviderId=undefined
- *   dispatches cleanly via Model Router without failing in routeProvider("No provider is configured for this employee.").
+ * Copilot-default and explicitly pinned provider dispatch tests:
+ * - Unset Workforce provider defaults to GitHub Copilot.
+ * - Explicit OpenAI-compatible / LM Studio pins retain their per-provider routing.
  * - Multi-provider credential resolution selects the exact aiConnections entry matching the routed model
  *   (Gemini key for Gemini model, OpenAI key for OpenAI model, no key required for LM Studio, Grok/OpenRouter, legacy fallback).
- * - Employee with modelSelection='fixed' and preferredProviderId=undefined still fails with
- *   "No provider is configured for this employee.".
+ * - No other provider is chosen as a silent fallback.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,6 +16,7 @@ import type { AppSettings } from '../../shared/contracts.js';
 
 let mockSettings: Partial<AppSettings> = {};
 const fetchCalls: Array<{ url: string; authHeader: string | null; model?: string }> = [];
+const copilotCalls = vi.hoisted(() => [] as Array<{ prompt: string }>);
 
 vi.mock('electron', () => ({
   app: { getPath: () => os.tmpdir(), getAppPath: () => process.cwd() },
@@ -39,6 +39,15 @@ vi.mock('../settingsStore.js', async (importOriginal) => {
     }),
   };
 });
+
+vi.mock('./copilotAgent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./copilotAgent.js')>()),
+  locateCopilot: () => ({ node: 'node', script: 'copilot-loader.js' }),
+  runCopilot: async (input: { prompt: string }) => {
+    copilotCalls.push(input);
+    return { ok: true, text: 'Completed through GitHub Copilot.', sessionId: 'copilot-session' };
+  },
+}));
 
 const { libraryService } = await import('../libraryService.js');
 const { modelIntelligenceService } = await import('./modelIntelligenceService.js');
@@ -186,6 +195,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   mockSettings = {};
   fetchCalls.length = 0;
+  copilotCalls.length = 0;
   __testEngineerQueue.clear();
   __testLiveQaRuns.clear();
   libraryService.close();
@@ -343,8 +353,8 @@ describe('resolveDispatchConnectionCredentials — multi-provider aiConnections 
   });
 });
 
-describe('workforceService.executeDispatch — provider-agnostic Model Router dispatch', () => {
-  it('dispatches cleanly when modelSelection is router and preferredProviderId is unset, authenticating against the routed provider key', async () => {
+describe('workforceService.executeDispatch — Copilot default and explicit provider pins', () => {
+  it('authenticates against the routed provider key when Gemini is explicitly pinned', async () => {
     const root = openLibrary();
     stubCapturingLlmFetch();
     mockSettings = {
@@ -402,11 +412,11 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
       ],
     });
 
-    const writerId = staffWriter({ modelSelection: 'router', preferredProviderId: null });
+    const writerId = staffWriter({ modelSelection: 'router', preferredProviderId: 'gemini' });
     const taskId = createAssignment(writerId, 'Draft Q3 launch blog post');
 
     const run = await workforceService.executeDispatch({ taskId });
-    expect(run.ok).toBe(true);
+    expect(run.ok, run.ok ? '' : run.message).toBe(true);
     if (run.ok) {
       expect(run.liveProvider).toBe(true);
       expect(run.loopOk).toBe(true);
@@ -417,7 +427,7 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
     expect(fetchCalls[0]!.model).toBe('gemini-2.5-flash');
   });
 
-  it('also supports Model Router enabled via modelIntelligenceService employee constraints with preferredProviderId unset', async () => {
+  it('supports an explicitly pinned LM Studio provider with Model Router constraints', async () => {
     const root = openLibrary({ withoutTestDesk: true });
     stubCapturingLlmFetch();
     mockSettings = {
@@ -457,13 +467,13 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
       ],
     });
 
-    const writerId = staffWriter({ modelSelection: 'fixed', preferredProviderId: null });
+    const writerId = staffWriter({ modelSelection: 'fixed', preferredProviderId: 'lm_studio' });
     // Override via employee constraints in Model Intelligence
     modelIntelligenceService.setEmployeeConstraints(writerId, { modelSelection: 'router' });
     const taskId = createAssignment(writerId, 'Summarize weekly notes');
 
     const run = await workforceService.executeDispatch({ taskId });
-    expect(run.ok).toBe(true);
+    expect(run.ok, run.ok ? '' : run.message).toBe(true);
     if (run.ok) {
       expect(run.liveProvider).toBe(true);
       expect(run.loopOk).toBe(true);
@@ -474,7 +484,7 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
     expect(fetchCalls[0]!.model).toBe('qwen-local');
   });
 
-  it('still returns "No provider is configured for this employee." when modelSelection is fixed and preferredProviderId is unset', async () => {
+  it('defaults an unset fixed provider to Copilot instead of an API or mock fallback', async () => {
     openLibrary({ withoutTestDesk: true });
     mockSettings = {
       aiEnabled: true,
@@ -489,10 +499,14 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
     const taskId = createAssignment(writerId, 'Write release notes');
 
     const run = await workforceService.executeDispatch({ taskId });
-    expect(run.ok).toBe(false);
-    if (!run.ok) {
-      expect(run.message).toBe('No provider is configured for this employee.');
+    expect(run.ok).toBe(true);
+    if (run.ok) {
+      expect(run.liveProvider).toBe(true);
+      expect(run.loopOk).toBe(true);
+      expect(run.reply).toContain('GitHub Copilot');
     }
+    expect(copilotCalls).toHaveLength(1);
+    expect(fetchCalls).toHaveLength(0);
   });
 
   it('repairs stale model-intelligence.json trap entries on load and never dispatches chat tool-loops to native-audio/tts/image/gemma', async () => {
@@ -573,7 +587,7 @@ describe('workforceService.executeDispatch — provider-agnostic Model Router di
     expect(byId.get('gemma-3-27b-it')!.runtimeCompatibility).toEqual([]);
     expect(byId.get('gemini-2.5-flash')!.runtimeCompatibility).toEqual(['openai_compatible', 'tool_loop']);
 
-    const writerId = staffWriter({ modelSelection: 'router', preferredProviderId: null });
+    const writerId = staffWriter({ modelSelection: 'router', preferredProviderId: 'gemini' });
     const taskId = createAssignment(writerId, 'Draft launch summary');
     const run = await workforceService.executeDispatch({ taskId });
     expect(run.ok).toBe(true);

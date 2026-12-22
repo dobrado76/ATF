@@ -44,7 +44,7 @@ export function reviewDraftConversationId(taskId: string): string {
 }
 
 /**
- * Owner revision feedback for the Cursor engineer session.
+ * Owner revision feedback for the GitHub Copilot engineer session.
  * Includes readable staged / library paths so the agent can open screenshots.
  */
 export function formatRevisionFeedbackWithAttachments(comment: string, attachments: ChatAttachment[]): string {

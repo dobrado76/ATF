@@ -1596,7 +1596,7 @@ export function ModelIntelligencePanel() {
         {tab === 'usage' ? (
           <div data-testid="mi-view-usage">
             <p className="page-sub">
-              BCC-tracked model usage and owner limits (library-local). This is not a scrape of Cursor/Claude vendor dashboards.
+              BCC-tracked model usage and owner limits (library-local). This is not a scrape of GitHub Copilot/Claude vendor dashboards.
               Unknown prices are never treated as $0 under a hard USD cap.
             </p>
 

@@ -102,7 +102,7 @@ export function estimateExecutionCostUsd(
 ): number | null {
   const pricing = effectivePricing(entry);
   if (pricing.billingUnit === 'local_compute') return 0;
-  // Subscription seats (Cursor CLI) are covered outside per-token accounting — check before unknown.
+  // Subscription seats (GitHub Copilot CLI) are covered outside per-token accounting — check before unknown.
   if (pricing.billingUnit === 'subscription') return 0;
   if (pricing.confidence === 'unknown' || pricing.billingUnit === 'unknown') return null;
   if (pricing.billingUnit === 'per_request') return pricing.requestFee ?? null;

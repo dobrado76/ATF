@@ -161,15 +161,16 @@ type Desk = {
     phase?: string;
     /** Human-readable live phase label for status pills. */
     phaseLabel?: string;
-    /** Latest Cursor session activity line while this person is working. */
+    /** Latest GitHub Copilot session activity line while this person is working. */
     sessionLine?: string;
   }>;
-  cursor?: {
-    agentCliOnPath: boolean;
-    sdkInstalledInApp: boolean;
-    apiKeyPresent: boolean;
-    liveSession: boolean;
-    unavailable: string[];
+  copilot?: {
+    cliOnPath: boolean;
+    version?: string;
+    authStatus: 'verified' | 'unknown' | 'configured-via-environment';
+    authenticated: boolean;
+    blockedReason?: string;
+    loginCommand: 'copilot login';
   };
   providers?: Array<{ id: string; billing?: string }>;
 };
@@ -770,7 +771,7 @@ export function PhoneConversation() {
           markPhoneChatOutboxInFlight(item.id);
           setSending(true);
           setPendingFor(item.employeeId, item.text);
-          // Converse persists the instruction before the live Cursor turn finishes.
+          // Converse persists the instruction before the live GitHub Copilot turn finishes.
           // Phone has no desktop broadcast — poll so the bubble appears while Cosner works
           // (and so a queued turn behind another Cosner session is still visible).
           const refreshThread = () => {
@@ -902,7 +903,7 @@ export function PhoneConversation() {
         <button
           type="button"
           className="kf-icon-btn"
-          title="Employee settings — provider, Cursor model, status, assign work"
+          title="Employee settings — provider, GitHub Copilot model, status, assign work"
           aria-label="Employee settings"
           onClick={() => setEditEmployeeId(activeEmployee.id)}
         >
@@ -1008,8 +1009,8 @@ export function PhoneConversation() {
             >
               {activeEmployee.modelSelection === 'router'
                 ? (activeEmployee.preferredModelId ? `Model Router · ${activeEmployee.preferredModelId}` : 'Model Router')
-                : activeEmployee.preferredProviderId === 'cursor'
-                  ? (activeEmployee.preferredModelId || 'Cursor · auto')
+                : activeEmployee.preferredProviderId === 'copilot'
+                  ? (activeEmployee.preferredModelId || 'GitHub Copilot · auto')
                   : (activeEmployee.preferredModelId || activeEmployee.preferredProviderId || 'Default model')}
             </button>
             <span className={`phone-session-line${sessionLine ? '' : ' is-muted'}`} title={strip.displayLine}>
@@ -1086,7 +1087,7 @@ export function PhoneConversation() {
               peers={(desk.presence ?? [])
                 .filter((row) => row.presence === 'working' && row.employeeId !== activeEmployee.id)
                 .map((row) => ({ id: row.employeeId, title: row.title, presence: row.presence }))}
-              cursor={desk.cursor}
+              copilot={desk.copilot}
               sending={false}
               thinking={Boolean(activeInFlight)}
               pendingMessage={activeInFlight?.text}

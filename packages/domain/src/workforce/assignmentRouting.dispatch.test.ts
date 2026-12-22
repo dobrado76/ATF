@@ -23,7 +23,7 @@ describe('assigneeDefaultsToToolLoop', () => {
     expect(assigneeDefaultsToToolLoop({ allowedCapabilities: ['writing', 'marketing'] })).toBe(true);
   });
 
-  it('does not default software / Cursor-engineer seats', () => {
+  it('does not default software / GitHub Copilot-engineer seats', () => {
     expect(assigneeDefaultsToToolLoop({ allowedCapabilities: ['code', 'tests'], workKind: 'software' })).toBe(false);
     expect(assigneeDefaultsToToolLoop({ allowedCapabilities: ['code'], workKind: 'general' })).toBe(false);
     expect(assigneeDefaultsToToolLoop({ allowedCapabilities: ['marketing'], workKind: 'software' })).toBe(false);
@@ -36,7 +36,7 @@ describe('assigneeDefaultsToToolLoop', () => {
         allowedCapabilities: ['computer_use'],
         workKind: 'software',
         isExecutiveOfficer: false,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: true,
       }),
     ).toBe('tool_loop');
@@ -50,45 +50,45 @@ describe('resolveDispatchExecutionPath', () => {
         allowedCapabilities: ['marketing', 'plan', 'delegate'],
         workKind: 'marketing',
         isExecutiveOfficer: false,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: false,
       }),
     ).toBe('tool_loop');
   });
 
-  it('keeps CoS/CTO on executive_cursor when Cursor is available and they are not a tool-loop seat', () => {
+  it('keeps CoS/CTO on executive_copilot when GitHub Copilot is available and they are not a tool-loop seat', () => {
     expect(
       resolveDispatchExecutionPath({
         toolLoopFlag: true,
         allowedCapabilities: ['plan', 'delegate'],
         workKind: 'general',
         isExecutiveOfficer: true,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: false,
       }),
-    ).toBe('executive_cursor');
+    ).toBe('executive_copilot');
   });
 
-  it('keeps CoS/CTO on executive_cursor even when they hold knowledge/operations capabilities (Cosner regression)', () => {
+  it('keeps CoS/CTO on executive_copilot even when they hold knowledge/operations capabilities (Cosner regression)', () => {
     expect(
       resolveDispatchExecutionPath({
         allowedCapabilities: ['plan', 'delegate', 'knowledge', 'operations'],
         workKind: 'operations',
         isExecutiveOfficer: true,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: false,
       }),
-    ).toBe('executive_cursor');
+    ).toBe('executive_copilot');
     expect(
       resolveDispatchExecutionPath({
         toolLoopFlag: true,
         allowedCapabilities: ['plan', 'delegate', 'knowledge', 'operations'],
         workKind: 'general',
         isExecutiveOfficer: true,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: false,
       }),
-    ).toBe('executive_cursor');
+    ).toBe('executive_copilot');
   });
 
   it('sends a GUI pass to the Computer Use Operator and a script to the Scripted Tester', () => {
@@ -205,7 +205,7 @@ describe('resolveDispatchExecutionPath', () => {
       unitId: 'unit',
       actorKind: 'virtual',
       status: 'active',
-      preferredProviderId: 'cursor',
+      preferredProviderId: 'copilot',
       allowedCapabilities: ['code', 'tests'],
     };
     const snapshot = { employees: [lead, script, engineer], positions };
@@ -247,13 +247,13 @@ describe('resolveDispatchExecutionPath', () => {
     if (fromLead.outcome === 'routed') expect(fromLead.targetEmployee.id).toBe('script');
   });
 
-  it('keeps Softeng on software_engineer when Cursor is available', () => {
+  it('keeps Softeng on software_engineer when GitHub Copilot is available', () => {
     expect(
       resolveDispatchExecutionPath({
         allowedCapabilities: ['code', 'tests'],
         workKind: 'software',
         isExecutiveOfficer: false,
-        cursorAgentAvailable: true,
+        copilotAvailable: true,
         softwareEngineerPathEligible: true,
       }),
     ).toBe('software_engineer');

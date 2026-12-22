@@ -1,6 +1,6 @@
 /**
  * Deterministic integration test for the QA-driven Engineering loop.
- * No paid inference: the Cursor agent (engineer + QA) is scripted, the checks are stubbed, the repo is a throwaway
+ * No paid inference: the GitHub Copilot agent (engineer + QA) is scripted, the checks are stubbed, the repo is a throwaway
  * git repository, and there is no remote to push to.
  */
 import fs from 'node:fs';
@@ -47,17 +47,17 @@ vi.mock('../supervisorClient.js', async (importOriginal) => ({
   })),
 }));
 
-vi.mock('./cursorAgent.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./cursorAgent.js')>()),
-  locateAgent: () => ({ node: 'node', script: 'agent.js' }),
-  startAgentStream: vi.fn((input: { prompt: string; cwd: string; onLine: (line: string) => void }) => {
+vi.mock('./copilotAgent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./copilotAgent.js')>()),
+  locateCopilot: () => ({ node: 'node', script: 'agent.js' }),
+  startCopilotStream: vi.fn((input: { prompt: string; cwd: string; onLine: (line: string) => void }) => {
     hoisted.engineerPrompts.push(input.prompt);
     const step = hoisted.engineerScript.shift();
     if (step) step(input.cwd);
     input.onLine(JSON.stringify({ type: 'result', result: 'Engineer finished the change.' }));
     return { child: { kill: () => undefined }, done: Promise.resolve({ code: 0, stderr: '' }) };
   }),
-  runAgent: vi.fn(async (input: { prompt: string }) => {
+  runCopilot: vi.fn(async (input: { prompt: string }) => {
     hoisted.qaPrompts.push(input.prompt);
     const text = hoisted.qaScript.shift() ?? 'VERDICT: FAIL\nSUMMARY: No scripted QA verdict.\nFINDINGS:\n- unscripted';
     return { ok: true as const, text };
@@ -106,7 +106,7 @@ function openLibrary(): void {
   roots.push(root);
   initLibrary({ root, name: 'QA auto approval test' });
   // New libraries seed a Test Desk with a Test Lead, which moves every other seat onto Model Router.
-  // This suite exercises the scripted Cursor engineer + QA loop, so start from an empty organization.
+  // This suite exercises the scripted GitHub Copilot engineer + QA loop, so start from an empty organization.
   const orgFile = path.join(root, 'workforce', 'organization.json');
   const org = JSON.parse(fs.readFileSync(orgFile, 'utf8')) as Record<string, unknown>;
   fs.writeFileSync(orgFile, JSON.stringify({ ...org, units: [], positions: [], employees: [] }), 'utf8');
@@ -134,7 +134,7 @@ function staffEngineering(grantQa: boolean): { engineerId: string; qaId: string 
   )?.templateKey;
   const engineer = staffed.snapshot.employees.find((item) => positionKey(item.id) === 'software_engineer')!;
   const qa = staffed.snapshot.employees.find((item) => positionKey(item.id) === 'qa_engineer')!;
-  // Seats default to Model Router; with no Cursor model catalog in tests, pin the account-default Cursor model.
+  // Seats default to Model Router; with no GitHub Copilot model catalog in tests, pin the account-default GitHub Copilot model.
   for (const employeeId of [engineer.id, qa.id]) {
     must(workforceService.command({ action: 'updateEmployee', employeeId, modelSelection: 'fixed' }));
   }

@@ -70,8 +70,8 @@ describe('capability graph service', () => {
     const engineerId = staffed.snapshot.employees.find((item) => item.title === 'Software Engineer')?.id;
     expect(engineerId).toBeTruthy();
     // Templates now default to Model Router with no pinned provider, and the capability graph only
-    // derives runtime capabilities (git, shell, filesystem) from a pinned provider. Pin Cursor.
-    command({ action: 'updateEmployee', employeeId: engineerId, preferredProviderId: 'cursor', modelSelection: 'fixed' });
+    // derives runtime capabilities (git, shell, filesystem) from a pinned provider. Pin GitHub Copilot.
+    command({ action: 'updateEmployee', employeeId: engineerId, preferredProviderId: 'copilot', modelSelection: 'fixed' });
     const again = capabilityGraphService.readiness({
       request: 'Implement and test a small git worktree fix',
       workKind: 'software',

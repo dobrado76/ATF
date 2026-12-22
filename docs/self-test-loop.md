@@ -2,7 +2,7 @@
 
 ATF checks a candidate of itself from outside the runner, then keeps two loops going on the Test Desk.
 
-The **repair loop** turns each distinct saved failure into one investigation. A failure that reproduces on the same build and configuration becomes a repair for the Software Engineer. Approving that repair enqueues one Cursor job on an isolated branch. Merge stays on the existing approval. The task closes only after the same case passes on the merge commit, or on a descendant of it, with the same case revision, fixture, and data row.
+The **repair loop** turns each distinct saved failure into one investigation. A failure that reproduces on the same build and configuration becomes a repair for the Software Engineer. Approving that repair enqueues one GitHub Copilot job on an isolated branch. Merge stays on the existing approval. The task closes only after the same case passes on the merge commit, or on a descendant of it, with the same case revision, fixture, and data row.
 
 The **coverage loop** gives the Test Lead a task for each specified workflow the current suite does not prove. A new case that fails then enters the repair loop.
 
@@ -34,7 +34,7 @@ The command does not call a model. There is no in-app scheduler. Put it on the s
 
 The desktop Tests runner and `scripts/atf-run.ts` both save a run through the same store. After `run.json` is written, the store opens or updates the failure tasks and the coverage tasks. A problem writing a task does not hide the run. A library with no `organization.json` is left unchanged.
 
-An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, use Model Router, and report to the Test Lead in Management. The Test Lead uses Cursor with the account default.
+An existing library gains the Software Engineer and the QA Engineer on the first capture, and also when you open the library or run a review. Both sit in Engineering, are virtual, use Model Router, and report to the Test Lead in Management. The Test Lead uses GitHub Copilot with the account default.
 
 | Command | What it writes |
 |---------|----------------|
@@ -96,7 +96,7 @@ The acceptance criteria on the task are:
 6. After merge, rerun the case on that commit. Close this task only when that run passes for the same case revision, fixture, and data row.
 7. After three unsuccessful repair jobs, the investigation returns to the Test Lead. Repeated runs of one job count once.
 
-**Dispatch.** Workforce **Dispatch** on that repair claims one job. The job id and attempt id are stored in `<library>/testing/repair-dispatch.json`. The repair moves to **accepted**, and one Cursor job is queued with the reproduction: case, rerun command, fixture, case revision, data row, and the build that failed. The prompt tells the engineer to run the same harness expectations on the original build and on the branch.
+**Dispatch.** Workforce **Dispatch** on that repair claims one job. The job id and attempt id are stored in `<library>/testing/repair-dispatch.json`. The repair moves to **accepted**, and one GitHub Copilot job is queued with the reproduction: case, rerun command, fixture, case revision, data row, and the build that failed. The prompt tells the engineer to run the same harness expectations on the original build and on the branch.
 
 A second Dispatch while that job is **queued**, **running**, or **awaiting merge** returns the same job id and does not start another branch. A failed job can be dispatched again, and that creates a new job id. Three distinct failed job ids set the repair to **revision required** and assign the investigation back to the Test Lead.
 
@@ -147,13 +147,13 @@ The check that shows the workforce can carry a detected defect through to a veri
 1. Introduce a harmless reporting defect that turns one planted failure green.
 2. `npm run self-check` fails and writes one repair.
 3. Dispatch that repair once. A second Dispatch does not start a second job.
-4. The Cursor job runs on an isolated branch. The independent harness shows the original build failing and the candidate passing for the expected reason.
+4. The GitHub Copilot job runs on an isolated branch. The independent harness shows the original build failing and the candidate passing for the expected reason.
 5. Merge stays on the existing approval. The task stays open.
 6. The task closes only after the same case passes on the merge commit.
 
 ## Limits
 
-The repair loop assigns the Software Engineer and, after approval, queues one Cursor job. It does not merge, and it does not mark ATF green by itself. A baseline, a skip, a quarantine, or an expected result changes only after that change is written on the repair task.
+The repair loop assigns the Software Engineer and, after approval, queues one GitHub Copilot job. It does not merge, and it does not mark ATF green by itself. A baseline, a skip, a quarantine, or an expected result changes only after that change is written on the repair task.
 
 An NX assertion failure is a reproduction for the NX team. There is no virtual NX employee, and the loop does not change ATF so the assertion passes.
 
