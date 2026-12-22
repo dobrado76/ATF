@@ -1,7 +1,5 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
-import { renameSyncWithRetry } from '@mmg/domain';
+import { atomicWriteExactText } from '@mmg/domain';
 import {
   checkedScriptName, checkedScriptText, listScripts, readScript, scriptPath,
 } from '@mmg/domain/testing/scriptFiles';
@@ -10,21 +8,9 @@ import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../shared/scriptC
 
 export { listScripts, readScript };
 
-function writeTemporary(file: string, text: string): string {
-  const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
-  fs.writeFileSync(temporary, text, { encoding: 'utf8', flag: 'wx' });
-  return temporary;
-}
-
 export function createScript(root: string, name: unknown, text: unknown): void {
   const file = scriptPath(root, name, true);
-  const temporary = writeTemporary(file, checkedScriptText(text));
-  try {
-    // A hard link publishes a fully written file without replacing an existing name.
-    fs.linkSync(temporary, file);
-  } finally {
-    fs.unlinkSync(temporary);
-  }
+  atomicWriteExactText(file, checkedScriptText(text), true);
 }
 
 export function saveScript(root: string, name: unknown, text: unknown, expected: unknown): void {
@@ -32,12 +18,7 @@ export function saveScript(root: string, name: unknown, text: unknown, expected:
   const next = checkedScriptText(text);
   const previous = checkedScriptText(expected);
   if (readScript(root, name) !== previous) throw new Error('Script changed on disk; your edits were not saved.');
-  const temporary = writeTemporary(file, next);
-  try {
-    renameSyncWithRetry(temporary, file);
-  } finally {
-    if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
-  }
+  atomicWriteExactText(file, next);
 }
 
 export function analyzeScript(input: ScriptAnalysisRequest): ScriptAnalysis {

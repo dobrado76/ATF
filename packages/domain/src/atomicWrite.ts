@@ -5,6 +5,7 @@ import { serializeCanonicalJson } from '@mmg/schemas';
 import { detachLibraryRoot, findEnclosingLibraryRoot } from './portablePath.js';
 import { validateRecord } from './validateRecord.js';
 import { renameSyncWithRetry } from './atomicWriteText.js';
+export { atomicWriteExactText } from './atomicWriteText.js';
 import type { ValidationFinding } from './findings.js';
 
 export type RevisionToken = string;

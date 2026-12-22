@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { atomicWriteText } from '../atomicWriteText.js';
+import { atomicWriteExactText, atomicWriteText } from '../atomicWriteText.js';
 import { readScript, scriptPath } from './scriptFiles.js';
 import type { TestCase, TestCaseResult } from './types.js';
 
@@ -37,15 +37,7 @@ export async function runJavaScriptCase(
     }
     const original = scriptPath(root, testCase.scriptFile);
     file = path.join(path.dirname(original), `.atf-reviewed-${crypto.randomUUID()}${path.extname(original)}`);
-    const fd = fs.openSync(file, 'wx');
-    try {
-      fs.writeFileSync(fd, reviewedSource, 'utf8');
-    } catch (error) {
-      fs.closeSync(fd);
-      fs.unlinkSync(file);
-      throw error;
-    }
-    fs.closeSync(fd);
+    atomicWriteExactText(file, reviewedSource, true);
   } catch (error) {
     return result('error', `Cannot read script: ${error instanceof Error ? error.message : String(error)}`);
   }

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const TRANSIENT_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const RENAME_RETRY_DELAYS_MS = [10, 25, 50, 100, 200, 400];
@@ -46,6 +47,33 @@ export function atomicWriteText(absolutePath: string, body: string): void {
     } catch {
       // ignore cleanup errors
     }
+
     throw err;
+  }
+}
+
+/** Publish exact text atomically, optionally refusing to replace an existing file. */
+export function atomicWriteExactText(absolutePath: string, body: string, createOnly = false): void {
+  const dir = path.dirname(absolutePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const temporary = path.join(dir, `.${path.basename(absolutePath)}.${crypto.randomUUID()}.tmp`);
+  let created = false;
+  try {
+    const fd = fs.openSync(temporary, 'wx');
+    created = true;
+    try {
+      fs.writeFileSync(fd, body, 'utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
+    if (createOnly) {
+      fs.linkSync(temporary, absolutePath);
+      fs.unlinkSync(temporary);
+    } else {
+      renameSyncWithRetry(temporary, absolutePath);
+    }
+    created = false;
+  } finally {
+    if (created && fs.existsSync(temporary)) fs.unlinkSync(temporary);
   }
 }
