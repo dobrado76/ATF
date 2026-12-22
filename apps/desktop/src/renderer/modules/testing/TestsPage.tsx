@@ -40,9 +40,10 @@ import { hasMmg } from '../../mmg/api';
 import { useAppStore } from '../../state/appStore';
 import { flashStatus } from '../../state/statusBar';
 import { CaseExecutionReview } from './CaseExecutionReview';
+import { ScriptWorkspace } from './ScriptWorkspace';
 import { isManualReviewEligible } from '../../../shared/manualReview';
 
-type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects';
+type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects' | 'scripts';
 
 const KIND_LABELS: Record<TestCaseKind, string> = {
   http_api: 'HTTP / API',
@@ -656,6 +657,7 @@ export function TestsPage() {
             { key: 'targets', label: `Targets (${targets.length})`, icon: Target },
             { key: 'cases', label: `Cases (${cases.length})`, icon: FolderTree },
             { key: 'suites', label: `Suites (${suites.length})`, icon: Layers },
+            { key: 'scripts', label: 'Scripts', icon: FileCode2 },
             { key: 'runs', label: `Runs & Reports (${runs.length})`, icon: Activity },
             { key: 'objects', label: `Objects / UIA (${objects.length})`, icon: Crosshair },
           ] as const
@@ -682,6 +684,10 @@ export function TestsPage() {
             <Icon size={15} /> {label}
           </button>
         ))}
+      </div>
+
+      <div hidden={tab !== 'scripts'}>
+        <ScriptWorkspace key={libraryRoot} root={libraryRoot} />
       </div>
 
       {/* ── TARGETS TAB ─────────────────────────────────────────────────────── */}

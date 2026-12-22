@@ -22,6 +22,7 @@ import {
 } from '../shared/contracts.js';
 import { libraryService } from './libraryService.js';
 import { testRunnerService } from './testing/testRunnerService.js';
+import * as scriptService from './testing/scriptService.js';
 import { flowRunnerService } from './testing/flowRunnerService.js';
 import { startUiaRecorder, stopUiaRecorder } from './testing/uiaRecorderDriver.js';
 import {
@@ -3730,6 +3731,20 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     testRunnerService.healthCheckTarget(String(id ?? '')),
   );
   ipcMain.handle(IPC.testingListCases, () => testRunnerService.listCases());
+  const scriptsRoot = (expected: unknown) => {
+    const root = libraryService.getRoot();
+    if (!root) throw new Error('Open a library first.');
+    if (expected !== root) throw new Error('The open library changed; reopen the script.');
+    return root;
+  };
+  ipcMain.handle(IPC.testingListScripts, (_event, root: unknown) => scriptService.listScripts(scriptsRoot(root)));
+  ipcMain.handle(IPC.testingReadScript, (_event, root: unknown, name: unknown) => scriptService.readScript(scriptsRoot(root), name));
+  ipcMain.handle(IPC.testingCreateScript, (_event, root: unknown, name: unknown, text: unknown) =>
+    scriptService.createScript(scriptsRoot(root), name, text));
+  ipcMain.handle(IPC.testingSaveScript, (_event, root: unknown, name: unknown, text: unknown, expected: unknown) =>
+    scriptService.saveScript(scriptsRoot(root), name, text, expected));
+  ipcMain.handle(IPC.testingAnalyzeScript, (_event, input: unknown) =>
+    scriptService.analyzeScript(input as Parameters<typeof scriptService.analyzeScript>[0]));
   ipcMain.handle(IPC.testingSaveCase, (_event, input: unknown) =>
     testRunnerService.saveCase(input as Parameters<typeof testRunnerService.saveCase>[0]),
   );

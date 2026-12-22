@@ -1,6 +1,6 @@
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
-import { javascript, javascriptLanguage } from '@codemirror/lang-javascript';
+import { javascript, javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
 import { xml } from '@codemirror/lang-xml';
@@ -8,7 +8,7 @@ import { LanguageSupport, StreamLanguage } from '@codemirror/language';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
 
-export type SourceLanguage = 'markdown' | 'json' | 'html' | 'css' | 'xml' | 'csv' | 'javascript' | 'text';
+export type SourceLanguage = 'markdown' | 'json' | 'html' | 'css' | 'xml' | 'csv' | 'javascript' | 'typescript' | 'text';
 
 /** Matches the editor auto-save pause so errors appear after typing stops. */
 export const LINT_DELAY_MS = 600;
@@ -53,6 +53,7 @@ const csvLanguage = StreamLanguage.define({
 export function languageLabel(language: SourceLanguage): string {
   if (language === 'markdown') return 'Markdown';
   if (language === 'javascript') return 'JavaScript';
+  if (language === 'typescript') return 'TypeScript';
   if (language === 'text') return 'Text';
   return language.toUpperCase();
 }
@@ -66,6 +67,7 @@ export function languageFromFileName(fileName: string): SourceLanguage {
   if (lower.endsWith('.xml')) return 'xml';
   if (lower.endsWith('.csv')) return 'csv';
   if (lower.endsWith('.js') || lower.endsWith('.mjs') || lower.endsWith('.cjs')) return 'javascript';
+  if (lower.endsWith('.ts')) return 'typescript';
   return 'text';
 }
 
@@ -77,6 +79,7 @@ function languageSupport(language: SourceLanguage): LanguageSupport | null {
   if (language === 'xml') return xml();
   if (language === 'csv') return new LanguageSupport(csvLanguage);
   if (language === 'javascript') return javascript();
+  if (language === 'typescript') return javascript({ typescript: true });
   return null;
 }
 
@@ -217,10 +220,10 @@ function htmlDiagnostics(text: string): SourceDiagnostic[] {
   return diagnostics;
 }
 
-function javascriptDiagnostics(text: string): SourceDiagnostic[] {
+function javascriptDiagnostics(text: string, typescript = false): SourceDiagnostic[] {
   if (!text.trim()) return [];
   const diagnostics: SourceDiagnostic[] = [];
-  const cursor = javascriptLanguage.parser.parse(text).cursor();
+  const cursor = (typescript ? typescriptLanguage : javascriptLanguage).parser.parse(text).cursor();
   do {
     if (!cursor.type.isError) continue;
     const from = Math.min(cursor.from, text.length);
@@ -322,6 +325,7 @@ export function sourceDiagnostics(language: SourceLanguage, text: string): Sourc
   if (language === 'html') return htmlDiagnostics(text);
   if (language === 'csv') return csvDiagnostics(text);
   if (language === 'javascript') return javascriptDiagnostics(text);
+  if (language === 'typescript') return javascriptDiagnostics(text, true);
   if (language === 'markdown') return markdownDiagnostics(text);
   return [];
 }

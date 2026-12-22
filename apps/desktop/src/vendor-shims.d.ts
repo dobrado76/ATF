@@ -35,6 +35,7 @@ declare module '@codemirror/language' {
   export const bracketMatching: () => unknown;
   export const defaultHighlightStyle: unknown;
   export const foldGutter: () => unknown;
+  export const foldKeymap: unknown[];
   export const indentOnInput: () => unknown;
   export const syntaxHighlighting: (style: unknown, options?: unknown) => unknown;
 }
@@ -46,7 +47,7 @@ declare module '@codemirror/lint' {
     severity: 'error' | 'warning' | 'info' | 'hint';
     message: string;
   };
-  export const linter: (fn: (view: any) => Diagnostic[], options?: unknown) => unknown;
+  export const linter: (fn: (view: import('@codemirror/view').EditorView) => Diagnostic[] | Promise<Diagnostic[]>, options?: unknown) => unknown;
   export const lintGutter: () => unknown;
 }
 
@@ -157,6 +158,9 @@ declare module '@codemirror/view' {
   export const highlightSpecialChars: () => unknown;
   export const rectangularSelection: () => unknown;
   export const crosshairCursor: () => unknown;
+  export function hoverTooltip(
+    source: (view: EditorView, position: number) => Promise<{ pos: number; end: number; create(): { dom: HTMLElement } } | null>,
+  ): unknown;
 }
 
 declare module '@codemirror/theme-one-dark' {
@@ -188,6 +192,7 @@ declare module '@codemirror/lang-javascript' {
       };
     };
   };
+  export const typescriptLanguage: typeof javascriptLanguage;
 }
 
 declare module '@codemirror/lang-json' {

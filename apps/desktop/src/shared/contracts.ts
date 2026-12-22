@@ -880,6 +880,11 @@ export const IPC = {
   testingDeleteTarget: 'mmg:testing:targets:delete',
   testingHealthCheckTarget: 'mmg:testing:targets:health',
   testingListCases: 'mmg:testing:cases:list',
+  testingListScripts: 'mmg:testing:scripts:list',
+  testingReadScript: 'mmg:testing:scripts:read',
+  testingCreateScript: 'mmg:testing:scripts:create',
+  testingSaveScript: 'mmg:testing:scripts:save',
+  testingAnalyzeScript: 'mmg:testing:scripts:analyze',
   testingSaveCase: 'mmg:testing:cases:save',
   testingDeleteCase: 'mmg:testing:cases:delete',
   testingListSuites: 'mmg:testing:suites:list',
@@ -5431,6 +5436,11 @@ export type MmgDesktopApi = {
     deleteTarget(id: string): Promise<boolean>;
     healthCheckTarget(id: string): Promise<{ ok: boolean; status?: number; latencyMs: number; message: string }>;
     listCases(): Promise<import('@mmg/domain/testing').TestCase[]>;
+    listScripts(root: string): Promise<string[]>;
+    readScript(root: string, name: string): Promise<string>;
+    createScript(root: string, name: string, text: string): Promise<void>;
+    saveScript(root: string, name: string, text: string, expected: string): Promise<void>;
+    analyzeScript(input: import('./scriptContracts').ScriptAnalysisRequest): Promise<import('./scriptContracts').ScriptAnalysis>;
     saveCase(
       input: Omit<
         import('@mmg/domain/testing').TestCase,

@@ -4,6 +4,16 @@ The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **W
 
 ## Tests & Flows
 
+The **Tests → Scripts** tab creates, opens, edits, and saves `.js`, `.mjs`,
+`.cjs`, and `.ts` files in the open library's `testing/scripts` directory.
+The editor offers syntax highlighting, folding, search/replace, completion,
+hover information, and JavaScript/TypeScript diagnostics. Language analysis
+is isolated to the open file and bundled standard libraries; imported project
+types are not resolved. Use **Save** or Ctrl+S; a changed file on disk is not
+overwritten. Unsaved drafts survive navigation within the running application,
+but should be saved before closing it. Creating or opening a script does not
+execute it; this editor alone does not discover or run test modules.
+
 In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 
 When deleting a run through the testing API, use its exact stored run ID, including capitalization. Empty, malformed, differently capitalized, or unknown IDs are rejected; no run is deleted. This check does not migrate historical records.
