@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { afterEach, expect, it } from 'vitest';
-import { createStarterFlow, listTestRuns, saveTestCase, saveTestFlow, saveTestSuite, saveTestTarget } from './index.js';
+import { createStarterFlow, listTestRuns, parseNxImportedScript, saveTestCase, saveTestFlow, saveTestSuite, saveTestTarget } from './index.js';
 
 let root = '';
 afterEach(() => {
@@ -20,6 +20,63 @@ function addCase(input: Parameters<typeof saveTestCase>[1]): void {
   const saved = saveTestCase(root, input);
   if (!saved.ok) throw new Error(saved.errors.join(' '));
 }
+
+it('returns exit 2 for an unverified imported NX macro, but passes a real model assertion', () => {
+  setup();
+  const fixtures = path.join(root, 'testing', 'fixtures');
+  fs.mkdirSync(fixtures, { recursive: true });
+  fs.writeFileSync(path.join(fixtures, 'mock.dwg'), `
+const fs = require('node:fs');
+fs.writeFileSync(process.env.ATF_MANIFEST_PATH, JSON.stringify({
+  runId: process.env.ATF_RUN_ID, caseId: process.env.ATF_CASE_ID,
+  attemptId: process.env.ATF_ATTEMPT_ID, status:'ok', completedAt:new Date().toISOString()
+}));
+fs.writeFileSync(process.env.ATF_MODEL_DUMP_PATH, JSON.stringify({entities:[{id:'one',memberType:'joist'}]}));
+`);
+  const source = 'BUILDROOFTIEDOWNS\n';
+  const nxSpec = { mode: 'scr_batch' as const, drawingFile: 'mock.dwg', executablePath: process.execPath,
+    importedScript: source, actions: parseNxImportedScript(source).actions };
+  addCase({ id: 'TC-UNVERIFIED', title: 'Unverified', kind: 'nx_adapter', nxSpec });
+  const missing = cli('--case', 'TC-UNVERIFIED');
+  expect(missing.status).toBe(2);
+  expect(listTestRuns(root)[0]).toMatchObject({ status: 'error', results: [{ status: 'error', failureCategory: 'fixture_error' }] });
+  addCase({
+    id: 'TC-VERIFIED', title: 'Verified', kind: 'nx_adapter', nxSpec,
+    assertionPack: {
+      id: 'PACK', name: 'Model assertion',
+      domainRules: [{ id: 'count', label: 'One joist', kind: 'entity_count', filter: { memberType: 'joist' }, expectedCount: 1 }],
+    },
+  });
+  expect(cli('--case', 'TC-VERIFIED').status).toBe(0);
+});
+
+it('returns exit 2 for imported EXPORTBOM without a BOM comparison or produced artifact', () => {
+  setup();
+  const fixtures = path.join(root, 'testing', 'fixtures');
+  fs.mkdirSync(path.join(fixtures, 'golden'), { recursive: true });
+  fs.writeFileSync(path.join(fixtures, 'golden', 'bom.csv'), 'id,qty\nitem,1\n');
+  fs.writeFileSync(path.join(fixtures, 'mock.dwg'), `
+const fs = require('node:fs');
+fs.writeFileSync(process.env.ATF_MANIFEST_PATH, JSON.stringify({
+  runId: process.env.ATF_RUN_ID, caseId: process.env.ATF_CASE_ID,
+  attemptId: process.env.ATF_ATTEMPT_ID, status:'ok', completedAt:new Date().toISOString()
+}));
+`);
+  const source = 'EXPORTBOM\nEXPORTTOCMD\n';
+  const nxSpec = { mode: 'scr_batch' as const, drawingFile: 'mock.dwg', executablePath: process.execPath,
+    importedScript: source, actions: parseNxImportedScript(source).actions };
+  addCase({ id: 'TC-BOM-NONE', title: 'No BOM comparison', kind: 'nx_adapter', nxSpec });
+  expect(cli('--case', 'TC-BOM-NONE').status).toBe(2);
+  addCase({
+    id: 'TC-BOM-MISSING', title: 'Missing BOM', kind: 'nx_adapter', nxSpec: { ...nxSpec, bomOutputFile: 'bom.csv' },
+    assertionPack: { id: 'PACK', name: 'BOM', goldenCheckpoints: [
+      { id: 'bom', label: 'BOM', format: 'csv', actualOutputFile: 'bom.csv', goldenRelativePath: 'golden/bom.csv' },
+    ] },
+  });
+  expect(cli('--case', 'TC-BOM-MISSING').status).toBe(2);
+  expect(listTestRuns(root).find((run) => run.results[0]?.caseId === 'TC-BOM-MISSING'))
+    .toMatchObject({ status: 'error', results: [{ failureCategory: 'infra_failure', errorMessage: expect.stringContaining('did not produce') }] });
+});
 
 it('rejects a tampered imported NX macro before launch and reports exit 2', () => {
   setup();

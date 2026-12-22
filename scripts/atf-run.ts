@@ -36,6 +36,9 @@ import {
   listTestCases,
   listTestRuns,
   makeTestingId,
+  nxBomEvidenceError,
+  nxBomGoldenError,
+  nxVerificationPlanError,
   prepareDisposableWorkspace,
   preserveFailureArtifacts,
   quarantineDirtyWorkspace,
@@ -284,6 +287,16 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
     };
   }
 
+  const verificationError = nxVerificationPlanError(tc) ?? nxBomGoldenError(tc, resolvedRoot);
+  if (verificationError) {
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: verificationError, assertions: [], artifacts: [],
+    };
+  }
+
   const fixtureSpec = tc.fixtureSpec ?? { seedFiles: [spec.drawingFile], quarantineOnTimeout: true };
   const prep = prepareDisposableWorkspace(resolvedRoot, runId, tc.id, attemptId, fixtureSpec);
   if (!prep.ok) {
@@ -502,10 +515,21 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
     }
   }
 
+  const bomError = nxBomEvidenceError(tc, workspace.workDir);
+  if (bomError) {
+    const artifacts = preserveFailureArtifacts(workspace, resolvedRoot, fixtureSpec.captureOutputs ?? []);
+    cleanupDisposableWorkspace(workspace);
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'infra_failure', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: bomError, assertions: [], artifacts,
+    };
+  }
   const assertions = tc.assertionPack
     ? evaluateAssertionPack(tc.assertionPack, { model, libraryRoot: resolvedRoot, workDir: workspace.workDir })
-    : [{ label: 'NX scenario completed', passed: true }];
-  const passed = assertions.every((a) => a.passed);
+    : [];
+  const passed = assertions.length > 0 && assertions.every((a) => a.passed);
   const artifacts = passed ? [] : preserveFailureArtifacts(workspace, resolvedRoot, fixtureSpec.captureOutputs ?? []);
   cleanupDisposableWorkspace(workspace);
 
@@ -514,15 +538,15 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
     caseTitle: tc.title,
     kind: tc.kind,
     tier: tc.tier,
-    status: passed ? 'passed' : 'failed',
-    failureCategory: passed ? undefined : 'product_failure',
+    status: passed ? 'passed' : assertions.length ? 'failed' : 'error',
+    failureCategory: passed ? undefined : assertions.length ? 'product_failure' : 'fixture_error',
     attemptId,
     rerunCommand,
     startedAt,
     endedAt: new Date().toISOString(),
     durationMs: Date.now() - t0,
     summary: passed ? `NX (${spec.mode}) passed` : assertions.filter((a) => !a.passed).map((a) => a.label).join('; '),
-    errorMessage: passed
+    errorMessage: assertions.length === 0 ? 'NX execution produced no usable assertions.' : passed
       ? undefined
       : assertions.filter((a) => !a.passed).map((a) => `${a.label}: expected ${a.expected ?? '?'}, got ${a.actual ?? '?'}`).join('; '),
     assertions,

@@ -225,6 +225,8 @@ export type NxAdapterSpec = {
   actions: NxTestAction[];
   /** Original bounded NX macro, retained for review and validation before execution. */
   importedScript?: string;
+  /** Workspace-relative CSV/JSON BOM output explicitly compared by a golden checkpoint. */
+  bomOutputFile?: string;
   /** Expected JSON model dump filename inside the disposable workspace. */
   modelDumpFile?: string;
   /** Timeout budget for the CAD operation before quarantining the session. */
