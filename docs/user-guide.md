@@ -46,7 +46,7 @@ has not been trialled and does not apply ATF's TypeScript transpilation.
 In **Tests → Scripts**, **Import TestComplete project** previews a selected
 `.mds` project and imports its JavaScript units into the open library only
 after confirmation. The project explorer groups the imported units, execution
-plan, keyword operations, mapped names and events; missing script routines are
+plan, keyword operations, mapped names, tested applications and events; missing script routines are
 marked blocked. A project selected inside the library retains a link to its
 source `.mds` and reports if it changes or disappears. Imported script copies
 also show when they change or disappear. The importer records keyword
@@ -54,6 +54,10 @@ operations and name-mapping XML as library metadata. **Run mock** on a routine,
 keyword test or project compiles a limited set of supported statements into
 declarative steps; unsupported statements and missing routines are blocked
 with a file and line diagnostic. The original JavaScript is never executed.
+TestedApps displays read-only executable names and directories; arguments,
+usernames and passwords are not imported, and these entries are not launched.
+Older imports display live TestedApps metadata when the project source is
+available; reimport to snapshot it.
 You can change a keyword RunScript target to another routine in the imported
 project; ATF stores that change as a library override and leaves the original
 keyword file untouched. Choose **Use original target** to remove the override.

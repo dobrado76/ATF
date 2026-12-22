@@ -10,11 +10,13 @@ const mcc = useMcc({
     const project = path.join(root, 'testing', 'fixtures', 'example-project');
     fs.mkdirSync(path.join(project, 'Script'), { recursive: true });
     fs.mkdirSync(path.join(project, 'KeywordTests'), { recursive: true });
-    fs.writeFileSync(path.join(project, 'Example.mds'), '<Root><children><child type="Script" path="Script\\Script.tcScript"/><child type="Keyword Testing" path="KeywordTests\\KeywordTests.tcKDT"/></children></Root>');
+    fs.mkdirSync(path.join(project, 'TestedApps'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'Example.mds'), '<Root><children><child type="Script" path="Script\\Script.tcScript"/><child type="Keyword Testing" path="KeywordTests\\KeywordTests.tcKDT"/><child type="Tested Applications" path="TestedApps\\TestedApps.tcTAs"/></children></Root>');
     fs.writeFileSync(path.join(project, 'Script', 'Script.tcScript'), '<Root><children><child name="Main" path="Main.js"/></children></Root>');
     fs.writeFileSync(path.join(project, 'Script', 'Main.js'), 'function ExampleRoutine() { LogStep("mock example"); }\n');
     fs.writeFileSync(path.join(project, 'KeywordTests', 'KeywordTests.tcKDT'), '<Root><children><child name="ExampleKeyword" path="Example.tcKDTest"/></children></Root>');
     fs.writeFileSync(path.join(project, 'KeywordTests', 'Example.tcKDTest'), '<Root><TestData><Children><Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Main" TestName="Missing"/></Operation></Children></TestData></Root>');
+    fs.writeFileSync(path.join(project, 'TestedApps', 'TestedApps.tcTAs'), '<Root><children><child><config nodeName="ExampleApp" enabled="True"><runModeParams activeRunMode="Simple"><param name="Simple" fileName="example.exe" filePath="C:\\Example"/></runModeParams></config></child></children></Root>');
     const preview = prepareTestCompleteImport(root, path.join(project, 'Example.mds'));
     commitTestCompleteImport(root, preview.token);
   },
@@ -27,6 +29,9 @@ test('opens a persisted project script in the editor without running it', async 
   const explorer = page.getByRole('region', { name: 'TestComplete project explorer' });
   await expect(explorer).toBeVisible();
   await explorer.getByText('Example project', { exact: true }).click();
+  await explorer.getByText('TestedApps (1)', { exact: true }).click();
+  await expect(explorer).toContainText('ExampleApp');
+  await expect(explorer).toContainText('not launched by mock runs');
   await explorer.getByText('Script (1)', { exact: true }).click();
   await explorer.getByRole('button', { name: 'Main.js' }).click();
   await expect(page.locator('.cm-content')).toContainText('ExampleRoutine');

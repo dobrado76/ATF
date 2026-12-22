@@ -52,6 +52,11 @@ function compile(project: TestCompleteProjectRecord, root: string, selection: Te
       throw new Error(`Project ${key} changed; reimport it before running.`);
     }
   }
+  if (project.testedAppsState !== 'live' &&
+      (JSON.stringify(current.testedApps) !== JSON.stringify(project.testedApps) ||
+       JSON.stringify(current.testedAppsFingerprint) !== JSON.stringify(project.testedAppsFingerprint))) {
+    throw new Error('Project tested applications changed; reimport it before running.');
+  }
   if (current.scripts.length !== project.units.length || current.scripts.some((script, index) =>
     script.name !== project.units[index]?.original ||
     script.unitName !== (project.units[index]?.unitName ?? path.parse(script.name).name) ||

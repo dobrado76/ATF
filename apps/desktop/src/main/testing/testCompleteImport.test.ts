@@ -17,10 +17,12 @@ function fixture(): { project: string; root: string } {
   fs.mkdirSync(path.join(project, 'Script'));
   fs.mkdirSync(path.join(project, 'KeywordTests'));
   fs.mkdirSync(path.join(project, 'NameMapping'));
+  fs.mkdirSync(path.join(project, 'TestedApps'));
   fs.writeFileSync(path.join(project, 'demo.mds'), `<Root><children>
     <child type="Script" path="Script\\Script.tcScript"/>
     <child type="Keyword Testing" path="KeywordTests\\KeywordTests.tcKDT"/>
     <child type="Name Mapping" path="NameMapping\\NameMapping.tcNM"/>
+    <child type="Tested Applications" path="TestedApps\\TestedApps.tcTAs"/>
   </children></Root>`);
   fs.writeFileSync(path.join(project, 'Script', 'Script.tcScript'), `<Root><children><child name="Main" path="Main.js"/></children></Root>`);
   fs.writeFileSync(path.join(project, 'Script', 'Main.js'), `function Run() { throw new Error('must never execute on import'); }`);
@@ -29,6 +31,10 @@ function fixture(): { project: string; root: string } {
     <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="Main" TestName="Run"/></Operation>
     <Operation Type="{OTHER}"><Data/></Operation></Children></TestData></Root>`);
   fs.writeFileSync(path.join(project, 'NameMapping', 'NameMapping.tcNM'), `<Root><Nodes><Children><Child Name="Sys"><Children><Child Name="App"/></Children></Child></Children></Nodes></Root>`);
+  fs.writeFileSync(path.join(project, 'TestedApps', 'TestedApps.tcTAs'), `<Root><children><child><config nodeName="ExampleApp" enabled="True">
+    <runModeParams activeRunMode="Simple"><param name="RunAs" password="not-retained"/>
+      <param name="Simple" fileName="example.exe" filePath="C:\\Example" parameters="not-retained"/></runModeParams>
+  </config></child></children></Root>`);
   return { root, project };
 }
 afterEach(() => {
@@ -41,6 +47,7 @@ describe('TestComplete project import', () => {
     const preview = prepareTestCompleteImport(root, path.join(project, 'demo.mds'));
     expect(preview.units).toEqual(['Main.js']);
     expect(preview.mappedObjectCount).toBe(2);
+    expect(preview.testedApps).toEqual([{ name: 'ExampleApp', enabled: true, runMode: 'Simple', executableName: 'example.exe', executableDirectory: 'C:\\Example' }]);
     expect(preview.keywords[0]?.operations).toEqual([
       { kind: 'run-script', unit: 'Main', routine: 'Run' },
       { kind: 'unsupported', unit: '', routine: '' },
@@ -52,6 +59,8 @@ describe('TestComplete project import', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, ...imported.manifest.split('/')), 'utf8'));
     expect(manifest.keywords).toEqual(preview.keywords);
     expect(manifest.nameMappingXml).toContain('Name="App"');
+    expect(JSON.stringify(manifest)).not.toContain('not-retained');
+    expect(manifest.testedApps).toEqual(preview.testedApps);
     const records = listTestCompleteProjects(root);
     expect(records[0]?.units[0]).toMatchObject({ original: 'Main.js', imported: imported.scripts[0], state: 'current' });
     fs.writeFileSync(path.join(root, 'testing', 'scripts', imported.scripts[0]!), 'changed');
@@ -114,6 +123,56 @@ describe('TestComplete project import', () => {
     expect(listTestCompleteProjects(root)[0]?.source?.state).toBe('changed');
     fs.unlinkSync(file);
     expect(listTestCompleteProjects(root)[0]?.source?.state).toBe('missing');
+  });
+
+  it('shows live TestedApps metadata for older records with a current library source', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    const imported = commitTestCompleteImport(root, prepareTestCompleteImport(root, path.join(destination, 'demo.mds')).token);
+    const manifestFile = path.join(root, ...imported.manifest.split('/'));
+    const data = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    delete data.testedApps;
+    delete data.testedAppsFingerprint;
+    fs.writeFileSync(manifestFile, JSON.stringify(data));
+    const record = listTestCompleteProjects(root)[0]!;
+    expect(record.testedAppsState).toBe('live');
+    expect(record.testedApps[0]?.name).toBe('ExampleApp');
+  });
+
+  it('rejects TestedApps changes between preview and import', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    const preview = prepareTestCompleteImport(root, path.join(destination, 'demo.mds'));
+    const descriptor = path.join(destination, 'TestedApps', 'TestedApps.tcTAs');
+    fs.writeFileSync(descriptor, fs.readFileSync(descriptor, 'utf8').replace('example.exe', 'changed.exe'));
+    expect(() => commitTestCompleteImport(root, preview.token)).toThrow(/testedApps changed after preview/);
+  });
+
+  it('rejects changes to unretained TestedApps parameters between preview and import', () => {
+    const { root, project } = fixture();
+    const preview = prepareTestCompleteImport(root, path.join(project, 'demo.mds'));
+    const descriptor = path.join(project, 'TestedApps', 'TestedApps.tcTAs');
+    fs.writeFileSync(descriptor, fs.readFileSync(descriptor, 'utf8').replace('password="not-retained"', 'password="changed"'));
+    expect(() => commitTestCompleteImport(root, preview.token)).toThrow(/testedAppsFingerprint changed after preview/);
+  });
+
+  it('marks a changed or missing TestedApps descriptor without replacing its imported snapshot', () => {
+    const { root, project } = fixture();
+    const destination = path.join(root, 'project');
+    fs.cpSync(project, destination, { recursive: true });
+    commitTestCompleteImport(root, prepareTestCompleteImport(root, path.join(destination, 'demo.mds')).token);
+    const descriptor = path.join(destination, 'TestedApps', 'TestedApps.tcTAs');
+    expect(listTestCompleteProjects(root)[0]?.testedAppsState).toBe('snapshot');
+    fs.writeFileSync(descriptor, fs.readFileSync(descriptor, 'utf8').replace('parameters="not-retained"', 'parameters="changed"'));
+    const changed = listTestCompleteProjects(root)[0]!;
+    expect(changed.testedAppsState).toBe('changed');
+    expect(changed.testedApps[0]?.executableName).toBe('example.exe');
+    fs.unlinkSync(descriptor);
+    const missing = listTestCompleteProjects(root)[0]!;
+    expect(missing.testedAppsState).toBe('unavailable');
+    expect(missing.testedAppsIssue).toContain('ENOENT');
   });
 
   it('refuses to import a library project changed after preview', () => {

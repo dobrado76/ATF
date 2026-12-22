@@ -86,6 +86,16 @@ export function TestCompleteProjectTree({ projects, busy, onOpen, onRun, onEditK
           <details><summary>Events ({project.events.length})</summary>
             <ul>{project.events.map((event, index) => <li key={`${event.name}-${index}`}>{event.name}: {event.handler}</li>)}</ul>
           </details>
+          <details><summary>TestedApps ({project.testedApps.length})</summary>
+            <p>Read-only project metadata; these applications are not launched by mock runs.</p>
+            {project.testedAppsState === 'live' && <p>Live source metadata is not part of this older import snapshot; reimport to snapshot it.</p>}
+            {project.testedAppsState === 'changed' && <p role="status">TestedApps source changed; reimport to refresh the snapshot.</p>}
+            {project.testedAppsState === 'unavailable' && <p role="status">TestedApps unavailable: {project.testedAppsIssue}</p>}
+            <ul>{project.testedApps.map((app, index) => <li key={`${app.name}-${index}`}>
+              {app.name || '(unnamed)'}: {app.enabled ? 'enabled' : 'disabled'}, mode {app.runMode || 'unknown'},
+              executable {app.executableName || 'unspecified'}, directory {app.executableDirectory || 'unspecified'}
+            </li>)}</ul>
+          </details>
           <details><summary>Stores</summary><p>Stores are not imported.</p></details>
         </details>
       ))}

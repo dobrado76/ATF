@@ -11,12 +11,16 @@ export type TestCompletePreview = {
   mappedObjectCount: number;
   mappedObjects: Array<{ name: string; path: string; properties: Record<string, string> }>;
   events: Array<{ name: string; handler: string }>;
+  testedApps: Array<{ name: string; enabled: boolean; runMode: string; executableName: string; executableDirectory: string }>;
 };
 
 export type TestCompleteProjectRecord = Omit<TestCompletePreview, 'token' | 'units'> & {
   id: string;
   sourceKeywords?: TestCompletePreview['keywords'];
   keywordOverrides?: TestCompleteKeywordOverride[];
+  testedAppsState?: 'snapshot' | 'live' | 'changed' | 'unavailable';
+  testedAppsIssue?: string;
+  testedAppsFingerprint?: { size: number; sha256: string } | null;
   source: { path: string; size: number; sha256: string; state: 'current' | 'changed' | 'missing' } | null;
   units: Array<{
     original: string; unitName?: string; imported: string; size: number; sha256: string;

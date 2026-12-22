@@ -12,10 +12,15 @@ import { createScript } from './scriptService.js';
 type Project = Omit<TestCompletePreview, 'token'> & {
   scripts: Array<{ name: string; unitName: string; source: string; relativePath: string }>;
   nameMappingXml?: string;
+  testedAppsFingerprint: { size: number; sha256: string } | null;
 };
 const MAX_FILE = 1024 * 1024;
 const MAX_TOTAL = 10 * MAX_FILE;
-const pending = new Map<string, { root: string; project: Project; source: { path: string; size: number; sha256: string } | null }>();
+const pending = new Map<string, {
+  root: string; project: Project; projectPath: string;
+  fingerprint: { size: number; sha256: string };
+  source: { path: string; size: number; sha256: string } | null;
+}>();
 const RUN_SCRIPT_TYPES = new Set([
   '{206B0810-0B42-45AB-90F5-9F8DF0D669D2}',
   '{16DC8186-4DEC-41AF-80A0-F8C655838299}',
@@ -192,15 +197,43 @@ export function inspectTestCompleteProject(projectPath: string): Project {
       if (info) events.push({ name: info.getAttribute('infoEventName') ?? '', handler: handler?.getAttribute('handlerName') ?? '' });
     }
   }
+  const testedApps: Project['testedApps'] = [];
+  let testedAppsFingerprint: Project['testedAppsFingerprint'] = null;
+  const testedAppsReference = find('Tested Applications');
+  if (testedAppsReference) {
+    if (!testedAppsReference.toLowerCase().endsWith('.tctas')) throw new Error('Unsupported tested applications descriptor.');
+    const testedAppsText = read(projectFile(projectRoot, testedAppsReference));
+    testedAppsFingerprint = { size: Buffer.byteLength(testedAppsText), sha256: crypto.createHash('sha256').update(testedAppsText).digest('hex') };
+    const testedAppsDocument = xml(testedAppsText);
+    const apps = children(testedAppsDocument);
+    if (apps.length > 100) throw new Error('The project contains too many tested applications.');
+    for (const app of apps) {
+      const config = elements(app, 'config')[0];
+      if (!config) throw new Error('A tested application has no configuration.');
+      const enabled = config.getAttribute('enabled');
+      if (enabled && !['true', 'false'].includes(enabled.toLowerCase())) throw new Error('Invalid tested application enabled state.');
+      const runModes = elements(config, 'runModeParams')[0];
+      const simple = runModes && elements(runModes, 'param').find((param) => param.getAttribute('name') === 'Simple');
+      testedApps.push({
+        name: config.getAttribute('nodeName') ?? '',
+        enabled: enabled?.toLowerCase() !== 'false',
+        runMode: runModes?.getAttribute('activeRunMode') ?? '',
+        executableName: simple?.getAttribute('fileName') ?? '',
+        executableDirectory: simple?.getAttribute('filePath') ?? '',
+      });
+    }
+  }
   return {
     projectName: path.basename(projectPath, path.extname(projectPath)),
     units: scripts.map((item) => item.name), scripts, keywords, mappedObjectCount, nameMappingXml,
-    routines, executionPlan, mappedObjects, events,
+    routines, executionPlan, mappedObjects, events, testedApps, testedAppsFingerprint,
   };
 }
 
 export function prepareTestCompleteImport(root: string, projectPath: string): TestCompletePreview {
   const project = inspectTestCompleteProject(projectPath);
+  const projectText = readText(projectPath);
+  const fingerprint = { size: Buffer.byteLength(projectText), sha256: crypto.createHash('sha256').update(projectText).digest('hex') };
   const relative = path.relative(path.resolve(root), path.resolve(projectPath));
   let source: { path: string; size: number; sha256: string } | null = null;
   if (relative && !path.isAbsolute(relative) && !relative.split(path.sep).includes('..')) {
@@ -209,11 +242,11 @@ export function prepareTestCompleteImport(root: string, projectPath: string): Te
   }
   const token = crypto.randomUUID();
   pending.clear();
-  pending.set(token, { root, project, source });
+  pending.set(token, { root, project, projectPath: path.resolve(projectPath), fingerprint, source });
   return {
     token, projectName: project.projectName, units: project.units, keywords: project.keywords,
     mappedObjectCount: project.mappedObjectCount, routines: project.routines,
-    executionPlan: project.executionPlan, mappedObjects: project.mappedObjects, events: project.events,
+    executionPlan: project.executionPlan, mappedObjects: project.mappedObjects, events: project.events, testedApps: project.testedApps,
   };
 }
 
@@ -231,17 +264,19 @@ function importsDirectory(root: string): string {
 export function commitTestCompleteImport(root: string, token: unknown): { scripts: string[]; manifest: string } {
   const entry = typeof token === 'string' ? pending.get(token) : undefined;
   if (!entry || entry.root !== root) throw new Error('The import preview expired or the open library changed.');
-  if (entry.source) {
-    const text = readText(projectFile(root, entry.source.path));
-    if (Buffer.byteLength(text) !== entry.source.size ||
-        crypto.createHash('sha256').update(text).digest('hex') !== entry.source.sha256) {
-      throw new Error('The project changed after preview; preview it again.');
-    }
-    for (const script of entry.project.scripts) {
-      const sourcePath = path.join(path.dirname(entry.source.path), script.relativePath);
-      if (readText(projectFile(root, sourcePath)) !== script.source) {
-        throw new Error(`Script ${script.name} changed after preview; preview the project again.`);
-      }
+  const projectPath = entry.source ? projectFile(root, entry.source.path) : entry.projectPath;
+  const text = readText(projectPath);
+  if (Buffer.byteLength(text) !== entry.fingerprint.size ||
+      crypto.createHash('sha256').update(text).digest('hex') !== entry.fingerprint.sha256) {
+    throw new Error('The project changed after preview; preview it again.');
+  }
+  const current = inspectTestCompleteProject(projectPath);
+  if (JSON.stringify(current.scripts) !== JSON.stringify(entry.project.scripts)) {
+    throw new Error('Script source or descriptor changed after preview; preview the project again.');
+  }
+  for (const key of ['routines', 'executionPlan', 'keywords', 'mappedObjects', 'events', 'testedApps', 'testedAppsFingerprint', 'nameMappingXml'] as const) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(entry.project[key])) {
+      throw new Error(`Project ${key} changed after preview; preview it again.`);
     }
   }
   const id = crypto.randomUUID();
@@ -265,7 +300,7 @@ export function commitTestCompleteImport(root: string, token: unknown): { script
       keywords: entry.project.keywords, mappedObjectCount: entry.project.mappedObjectCount,
       nameMappingXml: entry.project.nameMappingXml, routines: entry.project.routines,
       executionPlan: entry.project.executionPlan, mappedObjects: entry.project.mappedObjects,
-      events: entry.project.events,
+      events: entry.project.events, testedApps: entry.project.testedApps, testedAppsFingerprint: entry.project.testedAppsFingerprint,
       note: 'Imported for review. TestComplete keyword, mapping, and runtime execution are not implemented.',
     }, null, 2), true);
     pending.delete(token as string);
@@ -387,6 +422,59 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
         }
         return { original, unitName, imported, size: unit.size, sha256, state, sourcePath, sourceState };
       });
+      let testedApps: TestCompletePreview['testedApps'] = [];
+      let testedAppsState: NonNullable<TestCompleteProjectRecord['testedAppsState']>;
+      let testedAppsIssue: string | undefined;
+      let testedAppsFingerprint: TestCompleteProjectRecord['testedAppsFingerprint'];
+      if (data.testedAppsFingerprint === null) testedAppsFingerprint = null;
+      else if (data.testedAppsFingerprint !== undefined) {
+        const fingerprint = object(data.testedAppsFingerprint);
+        const sha256 = string(fingerprint.sha256);
+        if (typeof fingerprint.size !== 'number' || !Number.isSafeInteger(fingerprint.size) ||
+            fingerprint.size < 0 || fingerprint.size > MAX_FILE || !/^[0-9a-f]{64}$/.test(sha256)) {
+          throw new Error('Invalid TestedApps fingerprint.');
+        }
+        testedAppsFingerprint = { size: fingerprint.size, sha256 };
+      }
+      if (data.testedApps !== undefined) {
+        testedApps = array(data.testedApps, (value) => {
+          const item = object(value);
+          if (typeof item.enabled !== 'boolean') throw new Error('Invalid tested application.');
+          return {
+            name: string(item.name), enabled: item.enabled, runMode: string(item.runMode),
+            executableName: string(item.executableName), executableDirectory: string(item.executableDirectory),
+          };
+        });
+        if (source?.state === 'current') {
+          try {
+            const current = inspectTestCompleteProject(projectFile(root, source.path));
+            if (testedAppsFingerprint === undefined) {
+              testedApps = current.testedApps;
+              testedAppsState = 'live';
+            } else {
+              testedAppsState = JSON.stringify(current.testedAppsFingerprint) === JSON.stringify(testedAppsFingerprint) &&
+                JSON.stringify(current.testedApps) === JSON.stringify(testedApps) ? 'snapshot' : 'changed';
+            }
+          } catch (error) {
+            testedAppsState = 'unavailable';
+            testedAppsIssue = error instanceof Error ? error.message : String(error);
+          }
+        } else {
+          testedAppsState = 'unavailable';
+          testedAppsIssue = 'Project source is unavailable or changed.';
+        }
+      } else if (source?.state === 'current') {
+        try {
+          testedApps = inspectTestCompleteProject(projectFile(root, source.path)).testedApps;
+          testedAppsState = 'live';
+        } catch (error) {
+          testedAppsState = 'unavailable';
+          testedAppsIssue = error instanceof Error ? error.message : String(error);
+        }
+      } else {
+        testedAppsState = 'unavailable';
+        testedAppsIssue = 'Project source is unavailable or changed.';
+      }
       const id = name.slice(0, -'.project.json'.length);
       const overrideFile = path.join(directory, `${id}.keyword-overrides.json`);
       let keywordOverrides: TestCompleteKeywordOverride[] = [];
@@ -420,6 +508,8 @@ export function listTestCompleteProjects(root: string): TestCompleteProjectRecor
       return {
         id, projectName: string(data.projectName), source, units, routines,
         executionPlan, keywords, sourceKeywords, keywordOverrides, mappedObjectCount: mappedObjects.length, mappedObjects, events,
+        testedApps, testedAppsState, ...(testedAppsIssue ? { testedAppsIssue } : {}),
+        ...(testedAppsFingerprint !== undefined ? { testedAppsFingerprint } : {}),
       };
     } catch (error) {
       throw new Error(`Cannot open TestComplete project record ${name}: ${error instanceof Error ? error.message : String(error)}`);

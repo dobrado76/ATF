@@ -324,6 +324,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
           <h3>Import {importPreview.projectName}</h3>
           <p>Imports source for review. Mock runs support only a restricted subset; imported JavaScript and executables are never executed.</p>
           <p>Script units: {importPreview.units.join(', ') || 'none'}. Mapped objects: {importPreview.mappedObjectCount}.</p>
+          <p>Tested applications: {importPreview.testedApps.map((app) => app.name).join(', ') || 'none'}; executable paths are metadata only.</p>
           <ul>{importPreview.keywords.map((keyword, index) => (
             <li key={`${keyword.name}-${index}`}>{keyword.name}: {keyword.operations.map((operation) =>
               `${operation.kind}${operation.routine ? ` ${operation.unit}.${operation.routine}` : ''}`).join(', ') || 'no operations'}</li>
