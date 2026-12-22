@@ -35,18 +35,21 @@ import type {
   UiObject,
   VisualBaseline,
 } from '@mmg/domain/testing';
+import { parseNxImportedScript, validateImportedNxScript } from '@mmg/domain/testing/nxScriptImport';
 import { hasMmg } from '../../mmg/api';
 import { useAppStore } from '../../state/appStore';
 import { flashStatus } from '../../state/statusBar';
 import { CaseExecutionReview } from './CaseExecutionReview';
+import { ScriptWorkspace } from './ScriptWorkspace';
 import { isManualReviewEligible } from '../../../shared/manualReview';
 
-type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects';
+type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects' | 'scripts';
 
 const KIND_LABELS: Record<TestCaseKind, string> = {
   http_api: 'HTTP / API',
   playwright: 'Playwright',
   vitest: 'Vitest',
+  javascript: 'JavaScript (node:test)',
   cli: 'CLI / Script',
   flow: 'Visual Flow',
   nx_adapter: 'ENDUROCADD NX',
@@ -154,6 +157,9 @@ export function TestsPage() {
   const [cJiraKey, setCJiraKey] = useState('');
   const [cTargetId, setCTargetId] = useState('');
   const [cCommand, setCCommand] = useState('');
+  const [cScriptFile, setCScriptFile] = useState('');
+  const [cScriptTestName, setCScriptTestName] = useState('');
+  const [cScriptExportName, setCScriptExportName] = useState('');
   const [cWorkDir, setCWorkDir] = useState('');
   const [cHttpMethod, setCHttpMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
   const [cHttpPath, setCHttpPath] = useState('/health');
@@ -168,8 +174,14 @@ export function TestsPage() {
   const [cNxMode, setCNxMode] = useState<'scr_batch' | 'http_rpc'>('scr_batch');
   const [cNxDrawing, setCNxDrawing] = useState('{{drawing}}');
   const [cNxCommand, setCNxCommand] = useState('');
+  const [cNxImportedScript, setCNxImportedScript] = useState<string | null>(null);
   const [cDataTable, setCDataTable] = useState('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   const [caseSearch, setCaseSearch] = useState('');
+  const [scriptReview, setScriptReview] = useState<{
+    libraryRoot: string;
+    suite?: TestSuite;
+    entries: Array<{ testCase: TestCase; source: string }>;
+  } | null>(null);
   const [caseKindFilter, setCaseKindFilter] = useState<string>('all');
 
   // Suite form state
@@ -326,6 +338,9 @@ export function TestsPage() {
     setCJiraKey('');
     setCTargetId(targets[0]?.id ?? '');
     setCCommand('');
+    setCScriptFile('');
+    setCScriptTestName('');
+    setCScriptExportName('');
     setCWorkDir('');
     setCHttpMethod('GET');
     setCHttpPath('/health');
@@ -340,6 +355,7 @@ export function TestsPage() {
     setCNxMode('scr_batch');
     setCNxDrawing('{{drawing}}');
     setCNxCommand('');
+    setCNxImportedScript(null);
     setCDataTable('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   };
 
@@ -359,6 +375,9 @@ export function TestsPage() {
     setCJiraKey(tc.requirementLinks?.find((link) => link.system === 'jira')?.key ?? '');
     setCTargetId(tc.targetId ?? '');
     setCCommand(tc.command ?? '');
+    setCScriptFile(tc.scriptFile ?? '');
+    setCScriptTestName(tc.scriptTestName ?? '');
+    setCScriptExportName(tc.scriptExportName ?? '');
     setCWorkDir(tc.workingDirectory ?? '');
     if (tc.httpRequest) {
       setCHttpMethod(tc.httpRequest.method === 'HEAD' ? 'GET' : tc.httpRequest.method);
@@ -379,6 +398,7 @@ export function TestsPage() {
       setCNxMode(tc.nxSpec.mode);
       setCNxDrawing(tc.nxSpec.drawingFile);
       setCNxCommand(tc.nxSpec.actions.find((a) => a.op === 'run_command')?.command ?? '');
+      setCNxImportedScript(tc.nxSpec.importedScript ?? null);
     }
     setCDataTable(formatDataTable(tc.dataColumns, tc.dataRows));
   };
@@ -406,6 +426,21 @@ export function TestsPage() {
     const { id: _existingId, createdAt: _createdAt, updatedAt: _updatedAt, ...kept } = existing ?? {};
     const jira = cJiraKey.trim();
     const otherLinks = (existing?.requirementLinks ?? []).filter((link) => link.system !== 'jira');
+    const imported = cKind === 'nx_adapter' && cNxImportedScript !== null
+      ? parseNxImportedScript(cNxImportedScript)
+      : undefined;
+    if (imported && (!cNxDrawing.trim() || cNxDrawing.includes('{{'))) {
+      setCaseError('Enter the imported script’s drawing path relative to testing/fixtures.');
+      return;
+    }
+    if (imported) {
+      validateImportedNxScript({
+        mode: cNxMode,
+        drawingFile: cNxDrawing.trim(),
+        importedScript: cNxImportedScript ?? undefined,
+        actions: imported.actions,
+      });
+    }
     const res = await window.mmg.testing.saveCase({
       ...kept,
       id: editingCaseId ?? undefined,
@@ -416,9 +451,12 @@ export function TestsPage() {
       priority: cPriority,
       risk: cRisk,
       requirementLinks: jira ? [...otherLinks, { key: jira, system: 'jira' as const }] : otherLinks,
-      targetId: cTargetId || undefined,
+      targetId: cKind === 'javascript' ? undefined : cTargetId || undefined,
       command: cKind === 'cli' || cKind === 'vitest' || cKind === 'playwright' ? cCommand : undefined,
-      workingDirectory: cWorkDir.trim() || undefined,
+      scriptFile: cKind === 'javascript' ? cScriptFile.trim() : undefined,
+      scriptTestName: cKind === 'javascript' ? cScriptTestName.trim() || undefined : undefined,
+      scriptExportName: cKind === 'javascript' ? cScriptExportName.trim() || undefined : undefined,
+      workingDirectory: cKind === 'javascript' ? undefined : cWorkDir.trim() || undefined,
       httpRequest:
         cKind === 'http_api'
           ? {
@@ -442,16 +480,25 @@ export function TestsPage() {
       nxSpec:
         cKind === 'nx_adapter'
           ? {
+              ...existing?.nxSpec,
               mode: cNxMode,
               drawingFile: cNxDrawing.trim() || '{{drawing}}',
-              actions: [
+              importedScript: imported ? cNxImportedScript ?? undefined : undefined,
+              actions: imported ? imported.actions : [
                 { op: 'open_drawing', drawingFile: cNxDrawing.trim() || '{{drawing}}' },
                 ...(cNxCommand.trim() ? [{ op: 'run_command' as const, command: cNxCommand.trim() }] : []),
               ],
             }
           : undefined,
-      dataColumns: cKind === 'nx_adapter' && table.columns.length > 0 ? table.columns : undefined,
-      dataRows: cKind === 'nx_adapter' && table.rows.length > 0 ? table.rows : undefined,
+      fixtureSpec: imported ? {
+        ...existing?.fixtureSpec,
+        seedFiles: [...new Set([
+          ...(existing?.fixtureSpec?.seedFiles ?? []).filter((file) => file !== existing?.nxSpec?.drawingFile),
+          cNxDrawing.trim(),
+        ])],
+      } : existing?.fixtureSpec,
+      dataColumns: cKind === 'nx_adapter' && !imported && table.columns.length > 0 ? table.columns : undefined,
+      dataRows: cKind === 'nx_adapter' && !imported && table.rows.length > 0 ? table.rows : undefined,
     });
     if (!res.ok) {
       setCaseError(res.errors.join(' '));
@@ -485,7 +532,23 @@ export function TestsPage() {
     }
   };
 
-  const handleRunCase = async (tc: TestCase, reviewed = false) => {
+  const prepareScriptReview = async (selected: TestCase[], suite?: TestSuite) => {
+    try {
+      const entries = await Promise.all(selected.filter((item) => item.kind === 'javascript').map(async (testCase) => {
+        if (!testCase.scriptFile) throw new Error(`No script is configured for ${testCase.title}.`);
+        return { testCase, source: await window.mmg.testing.readScript(libraryRoot, testCase.scriptFile) };
+      }));
+      setScriptReview({ libraryRoot, suite, entries });
+    } catch (error) {
+      flashStatus(`Could not review scripts: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleRunCase = async (tc: TestCase, reviewed = false, scripts?: NonNullable<typeof scriptReview>) => {
+    if (tc.kind === 'javascript' && !scripts) {
+      await prepareScriptReview([tc]);
+      return;
+    }
     if (reviewed) setReviewRunError(null);
     setTab('runs');
     try {
@@ -494,6 +557,7 @@ export function TestsPage() {
         suiteName: tc.title,
         targetId: tc.targetId,
         caseIds: [tc.id],
+        ...(scripts ? { reviewedScripts: scripts } : {}),
         ...(reviewed && commandCase ? { reviewedCommand: { libraryRoot, testCase: tc, target: targets.find((target) => target.id === tc.targetId) } } : {}),
       });
       setSelectedRunId(run.id);
@@ -557,12 +621,17 @@ export function TestsPage() {
     void loadAll();
   };
 
-  const handleRunSuite = async (suite: TestSuite) => {
+  const handleRunSuite = async (suite: TestSuite, scripts?: NonNullable<typeof scriptReview>) => {
+    if (!scripts && suite.caseIds.some((id) => cases.some((item) => item.id === id && item.kind === 'javascript'))) {
+      await prepareScriptReview(cases.filter((item) => suite.caseIds.includes(item.id)), suite);
+      return;
+    }
     setTab('runs');
     try {
       const run = await window.mmg.testing.runCases({
         suiteId: suite.id,
         caseIds: [],
+        ...(scripts ? { reviewedScripts: scripts } : {}),
       });
       setSelectedRunId(run.id);
       flashStatus(`Suite "${suite.name}": ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total}).`);
@@ -628,6 +697,7 @@ export function TestsPage() {
             { key: 'targets', label: `Targets (${targets.length})`, icon: Target },
             { key: 'cases', label: `Cases (${cases.length})`, icon: FolderTree },
             { key: 'suites', label: `Suites (${suites.length})`, icon: Layers },
+            { key: 'scripts', label: 'Scripts', icon: FileCode2 },
             { key: 'runs', label: `Runs & Reports (${runs.length})`, icon: Activity },
             { key: 'objects', label: `Objects / UIA (${objects.length})`, icon: Crosshair },
           ] as const
@@ -655,6 +725,32 @@ export function TestsPage() {
           </button>
         ))}
       </div>
+
+      <div hidden={tab !== 'scripts'}>
+        <ScriptWorkspace key={libraryRoot} root={libraryRoot} />
+      </div>
+
+      {scriptReview && (
+        <dialog open className="modal-dialog" aria-label="Review JavaScript execution">
+          <h3>Review JavaScript execution</h3>
+          <p>These scripts can modify files, access the network, and run other programs. Imported dependencies and the environment are not reviewed or sandboxed. Run only code you trust.</p>
+          {scriptReview.entries.map(({ testCase, source }) => (
+            <section key={testCase.id}>
+              <strong>{testCase.title} — {testCase.scriptFile}</strong>
+              {testCase.scriptTestName && <p>Exact test name: {testCase.scriptTestName}</p>}
+              {testCase.scriptExportName && <p>Exported function: {testCase.scriptExportName}</p>}
+              <pre style={{ maxHeight: 240, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{source}</pre>
+            </section>
+          ))}
+          <button type="button" className="btn btn-secondary" onClick={() => setScriptReview(null)}>Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={() => {
+            const review = scriptReview;
+            setScriptReview(null);
+            if (review.suite) void handleRunSuite(review.suite, review);
+            else if (review.entries[0]) void handleRunCase(review.entries[0].testCase, false, review);
+          }}>Approve and run</button>
+        </dialog>
+      )}
 
       {/* ── TARGETS TAB ─────────────────────────────────────────────────────── */}
       {tab === 'targets' && (
@@ -925,6 +1021,7 @@ export function TestsPage() {
                   <option value="http_api">HTTP / API (0 tokens)</option>
                   <option value="playwright">Playwright script (0 tokens)</option>
                   <option value="vitest">Vitest unit/integration (0 tokens)</option>
+                  <option value="javascript">JavaScript node:test module (0 tokens)</option>
                   <option value="cli">CLI / Command (0 tokens)</option>
                   <option value="nx_adapter">ENDUROCADD NX (0 tokens)</option>
                   <option value="computer_use">Computer Use (HITL)</option>
@@ -933,7 +1030,8 @@ export function TestsPage() {
               </label>
               <label style={{ fontSize: 12 }}>
                 Target
-                <select value={cTargetId} onChange={(e) => setCTargetId(e.target.value)} style={{ width: '100%', marginTop: 4 }}>
+                <select value={cKind === 'javascript' ? '' : cTargetId} disabled={cKind === 'javascript'}
+                  onChange={(e) => setCTargetId(e.target.value)} style={{ width: '100%', marginTop: 4 }}>
                   <option value="">None / standalone</option>
                   {targets.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
@@ -1012,12 +1110,32 @@ export function TestsPage() {
               </>
             )}
 
+            {cKind === 'javascript' && (
+              <>
+                <label style={{ fontSize: 12 }}>
+                  Script file in testing\scripts (runs in that folder; target settings are not applied)
+                  <input value={cScriptFile} onChange={(event) => setCScriptFile(event.target.value)}
+                    placeholder="example.test.mjs" required style={{ width: '100%', marginTop: 4 }} />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Exact test name (optional; all matching names run)
+                  <input value={cScriptTestName} disabled={!!cScriptExportName} onChange={(event) => setCScriptTestName(event.target.value)}
+                    placeholder="Leave empty to run the file" style={{ width: '100%', marginTop: 4 }} />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Exported zero-argument function (optional; instead of node:test selection)
+                  <input value={cScriptExportName} disabled={!!cScriptTestName} onChange={(event) => setCScriptExportName(event.target.value)}
+                    placeholder="Leave empty to run node:test cases" style={{ width: '100%', marginTop: 4 }} />
+                </label>
+              </>
+            )}
+
             {cKind === 'nx_adapter' && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <label style={{ fontSize: 12 }}>
                     NX mode
-                    <select value={cNxMode} onChange={(e) => setCNxMode(e.target.value as typeof cNxMode)} style={{ width: '100%', marginTop: 4 }}>
+                    <select value={cNxMode} disabled={cNxImportedScript !== null} onChange={(e) => setCNxMode(e.target.value as typeof cNxMode)} style={{ width: '100%', marginTop: 4 }}>
                       <option value="scr_batch">IntelliCAD .scr batch</option>
                       <option value="http_rpc">HTTP JSON-RPC</option>
                     </select>
@@ -1028,10 +1146,34 @@ export function TestsPage() {
                   </label>
                 </div>
                 <label style={{ fontSize: 12 }}>
+                  Import bounded NX .scr macro
+                  <input type="file" accept=".scr" style={{ display: 'block', marginTop: 4 }} onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    if (file.size > 65536) {
+                      setCaseError('NX script is too large.');
+                      return;
+                    }
+                    void file.text().then((source) => {
+                      parseNxImportedScript(source);
+                      setCNxImportedScript(source);
+                      setCNxMode('scr_batch');
+                      setCaseError('');
+                    }).catch((error: unknown) => setCaseError(error instanceof Error ? error.message : 'Could not read NX script.'));
+                  }} />
+                </label>
+                {cNxImportedScript !== null ? (
+                  <div>
+                    <p>Source for review (terminal _STOPSCRIPT is replaced by ATF completion commands):</p>
+                    <pre style={{ maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{cNxImportedScript}</pre>
+                    <button type="button" className="btn btn-secondary" onClick={() => setCNxImportedScript(null)}>Remove imported script</button>
+                  </div>
+                ) : <label style={{ fontSize: 12 }}>
                   Command (optional, supports {'{{column}}'})
                   <input value={cNxCommand} onChange={(e) => setCNxCommand(e.target.value)} placeholder="NX_FLOOR_FRAME" style={{ width: '100%', marginTop: 4 }} />
-                </label>
-                <label style={{ fontSize: 12 }}>
+                </label>}
+                {cNxImportedScript === null && <label style={{ fontSize: 12 }}>
                   Data rows (CSV: header then one drawing/option per line)
                   <textarea
                     rows={4}
@@ -1040,7 +1182,7 @@ export function TestsPage() {
                     placeholder="drawing,option&#10;A.dwg,Double joist&#10;B.dwg,Single joist"
                     style={{ width: '100%', marginTop: 4, fontFamily: 'monospace', fontSize: 12 }}
                   />
-                </label>
+                </label>}
               </>
             )}
 

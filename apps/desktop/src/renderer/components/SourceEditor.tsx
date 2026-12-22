@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { Compartment, EditorState, RangeSetBuilder, type Extension } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -304,6 +304,7 @@ type EditorProps = {
   value: string;
   language: SourceLanguage;
   wrap: boolean;
+  extraExtensions?: Extension;
   onChange(value: string): void;
   onFlush(): void;
   onCursor?(cursor: EditorCursor): void;
@@ -409,6 +410,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
   value,
   language,
   wrap,
+  extraExtensions,
   onChange,
   onFlush,
   onCursor,
@@ -424,6 +426,9 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
   useImperativeHandle(ref, () => ({ view: () => viewRef.current }), []);
   const wrapCompartmentRef = useRef<Compartment | null>(null);
   const obsidianCompartmentRef = useRef<Compartment | null>(null);
+  const extraCompartmentRef = useRef<Compartment | null>(null);
+  const extraRef = useRef(extraExtensions);
+  extraRef.current = extraExtensions;
   const onChangeRef = useRef(onChange);
   const onFlushRef = useRef(onFlush);
   const onCursorRef = useRef(onCursor);
@@ -439,14 +444,17 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
     if (!host.current) return undefined;
     const wrapCompartment = new Compartment();
     const obsidianCompartment = new Compartment();
+    const extraCompartment = new Compartment();
     wrapCompartmentRef.current = wrapCompartment;
     obsidianCompartmentRef.current = obsidianCompartment;
+    extraCompartmentRef.current = extraCompartment;
     const view = new EditorView({
       parent: host.current,
       state: EditorState.create({
         doc: value,
         extensions: [
           lineNumbers(),
+          foldGutter(),
           highlightActiveLineGutter(),
           history(),
           indentOnInput(),
@@ -456,6 +464,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
           highlightSelectionMatches(),
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           ...sourceExtensions(language),
+          extraCompartment.of(extraRef.current ?? []),
           ...(language === 'markdown' ? markdownFollowExtensions(followRef) : []),
           oneDark,
           obsidianCompartment.of(obsidianRef.current ? obsidianSourceExtension(obsidianRef.current) : []),
@@ -466,6 +475,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
             ...defaultKeymap,
             ...historyKeymap,
             ...searchKeymap,
+            ...foldKeymap,
           ]),
           EditorView.updateListener.of((update: ViewUpdate) => {
             if (update.docChanged) onChangeRef.current(update.state.doc.toString());
@@ -500,10 +510,17 @@ export const SourceEditor = forwardRef<SourceEditorHandle, EditorProps>(function
       viewRef.current = null;
       wrapCompartmentRef.current = null;
       obsidianCompartmentRef.current = null;
+      extraCompartmentRef.current = null;
     };
     // The document is kept current by the value effect. Recreate when the language changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    const compartment = extraCompartmentRef.current;
+    if (view && compartment) view.dispatch({ effects: compartment.reconfigure(extraExtensions ?? []) });
+  }, [extraExtensions]);
 
   useEffect(() => {
     const view = viewRef.current;

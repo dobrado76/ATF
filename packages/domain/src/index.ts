@@ -362,7 +362,7 @@ export {
   sameDropboxPath,
 } from './sync/index.js';
 export type { SourceAvailability } from './sync/index.js';
-export { atomicWriteJson, atomicWriteText, computeRevisionToken, computeRevisionTokenFromBuffer, renameSyncWithRetry } from './atomicWrite.js';
+export { atomicWriteJson, atomicWriteText, atomicWriteExactText, computeRevisionToken, computeRevisionTokenFromBuffer, renameSyncWithRetry } from './atomicWrite.js';
 export type { AtomicWriteInput, AtomicWriteResult, RevisionToken } from './atomicWrite.js';
 export { backupLibrary, restoreLibrary, migrateLibrarySchema } from './backupRestore.js';
 export { deleteEntity, archiveEntity, moveAssetToIp, renameCompoundFolder, pruneEmptyDirs } from './lifecycle.js';

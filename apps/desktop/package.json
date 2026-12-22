@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.12",
@@ -41,6 +42,7 @@
     "@mmg/domain": "0.1.0",
     "@mmg/schemas": "0.1.0",
     "@mmg/ui-tokens": "0.1.0",
+    "@xmldom/xmldom": "^0.8.13",
     "@xyflow/react": "^13.1.0",
     "ag-psd": "^31.0.2",
     "docx-preview": "^0.4.0",
@@ -55,6 +57,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "sharp": "^0.35.5",
+    "typescript": "^5.8.3",
     "zustand": "^5.0.5"
   },
   "devDependencies": {

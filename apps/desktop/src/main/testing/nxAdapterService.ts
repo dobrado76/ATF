@@ -11,12 +11,17 @@ import path from 'node:path';
 import {
   buildRerunCommand,
   classifyNxProcessFailure,
+  containedPath,
   flippedAssertionLabels,
   cleanupDisposableWorkspace,
   evaluateAssertionPack,
   executeNxHttpRpc,
   generateNxScrScript,
   makeTestingId,
+  nxBomEvidenceError,
+  nxBomGoldenError,
+  nxVerificationPlanError,
+  validateImportedNxScript,
   prepareDisposableWorkspace,
   preserveFailureArtifacts,
   quarantineDirtyWorkspace,
@@ -57,6 +62,29 @@ async function executeNxAdapterCase(
       errorMessage: 'nx_adapter test case is missing nxSpec configuration.',
       assertions: [],
       artifacts: [],
+    };
+  }
+
+  if (spec.importedScript !== undefined) {
+    try {
+      validateImportedNxScript(spec);
+    } catch (error) {
+      return {
+        caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+        status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+        endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+        errorMessage: error instanceof Error ? error.message : String(error), assertions: [], artifacts: [],
+      };
+    }
+  }
+
+  const verificationError = nxVerificationPlanError(tc) ?? nxBomGoldenError(tc, libraryRoot);
+  if (verificationError) {
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: verificationError, assertions: [], artifacts: [],
     };
   }
 
@@ -257,7 +285,7 @@ async function executeNxAdapterCase(
         };
       }
 
-      const manifestCheck = validateCompletionManifest(path.join(workspace.workDir, manifestFile), {
+      const manifestCheck = validateCompletionManifest(containedPath(workspace.workDir, manifestFile), {
         runId,
         caseId: tc.id,
         attemptId,
@@ -285,10 +313,22 @@ async function executeNxAdapterCase(
         };
       }
 
-      const dumpPath = path.join(workspace.workDir, modelDumpFile);
+      const dumpPath = containedPath(workspace.workDir, modelDumpFile);
       if (fs.existsSync(dumpPath)) {
         model = JSON.parse(fs.readFileSync(dumpPath, 'utf8')) as StructuredModelSnapshot;
       }
+    }
+
+    const bomError = nxBomEvidenceError(tc, workspace.workDir);
+    if (bomError) {
+      const artifacts = preserveFailureArtifacts(workspace, libraryRoot, fixtureSpec.captureOutputs ?? []);
+      cleanupDisposableWorkspace(workspace);
+      return {
+        caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+        status: 'error', failureCategory: 'infra_failure', attemptId, rerunCommand, startedAt,
+        endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+        errorMessage: bomError, assertions: [], artifacts,
+      };
     }
 
     const assertions: TestAssertionResult[] = tc.assertionPack
@@ -297,9 +337,9 @@ async function executeNxAdapterCase(
           libraryRoot,
           workDir: workspace.workDir,
         })
-      : [{ label: 'NX scenario completed with verified manifest', passed: true }];
+      : [];
 
-    const passed = assertions.every((a) => a.passed);
+    const passed = assertions.length > 0 && assertions.every((a) => a.passed);
     const artifacts = passed ? [] : preserveFailureArtifacts(workspace, libraryRoot, fixtureSpec.captureOutputs ?? []);
     cleanupDisposableWorkspace(workspace);
 
@@ -308,8 +348,8 @@ async function executeNxAdapterCase(
       caseTitle: tc.title,
       kind: tc.kind,
       tier: tc.tier,
-      status: passed ? 'passed' : 'failed',
-      failureCategory: passed ? undefined : 'product_failure',
+      status: passed ? 'passed' : assertions.length ? 'failed' : 'error',
+      failureCategory: passed ? undefined : assertions.length ? 'product_failure' : 'fixture_error',
       attemptId,
       rerunCommand,
       startedAt,
@@ -323,7 +363,7 @@ async function executeNxAdapterCase(
             .filter((a) => !a.passed)
             .map((a) => `${a.label}: expected ${a.expected ?? '?'}, got ${a.actual ?? '?'}`)
             .join('; '),
-      errorMessage: passed
+      errorMessage: assertions.length === 0 ? 'NX execution produced no usable assertions.' : passed
         ? undefined
         : assertions
             .filter((a) => !a.passed)
@@ -334,8 +374,18 @@ async function executeNxAdapterCase(
       modelSnapshot: model,
     };
   } catch (err) {
-    const artifacts = preserveFailureArtifacts(workspace, libraryRoot);
-    cleanupDisposableWorkspace(workspace);
+    const errors = [err instanceof Error ? err.message : String(err)];
+    let artifacts: TestCaseResult['artifacts'] = [];
+    try {
+      artifacts = preserveFailureArtifacts(workspace, libraryRoot);
+    } catch (error) {
+      errors.push(`Artifact preservation failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      cleanupDisposableWorkspace(workspace);
+    } catch (error) {
+      errors.push(`Workspace cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
     return {
       caseId: tc.id,
       caseTitle: tc.title,
@@ -348,7 +398,7 @@ async function executeNxAdapterCase(
       startedAt,
       endedAt: new Date().toISOString(),
       durationMs: Date.now() - t0,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: errors.join('; '),
       assertions: [],
       artifacts,
     };

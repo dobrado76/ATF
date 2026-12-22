@@ -2,6 +2,7 @@
  * Headless CI runner for ATF deterministic tests (100% model-free per-push CI).
  * Usage:
  *   node --import tsx scripts/atf-run.ts --library <path> [--suite <suiteId> | --case <caseId> | --flow <flowId> [--row <index>]] [--tag <tag>] [--junit <report.xml>] [--markdown <report.md>]
+ *   Pass --approve-library-scripts to consent to JavaScript case execution.
  *   Options accept --flag value or --flag=value. Unknown options and missing, empty, or option-like values exit 2.
  * Exit codes:
  *   0 = all selected required validation passed
@@ -13,11 +14,14 @@ import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { readScript } from '../packages/domain/src/testing/scriptFiles.ts';
+import { runJavaScriptCase } from '../packages/domain/src/testing/javascriptRunner.ts';
 import {
   aggregateNodeStatuses,
   buildFlowRowRerunCommand,
   buildRerunCommand,
   classifyNxProcessFailure,
+  containedPath,
   cleanupDisposableWorkspace,
   computeRunDiffFromLastPass,
   applyDataRowToNxCase,
@@ -36,6 +40,9 @@ import {
   listTestCases,
   listTestRuns,
   makeTestingId,
+  nxBomEvidenceError,
+  nxBomGoldenError,
+  nxVerificationPlanError,
   prepareDisposableWorkspace,
   preserveFailureArtifacts,
   quarantineDirtyWorkspace,
@@ -45,6 +52,7 @@ import {
   toMarkdownReport,
   writeReleaseNote,
   validateCompletionManifest,
+  validateImportedNxScript,
   type FailureCategory,
   type StructuredModelSnapshot,
   type TestAssertionResult,
@@ -57,7 +65,7 @@ import {
 
 const USAGE =
   'Usage: node --import tsx scripts/atf-run.ts --library <path> [--suite <id> | --case <id> | --flow <id> [--row <index>]] [--tag <tag>] [--junit <file>] [--markdown <file>]\n'
-  + 'Options accept "--flag value" or "--flag=value". Unknown options, missing or empty values exit 2.';
+  + 'Use --approve-library-scripts to consent to JavaScript case execution. Options accept "--flag value" or "--flag=value". Unknown options, missing or empty values exit 2.';
 
 /** A rejected invocation or selection: nothing was run, exit 2. */
 class CliConfigError extends Error {}
@@ -65,10 +73,10 @@ class CliConfigError extends Error {}
 const VALUE_FLAGS = ['library', 'suite', 'case', 'tag', 'flow', 'row', 'junit', 'markdown'] as const;
 type ValueFlag = (typeof VALUE_FLAGS)[number];
 /** Accepted for compatibility; the runner is always model-free. */
-const BOOLEAN_FLAGS = new Set(['deterministic-only']);
+const BOOLEAN_FLAGS = new Set(['deterministic-only', 'approve-library-scripts']);
 
-function parseCliArgs(argv: readonly string[]): Partial<Record<ValueFlag, string>> {
-  const options: Partial<Record<ValueFlag, string>> = {};
+function parseCliArgs(argv: readonly string[]): Partial<Record<ValueFlag | 'approve-library-scripts', string>> {
+  const options: Partial<Record<ValueFlag | 'approve-library-scripts', string>> = {};
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
     if (!token.startsWith('--') || token === '--') throw new CliConfigError(`Unexpected argument "${token}". No test was run.`);
@@ -77,6 +85,7 @@ function parseCliArgs(argv: readonly string[]): Partial<Record<ValueFlag, string
     const flag = `--${name}`;
     if (BOOLEAN_FLAGS.has(name)) {
       if (eq >= 0) throw new CliConfigError(`${flag} does not take a value. No test was run.`);
+      if (name === 'approve-library-scripts') options[name] = 'true';
       continue;
     }
     if (!(VALUE_FLAGS as readonly string[]).includes(name)) throw new CliConfigError(`Unknown option ${flag}. No test was run.`);
@@ -100,6 +109,7 @@ function parseCliArgs(argv: readonly string[]): Partial<Record<ValueFlag, string
 let junitPath: string | undefined;
 let markdownPath: string | undefined;
 let resolvedRoot = '';
+let approveLibraryScripts = false;
 const runId = makeTestingId('RUN');
 /** Set once execution starts so an unexpected failure can still persist the partial run. */
 let activeRun: { suiteId?: string; suiteName: string; startedAt: string; t0: number; results: TestCaseResult[] } | undefined;
@@ -177,6 +187,7 @@ interface Selection {
 
 function select(): Selection {
   const options = parseCliArgs(process.argv.slice(2));
+  approveLibraryScripts = options['approve-library-scripts'] === 'true';
   junitPath = options.junit;
   markdownPath = options.markdown;
   const libraryRoot = options.library ?? process.env.MMG_LIBRARY_ROOT;
@@ -269,6 +280,27 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
       errorMessage: 'nx_adapter case missing nxSpec.',
       assertions: [],
       artifacts: [],
+    };
+  }
+
+  try {
+    validateImportedNxScript(spec);
+  } catch (error) {
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: error instanceof Error ? error.message : String(error), assertions: [], artifacts: [],
+    };
+  }
+
+  const verificationError = nxVerificationPlanError(tc) ?? nxBomGoldenError(tc, resolvedRoot);
+  if (verificationError) {
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: verificationError, assertions: [], artifacts: [],
     };
   }
 
@@ -459,7 +491,7 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
       };
     }
 
-    const mCheck = validateCompletionManifest(path.join(workspace.workDir, manifestFile), {
+    const mCheck = validateCompletionManifest(containedPath(workspace.workDir, manifestFile), {
       runId,
       caseId: tc.id,
       attemptId,
@@ -484,16 +516,27 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
         artifacts,
       };
     }
-    const dumpPath = path.join(workspace.workDir, modelDumpFile);
+    const dumpPath = containedPath(workspace.workDir, modelDumpFile);
     if (fs.existsSync(dumpPath)) {
       model = JSON.parse(fs.readFileSync(dumpPath, 'utf8')) as StructuredModelSnapshot;
     }
   }
 
+  const bomError = nxBomEvidenceError(tc, workspace.workDir);
+  if (bomError) {
+    const artifacts = preserveFailureArtifacts(workspace, resolvedRoot, fixtureSpec.captureOutputs ?? []);
+    cleanupDisposableWorkspace(workspace);
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'infra_failure', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: bomError, assertions: [], artifacts,
+    };
+  }
   const assertions = tc.assertionPack
     ? evaluateAssertionPack(tc.assertionPack, { model, libraryRoot: resolvedRoot, workDir: workspace.workDir })
-    : [{ label: 'NX scenario completed', passed: true }];
-  const passed = assertions.every((a) => a.passed);
+    : [];
+  const passed = assertions.length > 0 && assertions.every((a) => a.passed);
   const artifacts = passed ? [] : preserveFailureArtifacts(workspace, resolvedRoot, fixtureSpec.captureOutputs ?? []);
   cleanupDisposableWorkspace(workspace);
 
@@ -502,15 +545,15 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
     caseTitle: tc.title,
     kind: tc.kind,
     tier: tc.tier,
-    status: passed ? 'passed' : 'failed',
-    failureCategory: passed ? undefined : 'product_failure',
+    status: passed ? 'passed' : assertions.length ? 'failed' : 'error',
+    failureCategory: passed ? undefined : assertions.length ? 'product_failure' : 'fixture_error',
     attemptId,
     rerunCommand,
     startedAt,
     endedAt: new Date().toISOString(),
     durationMs: Date.now() - t0,
     summary: passed ? `NX (${spec.mode}) passed` : assertions.filter((a) => !a.passed).map((a) => a.label).join('; '),
-    errorMessage: passed
+    errorMessage: assertions.length === 0 ? 'NX execution produced no usable assertions.' : passed
       ? undefined
       : assertions.filter((a) => !a.passed).map((a) => `${a.label}: expected ${a.expected ?? '?'}, got ${a.actual ?? '?'}`).join('; '),
     assertions,
@@ -522,6 +565,32 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
   const rerunCommand = buildRerunCommand(resolvedRoot, { caseId: tc.id });
+
+  if (tc.kind === 'javascript') {
+    if (!approveLibraryScripts || !tc.scriptFile) {
+      return {
+        caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+        status: 'error', failureCategory: 'infra_failure', rerunCommand,
+        startedAt, endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+        errorMessage: 'JavaScript execution requires --approve-library-scripts and a configured script file.',
+        assertions: [], artifacts: [],
+      };
+    }
+    try {
+      const source = readScript(resolvedRoot, tc.scriptFile);
+      return {
+        ...await runJavaScriptCase(resolvedRoot, tc, source, undefined, runId),
+        rerunCommand: `${rerunCommand} --approve-library-scripts`,
+      };
+    } catch (error) {
+      return {
+        caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+        status: 'error', failureCategory: 'fixture_error', rerunCommand,
+        startedAt, endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+        errorMessage: error instanceof Error ? error.message : String(error), assertions: [], artifacts: [],
+      };
+    }
+  }
 
   if (tc.kind === 'nx_adapter') {
     const rows = expandDataRows(tc.dataColumns, tc.dataRows);
@@ -825,7 +894,8 @@ async function main(): Promise<never> {
       profileName: suiteTarget?.profileName,
       templateName: suiteTarget?.templateName,
     },
-    rerunCommand: buildRerunCommand(resolvedRoot, { suiteId, caseId: caseIdArg, tag: tagArg }),
+    rerunCommand: buildRerunCommand(resolvedRoot, { suiteId, caseId: caseIdArg, tag: tagArg })
+      + (cases.some((item) => item.kind === 'javascript') ? ' --approve-library-scripts' : ''),
     startedAt,
     endedAt: new Date().toISOString(),
     durationMs: Date.now() - t0,

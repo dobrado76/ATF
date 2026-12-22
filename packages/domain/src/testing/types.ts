@@ -39,6 +39,7 @@ export type TestCaseKind =
   | 'http_api'
   | 'playwright'
   | 'vitest'
+  | 'javascript'
   | 'cli'
   | 'flow'
   | 'nx_adapter'
@@ -223,6 +224,10 @@ export type NxAdapterSpec = {
   drawingFile: string;
   /** Ordered CAD steps executed in the session or compiled into a .scr script. */
   actions: NxTestAction[];
+  /** Original bounded NX macro, retained for review and validation before execution. */
+  importedScript?: string;
+  /** Workspace-relative CSV/JSON BOM output explicitly compared by a golden checkpoint. */
+  bomOutputFile?: string;
   /** Expected JSON model dump filename inside the disposable workspace. */
   modelDumpFile?: string;
   /** Timeout budget for the CAD operation before quarantining the session. */
@@ -299,6 +304,12 @@ export type TestCase = {
   flowId?: string;
   /** Command executed for cli / vitest / playwright cases. */
   command?: string;
+  /** File name in the open library's testing/scripts directory. */
+  scriptFile?: string;
+  /** Optional exact node:test name filter. */
+  scriptTestName?: string;
+  /** Optional exported zero-argument function instead of node:test discovery. */
+  scriptExportName?: string;
   workingDirectory?: string;
   timeoutMs?: number;
   httpRequest?: HttpTestRequest;

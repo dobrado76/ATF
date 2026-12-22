@@ -467,6 +467,21 @@
       "import": "./src/webAccess/index.ts",
       "default": "./src/webAccess/index.ts"
     },
+    "./testing/nxScriptImport": {
+      "types": "./src/testing/nxScriptImport.ts",
+      "import": "./src/testing/nxScriptImport.ts",
+      "default": "./src/testing/nxScriptImport.ts"
+    },
+    "./testing/scriptFiles": {
+      "types": "./src/testing/scriptFiles.ts",
+      "import": "./src/testing/scriptFiles.ts",
+      "default": "./src/testing/scriptFiles.ts"
+    },
+    "./testing/javascriptRunner": {
+      "types": "./src/testing/javascriptRunner.ts",
+      "import": "./src/testing/javascriptRunner.ts",
+      "default": "./src/testing/javascriptRunner.ts"
+    },
     "./testing": {
       "types": "./src/testing/index.ts",
       "import": "./src/testing/index.ts",
@@ -483,6 +498,7 @@
     "ajv-formats": "^3.0.1",
     "mammoth": "^1.13.0",
     "rss-parser": "^3.13.0",
+    "typescript": "^5.8.3",
     "unpdf": "^1.7.0",
     "yaml": "^2.9.1"
   }

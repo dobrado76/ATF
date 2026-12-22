@@ -880,6 +880,13 @@ export const IPC = {
   testingDeleteTarget: 'mmg:testing:targets:delete',
   testingHealthCheckTarget: 'mmg:testing:targets:health',
   testingListCases: 'mmg:testing:cases:list',
+  testingListScripts: 'mmg:testing:scripts:list',
+  testingReadScript: 'mmg:testing:scripts:read',
+  testingCreateScript: 'mmg:testing:scripts:create',
+  testingSaveScript: 'mmg:testing:scripts:save',
+  testingAnalyzeScript: 'mmg:testing:scripts:analyze',
+  testingPreviewTestComplete: 'mmg:testing:testcomplete:preview',
+  testingImportTestComplete: 'mmg:testing:testcomplete:import',
   testingSaveCase: 'mmg:testing:cases:save',
   testingDeleteCase: 'mmg:testing:cases:delete',
   testingListSuites: 'mmg:testing:suites:list',
@@ -5431,6 +5438,13 @@ export type MmgDesktopApi = {
     deleteTarget(id: string): Promise<boolean>;
     healthCheckTarget(id: string): Promise<{ ok: boolean; status?: number; latencyMs: number; message: string }>;
     listCases(): Promise<import('@mmg/domain/testing').TestCase[]>;
+    listScripts(root: string): Promise<string[]>;
+    readScript(root: string, name: string): Promise<string>;
+    createScript(root: string, name: string, text: string): Promise<void>;
+    saveScript(root: string, name: string, text: string, expected: string): Promise<void>;
+    analyzeScript(input: import('./scriptContracts').ScriptAnalysisRequest): Promise<import('./scriptContracts').ScriptAnalysis>;
+    previewTestComplete(root: string): Promise<import('./testCompleteContracts').TestCompletePreview | null>;
+    importTestComplete(root: string, token: string): Promise<{ scripts: string[]; manifest: string }>;
     saveCase(
       input: Omit<
         import('@mmg/domain/testing').TestCase,
@@ -5462,6 +5476,11 @@ export type MmgDesktopApi = {
         libraryRoot: string;
         testCase: import('@mmg/domain/testing').TestCase;
         target?: import('@mmg/domain/testing').TestTarget;
+      };
+      reviewedScripts?: {
+        libraryRoot: string;
+        suite?: import('@mmg/domain/testing').TestSuite;
+        entries: Array<{ testCase: import('@mmg/domain/testing').TestCase; source: string }>;
       };
     }): Promise<import('@mmg/domain/testing').TestRun>;
     stopRun(runId: string): Promise<boolean>;

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { atomicWriteText } from '../atomicWriteText.js';
+import { containedDirectory, containedPath } from './containedPaths.js';
 import type { FixtureSpec, TestArtifactRef } from './types.js';
 
 export type DisposableWorkspace = {
@@ -23,7 +24,17 @@ export function fixturesRootDir(libraryRoot: string): string {
 }
 
 function safeSegment(value: string): string {
-  return value.replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (!/^[a-zA-Z0-9_-]+$/.test(value)) throw new Error('Invalid workspace identifier.');
+  return value;
+}
+
+function checkedWorkspace(workspace: DisposableWorkspace): string {
+  const relative = `atf-workspaces/${safeSegment(workspace.runId)}/${safeSegment(workspace.caseId)}/${safeSegment(workspace.attemptId)}`;
+  const expected = path.dirname(containedPath(os.tmpdir(), `${relative}/.atf-workspace-marker`));
+  if (path.resolve(expected).toLowerCase() !== path.resolve(workspace.workDir).toLowerCase()) {
+    throw new Error('Workspace does not match its designated temporary directory.');
+  }
+  return expected;
 }
 
 export function prepareDisposableWorkspace(
@@ -33,39 +44,24 @@ export function prepareDisposableWorkspace(
   attemptId: string,
   spec: FixtureSpec,
 ): { ok: true; workspace: DisposableWorkspace } | { ok: false; error: string } {
-  const baseTemp = path.join(os.tmpdir(), 'atf-workspaces', safeSegment(runId), safeSegment(caseId), safeSegment(attemptId));
-  fs.mkdirSync(baseTemp, { recursive: true });
-  const fixturesRoot = fixturesRootDir(libraryRoot);
-  const copiedFiles: string[] = [];
-
-  for (const rel of spec.seedFiles) {
-    const cleanRel = rel.replace(/\\/g, '/').replace(/^\/+/, '');
-    if (cleanRel.includes('..')) {
-      return { ok: false, error: `Invalid fixture path (traversal not allowed): ${rel}` };
-    }
-    const src = path.join(fixturesRoot, cleanRel);
-    if (!fs.existsSync(src)) {
-      return {
-        ok: false,
-        error: `Drawing fixture missing before launch: ${cleanRel}. The NX process was not started.`,
-      };
-    }
-    const dst = path.join(baseTemp, cleanRel);
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(src, dst);
-    // Ensure copied file is writable in the disposable workspace even if seed is read-only.
-    try {
+  try {
+    const baseTemp = containedDirectory(os.tmpdir(), `atf-workspaces/${safeSegment(runId)}/${safeSegment(caseId)}/${safeSegment(attemptId)}`);
+    const copiedFiles: string[] = [];
+    for (const rel of spec.seedFiles) {
+      const cleanRel = rel.replace(/\\/g, '/');
+      const src = containedPath(libraryRoot, `testing/fixtures/${cleanRel}`);
+      if (!fs.existsSync(src)) {
+        return { ok: false, error: `Drawing fixture missing before launch: ${cleanRel}. The NX process was not started.` };
+      }
+      const dst = containedPath(baseTemp, cleanRel, true);
+      fs.copyFileSync(src, dst);
       fs.chmodSync(dst, 0o666);
-    } catch {
-      // ignore chmod failures on restricted volumes
+      copiedFiles.push(cleanRel);
     }
-    copiedFiles.push(cleanRel);
+    return { ok: true, workspace: { runId, caseId, attemptId, workDir: baseTemp, copiedFiles } };
+  } catch (error) {
+    return { ok: false, error: `Cannot prepare fixture workspace: ${error instanceof Error ? error.message : String(error)}` };
   }
-
-  return {
-    ok: true,
-    workspace: { runId, caseId, attemptId, workDir: baseTemp, copiedFiles },
-  };
 }
 
 function artifactKindForFile(filename: string): TestArtifactRef['kind'] {
@@ -81,30 +77,24 @@ export function preserveFailureArtifacts(
   libraryRoot: string,
   extraRelativeFiles: string[] = [],
 ): TestArtifactRef[] {
-  const destRoot = path.join(
-    libraryRoot,
-    'testing',
-    'runs',
-    safeSegment(workspace.runId),
-    'artifacts',
-    safeSegment(workspace.caseId),
-  );
-  fs.mkdirSync(destRoot, { recursive: true });
+  const workDir = checkedWorkspace(workspace);
+  const destRoot = containedDirectory(libraryRoot,
+    `testing/runs/${safeSegment(workspace.runId)}/artifacts/${safeSegment(workspace.caseId)}`);
 
   const candidates = new Set<string>([...workspace.copiedFiles, ...extraRelativeFiles]);
   // Also collect any top-level output files created inside workDir.
-  if (fs.existsSync(workspace.workDir)) {
-    for (const entry of fs.readdirSync(workspace.workDir, { withFileTypes: true })) {
+  if (fs.existsSync(workDir)) {
+    for (const entry of fs.readdirSync(workDir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) throw new Error('Workspace contains a link.');
       if (entry.isFile()) candidates.add(entry.name);
     }
   }
 
   const refs: TestArtifactRef[] = [];
   for (const rel of candidates) {
-    const src = path.join(workspace.workDir, rel);
-    if (!fs.existsSync(src) || !fs.statSync(src).isFile()) continue;
-    const dst = path.join(destRoot, rel);
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    const src = containedPath(workDir, rel);
+    if (!fs.existsSync(src)) continue;
+    const dst = containedPath(destRoot, rel, true);
     fs.copyFileSync(src, dst);
     const relativePath = path.relative(libraryRoot, dst).replace(/\\/g, '/');
     refs.push({
@@ -125,20 +115,33 @@ export function quarantineDirtyWorkspace(
   libraryRoot: string,
   reason: string,
 ): { quarantineDir: string; relativePath: string } {
-  const qDir = path.join(
-    libraryRoot,
-    'testing',
-    'runs',
-    safeSegment(workspace.runId),
-    'quarantined',
-    `${safeSegment(workspace.caseId)}-${safeSegment(workspace.attemptId)}`,
-  );
-  fs.mkdirSync(qDir, { recursive: true });
-  if (fs.existsSync(workspace.workDir)) {
-    fs.cpSync(workspace.workDir, qDir, { recursive: true });
+  const workDir = checkedWorkspace(workspace);
+  const qDir = containedDirectory(libraryRoot,
+    `testing/runs/${safeSegment(workspace.runId)}/quarantined/${safeSegment(workspace.caseId)}-${safeSegment(workspace.attemptId)}`);
+  if (fs.existsSync(workDir)) {
+    const copy = (relative: string) => {
+      const directory = relative ? path.join(workDir, relative) : workDir;
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const name = relative ? `${relative}/${entry.name}` : entry.name;
+        const full = path.join(workDir, ...name.split('/'));
+        const stat = fs.lstatSync(full);
+        if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory())) {
+          throw new Error('Workspace contains a link or unsupported file.');
+        }
+        if (stat.isDirectory()) {
+          containedDirectory(qDir, name);
+          copy(name);
+        } else {
+          const source = containedPath(workDir, name);
+          const destination = containedPath(qDir, name, true);
+          fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
+        }
+      }
+    };
+    copy('');
   }
   atomicWriteText(
-    path.join(qDir, 'quarantine-meta.json'),
+    containedPath(qDir, 'quarantine-meta.json'),
     JSON.stringify(
       {
         runId: workspace.runId,
@@ -159,7 +162,8 @@ export function quarantineDirtyWorkspace(
 }
 
 export function cleanupDisposableWorkspace(workspace: DisposableWorkspace): void {
-  if (fs.existsSync(workspace.workDir)) {
-    fs.rmSync(workspace.workDir, { recursive: true, force: true });
+  const workDir = checkedWorkspace(workspace);
+  if (fs.existsSync(workDir)) {
+    fs.rmSync(workDir, { recursive: true, force: true });
   }
 }

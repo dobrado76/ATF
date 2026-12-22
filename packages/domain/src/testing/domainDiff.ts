@@ -3,7 +3,6 @@
  * Reusable across all execution drivers (CLI, .scr batch, Windows UIA replay, HTTP JSON-RPC).
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import type {
   AssertionPack,
   DomainAssertionRule,
@@ -11,7 +10,7 @@ import type {
   GoldenCheckpointSpec,
   TestAssertionResult,
 } from './types.js';
-import { fixturesRootDir } from './fixtures.js';
+import { containedPath } from './containedPaths.js';
 
 export type ModelEntity = {
   id: string;
@@ -419,7 +418,16 @@ export function evaluateGoldenCheckpoints(
 ): TestAssertionResult[] {
   const results: TestAssertionResult[] = [];
   for (const cp of checkpoints) {
-    const actualPath = path.join(workDir, cp.actualOutputFile);
+    let actualPath: string;
+    let goldenPath: string;
+    try {
+      actualPath = containedPath(workDir, cp.actualOutputFile);
+      goldenPath = containedPath(libraryRoot, `testing/fixtures/${cp.goldenRelativePath ?? ''}`);
+    } catch (error) {
+      results.push({ label: cp.label, passed: false, expected: 'Contained, non-link comparison files',
+        actual: error instanceof Error ? error.message : String(error) });
+      continue;
+    }
     if (!fs.existsSync(actualPath)) {
       results.push({
         label: cp.label,
@@ -438,7 +446,6 @@ export function evaluateGoldenCheckpoints(
       });
       continue;
     }
-    const goldenPath = path.join(fixturesRootDir(libraryRoot), cp.goldenRelativePath);
     if (!fs.existsSync(goldenPath)) {
       results.push({
         label: cp.label,

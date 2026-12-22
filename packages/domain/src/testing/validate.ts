@@ -7,11 +7,12 @@ import type {
   TestSuite,
   TestTarget,
 } from './types.js';
+import { isValidScriptName } from './scriptName.js';
 
 export type ValidationOutcome = { ok: true } | { ok: false; errors: string[] };
 
 const TARGET_KINDS = new Set(['web', 'electron', 'windows_desktop', 'api', 'cli']);
-const CASE_KINDS = new Set(['http_api', 'playwright', 'vitest', 'cli', 'flow', 'nx_adapter', 'computer_use', 'manual']);
+const CASE_KINDS = new Set(['http_api', 'playwright', 'vitest', 'javascript', 'cli', 'flow', 'nx_adapter', 'computer_use', 'manual']);
 const TIERS = new Set(['algorithmic', 'computer_use_local', 'computer_use_frontier']);
 const PRIORITIES = new Set(['critical', 'high', 'medium', 'low']);
 const STATUSES = new Set(['draft', 'active', 'quarantined', 'deprecated']);
@@ -51,6 +52,20 @@ export function validateTestCase(tc: Partial<TestCase>): ValidationOutcome {
   }
   if ((tc.kind === 'cli' || tc.kind === 'vitest' || tc.kind === 'playwright') && !tc.command?.trim()) {
     errors.push(`${tc.kind} test cases require a command.`);
+  }
+  if (tc.kind === 'javascript' && !isValidScriptName(tc.scriptFile)) {
+    errors.push('JavaScript test cases require a valid library script file name.');
+  }
+  if (tc.kind === 'javascript' && tc.scriptTestName !== undefined &&
+      (typeof tc.scriptTestName !== 'string' || !tc.scriptTestName.trim() || tc.scriptTestName.length > 200)) {
+    errors.push('JavaScript test name must be non-empty text of at most 200 characters.');
+  }
+  if (tc.kind === 'javascript' && tc.scriptExportName !== undefined &&
+      (typeof tc.scriptExportName !== 'string' || !tc.scriptExportName.trim() || tc.scriptExportName.length > 200)) {
+    errors.push('JavaScript export name must be non-empty text of at most 200 characters.');
+  }
+  if (tc.kind === 'javascript' && tc.scriptExportName && tc.scriptTestName) {
+    errors.push('Select either a test name or an exported function, not both.');
   }
   if (tc.kind === 'computer_use' && !tc.charter?.goal?.trim()) {
     errors.push('Computer Use test cases require a charter goal.');

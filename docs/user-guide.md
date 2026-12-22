@@ -4,6 +4,59 @@ The window is one library. The sidebar is a flat list: **Tests**, **Flows**, **W
 
 ## Tests & Flows
 
+The **Tests → Scripts** tab creates, opens, edits, and saves `.js`, `.mjs`,
+`.cjs`, and `.ts` files in the open library's `testing/scripts` directory.
+The editor offers syntax highlighting, folding, search/replace, completion,
+hover information, and JavaScript/TypeScript diagnostics. Language analysis
+is isolated to the open file and bundled standard libraries; imported project
+types are not resolved. Use **Save** or Ctrl+S; a changed file on disk is not
+overwritten. Unsaved drafts survive navigation within the running application,
+but should be saved before closing it. **Discover** lists static `describe`,
+`test`, `it`, and exported function declarations without executing them; it
+does not prove they will run.
+
+To run a JavaScript module, save it and create a **JavaScript node:test
+module** case using its file name. Use Node's `node:test` and `node:assert`
+APIs. Before a case or suite runs, ATF shows each script for approval and
+checks the displayed source and case again. ATF executes a temporary copy of the
+reviewed file beside the original, so relative imports work but the script's
+own file name and `import.meta.url` differ. Scripts are not sandboxed:
+dependencies, the environment, and other files are not included in the review
+and may change. Run only trusted code. Logs are retained as run artifacts.
+Skipped, cancelled, empty, or incomplete test runs are errors, not passes.
+The headless runner requires `--approve-library-scripts` to run these cases;
+the flag confirms consent to run the selected library scripts. A `.ts` test
+module is transpiled as an isolated ES module after review; this is not a
+project-wide type check or a TypeScript dependency loader. Imported dependencies
+must be executable by the installed Node runtime. Vitest-style modules are not
+supported by the node:test runner.
+An optional exact test name filters a case to matching
+tests; a missing selection or skipped result is incomplete.
+Alternatively, select a single exported zero-argument function. ATF awaits it;
+an exception or a `false` return fails the case. The function must not register
+additional tests.
+These cases run in `testing/scripts`; target settings are not applied.
+On timeout, ATF terminates the test process tree; on Windows this uses forced
+tree termination, while other platforms first request termination and then
+escalate.
+The Scripts tab can show a VS Code launch configuration for a saved file.
+VS Code runs the original file outside ATF's review controls; the integration
+has not been trialled and does not apply ATF's TypeScript transpilation.
+
+In **Tests → Scripts**, **Import TestComplete project** previews a selected
+`.mds` project and imports its JavaScript units into the open library only
+after confirmation. The importer records keyword operations and name-mapping
+XML as library metadata; it does not execute them or provide TestComplete
+runtime APIs. Review imported scripts before using them: external executables,
+batch files, project actions and unsupported keyword operations are not run
+or converted. Project references must stay inside the project, cannot use
+links, and are limited to bounded UTF-8 files.
+
+NX fixture, output, golden and capture paths must remain inside their respective
+library or disposable-workspace roots and cannot traverse links. Generated
+`.scr` actions accept only supported NX commands and safe argument values;
+unsupported commands are rejected rather than sent to CAD.
+
 In **Tests → Cases**, select **New Test Case** beside the filters or **Edit** on a case. The same dialog opens with defaults or the saved values. Choose **Create Case** or **Save Changes** to save. **Cancel**, **×**, and **Escape** discard unsaved changes. The list keeps its filters, so a saved case may be hidden until you clear them.
 
 When deleting a run through the testing API, use its exact stored run ID, including capitalization. Empty, malformed, differently capitalized, or unknown IDs are rejected; no run is deleted. This check does not migrate historical records.
