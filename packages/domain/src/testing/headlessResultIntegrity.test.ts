@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { afterEach, expect, it } from 'vitest';
-import { listTestRuns, saveTestCase, saveTestSuite } from './index.js';
+import { createStarterFlow, listTestRuns, saveTestCase, saveTestFlow, saveTestSuite, saveTestTarget } from './index.js';
 
 let root = '';
 afterEach(() => {
@@ -90,4 +90,104 @@ it('rejects suite filters that would label a subset as the complete suite', () =
   }
   expect(listTestRuns(root)).toHaveLength(0);
   expect(fs.existsSync(path.join(root, 'testing', 'releases'))).toBe(false);
+});
+
+it.each([
+  [['--suite', '']],
+  [['--suite']],
+  [['--suite', '--junit', 'report.xml']],
+  [['--suite=']],
+  [['--case', '']],
+  [['--case=  ']],
+  [['--tag']],
+  [['--bogus', 'x']],
+  [['stray']],
+  [['--suite', 'TS-ONE', '--suite', 'TS-ONE']],
+  [['--deterministic-only=yes']],
+  [['--row', '0']],
+  [['--flow', 'FLW-1', '--row', 'x']],
+  [['--case', 'TC-PASS', '--flow', 'FLW-1']],
+  [['--tag', 'chosen', '--flow', 'FLW-1']],
+])('rejects invalid arguments %j with exit 2 instead of running the library', (args) => {
+  setup();
+  addCase({ id: 'TC-PASS', title: 'Pass', kind: 'cli', command: 'echo pass', tags: ['chosen'] });
+  const output = cli(...args);
+  expect(output.status).toBe(2);
+  expect(output.stderr).toMatch(/No test was run/);
+  expect(listTestRuns(root)).toHaveLength(0);
+});
+
+it('honours --flag=value selectors and the compatibility --deterministic-only flag', () => {
+  setup();
+  addCase({ id: 'TC-PASS', title: 'Pass', kind: 'cli', command: 'echo pass' });
+  addCase({ id: 'TC-FAIL', title: 'Fail', kind: 'cli', command: `${JSON.stringify(process.execPath)} -e "process.exit(1)"` });
+  const suite = saveTestSuite(root, { id: 'TS-ONE', name: 'One', caseIds: ['TC-PASS'] });
+  if (!suite.ok) throw new Error(suite.errors.join(' '));
+  const xml = path.join(root, 'eq.xml');
+  expect(cli(`--suite=${suite.suite.id}`, `--junit=${xml}`, '--deterministic-only').status).toBe(0);
+  expect(listTestRuns(root)[0]).toMatchObject({ suiteId: 'TS-ONE', status: 'passed', counts: { total: 1 } });
+  expect(fs.existsSync(xml)).toBe(true);
+  expect(cli('--case=TC-FAIL').status).toBe(1);
+});
+
+it('exits 2 with a persisted error run and JUnit when a case file is corrupt', () => {
+  setup();
+  addCase({ id: 'TC-BAD', title: 'Bad', kind: 'cli', command: 'echo bad' });
+  fs.writeFileSync(path.join(root, 'testing', 'cases', 'TC-BAD.json'), '{ corrupt', 'utf8');
+  const xml = path.join(root, 'corrupt.xml');
+  const output = cli('--case', 'TC-BAD', '--junit', xml);
+  expect(output.status).toBe(2);
+  expect(output.stderr).toMatch(/unexpected error/i);
+  expect(listTestRuns(root)[0]).toMatchObject({ status: 'error', counts: { total: 1, passed: 0, error: 1 } });
+  expect(listTestRuns(root)[0]?.results.map((r) => r.caseId)).toEqual(['ATF-RUN']);
+  expect(fs.readFileSync(xml, 'utf8')).toMatch(/tests="1"[^>]*errors="1"[\s\S]*<error message="[^"]*JSON/);
+});
+
+it('does not hide a corrupt suite target at finalisation behind passing case results', () => {
+  setup();
+  for (const id of ['TGT-OK', 'TGT-SUITE']) {
+    const target = saveTestTarget(root, { id, name: id, kind: 'cli' });
+    if (!target.ok) throw new Error(target.errors.join(' '));
+  }
+  addCase({ id: 'TC-1', title: 'One', kind: 'cli', command: 'echo one', targetId: 'TGT-OK' });
+  addCase({ id: 'TC-2', title: 'Two', kind: 'cli', command: 'echo two', targetId: 'TGT-OK' });
+  const suite = saveTestSuite(root, { id: 'TS-SUITE', name: 'Suite target', caseIds: ['TC-1', 'TC-2'], targetId: 'TGT-SUITE' });
+  if (!suite.ok) throw new Error(suite.errors.join(' '));
+  fs.writeFileSync(path.join(root, 'testing', 'targets', 'TGT-SUITE.json'), '{ corrupt', 'utf8');
+  const xml = path.join(root, 'suite-target.xml');
+  expect(cli('--suite', 'TS-SUITE', '--junit', xml).status).toBe(2);
+  const run = listTestRuns(root)[0];
+  expect(run).toMatchObject({ status: 'error', counts: { total: 3, passed: 2, error: 1 } });
+  expect(run?.results.map((r) => r.caseId)).toEqual(['TC-1', 'TC-2', 'ATF-RUN']);
+  expect(run?.endedAt).toBeTruthy();
+  expect(fs.readFileSync(xml, 'utf8')).toMatch(/tests="3"[^>]*errors="1"/);
+});
+it('records an execution error and marks later cases not run when a target file is corrupt', () => {
+  setup();
+  const target = saveTestTarget(root, { id: 'TGT-BAD', name: 'Bad', kind: 'cli' });
+  if (!target.ok) throw new Error(target.errors.join(' '));
+  addCase({ id: 'TC-1', title: 'One', kind: 'cli', command: 'echo one' });
+  addCase({ id: 'TC-2', title: 'Two', kind: 'cli', command: 'echo two', targetId: 'TGT-BAD' });
+  addCase({ id: 'TC-3', title: 'Three', kind: 'cli', command: 'echo three' });
+  const suite = saveTestSuite(root, { id: 'TS-BAD', name: 'Bad target', caseIds: ['TC-1', 'TC-2', 'TC-3'] });
+  if (!suite.ok) throw new Error(suite.errors.join(' '));
+  fs.writeFileSync(path.join(root, 'testing', 'targets', 'TGT-BAD.json'), '{ corrupt', 'utf8');
+  const xml = path.join(root, 'target.xml');
+  expect(cli('--suite', 'TS-BAD', '--junit', xml).status).toBe(2);
+  const run = listTestRuns(root)[0];
+  expect(run).toMatchObject({ status: 'error', counts: { total: 3, passed: 1, error: 1, skipped: 1 } });
+  expect(run?.endedAt).toBeTruthy();
+  expect(fs.readFileSync(xml, 'utf8')).toContain('Unexpected execution error');
+});
+
+it('writes requested JUnit and Markdown files for an NX command sweep and uses the fail-closed verdict', () => {
+  setup();
+  const flow = saveTestFlow(root, createStarterFlow('No NX commands'));
+  if (!flow.ok) throw new Error(flow.errors.join(' '));
+  const xml = path.join(root, 'sweep.xml');
+  const md = path.join(root, 'sweep.md');
+  expect(cli('--flow', flow.flow.id, '--junit', xml, '--markdown', md).status).toBe(2);
+  expect(listTestRuns(root)[0]).toMatchObject({ status: 'error', buildMetadata: { runnerConfig: 'nx-command-sweep' } });
+  expect(fs.readFileSync(xml, 'utf8')).toContain('Flow has no ENDUROCADD NX command to replay.');
+  expect(fs.readFileSync(md, 'utf8')).toContain('NX command sweep');
 });

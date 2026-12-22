@@ -5468,7 +5468,7 @@ export type MmgDesktopApi = {
     recordManualResult(input: {
       runId: string;
       caseId: string;
-      status: 'passed' | 'failed' | 'blocked' | 'skipped';
+      status: 'passed' | 'failed';
       notes?: string;
     }): Promise<import('@mmg/domain/testing').TestRun>;
     getAnalytics(): Promise<import('@mmg/domain/testing').TestAnalyticsSummary>;

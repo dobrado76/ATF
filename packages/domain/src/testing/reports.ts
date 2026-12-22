@@ -49,6 +49,18 @@ export function getRunVerdict(counts: TestRunCounts, stopped = false): TestRunSt
   return counts.failed > 0 ? 'failed' : 'passed';
 }
 
+/**
+ * Worst-first status for one row built from several node results: error, then incomplete
+ * (blocked, skipped), then failed. A row with no node results is an error.
+ */
+export function aggregateNodeStatuses(statuses: readonly TestCaseResult['status'][]): TestCaseResult['status'] {
+  if (statuses.length === 0) return 'error';
+  for (const status of ['error', 'blocked', 'skipped', 'failed'] as const) {
+    if (statuses.includes(status)) return status;
+  }
+  return 'passed';
+}
+
 function xmlEscape(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -59,11 +71,20 @@ function xmlEscape(value: string): string {
 }
 
 /** Export a TestRun in standard JUnit XML for CI systems (GitHub Actions, Jenkins, GitLab, Azure DevOps). */
-export function toJUnitXml(run: TestRun): string {
+/**
+ * True when a run did not complete all required validation: stopped, still active, empty, declared
+ * more cases than it recorded, contains skipped/blocked rows, or is an error without an error row.
+ */
+export function isRunIncomplete(run: TestRun): boolean {
   const actual = summarizeResults(run.results).counts;
-  const incomplete = run.status === 'stopped' || run.status === 'running' || run.status === 'queued'
+  return run.status === 'stopped' || run.status === 'running' || run.status === 'queued'
     || run.counts.total !== actual.total || actual.total === 0 || actual.skipped > 0 || actual.blocked > 0
     || (run.status === 'error' && actual.error === 0);
+}
+
+export function toJUnitXml(run: TestRun): string {
+  const actual = summarizeResults(run.results).counts;
+  const incomplete = isRunIncomplete(run);
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<testsuite name="${xmlEscape(run.suiteName)}" tests="${actual.total + Number(incomplete)}" failures="${actual.failed}" errors="${actual.error + Number(incomplete)}" skipped="${actual.skipped + actual.blocked}" time="${(run.durationMs / 1000).toFixed(3)}" timestamp="${xmlEscape(run.startedAt)}">`,
@@ -177,6 +198,11 @@ export function toMarkdownReport(run: TestRun): string {
     `- **Counts:** ${run.counts.passed} passed · ${run.counts.failed} failed · ${run.counts.error} error · ${run.counts.blocked} blocked · ${run.counts.skipped} skipped (${run.counts.total} total)`,
     `- **Tier split (80/15/5):** ${run.tierBreakdown.algorithmic} algorithmic · ${run.tierBreakdown.computerUseLocal} local CU · ${run.tierBreakdown.computerUseFrontier} frontier CU`,
   ];
+  if (isRunIncomplete(run)) {
+    lines.push(
+      '- **Completeness:** INCOMPLETE — required validation did not complete (the run was empty, interrupted, incomplete, or contained skipped or blocked required cases).',
+    );
+  }
   if (run.buildMetadata?.commitSha || run.buildMetadata?.productVersion) {
     lines.push(
       `- **Build:** ${[run.buildMetadata.productVersion, run.buildMetadata.hostVersion, run.buildMetadata.commitSha].filter(Boolean).join(' · ')}`,

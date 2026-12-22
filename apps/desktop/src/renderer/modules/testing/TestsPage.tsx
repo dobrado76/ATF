@@ -39,6 +39,7 @@ import { hasMmg } from '../../mmg/api';
 import { useAppStore } from '../../state/appStore';
 import { flashStatus } from '../../state/statusBar';
 import { CaseExecutionReview } from './CaseExecutionReview';
+import { isManualReviewEligible } from '../../../shared/manualReview';
 
 type TabKey = 'targets' | 'cases' | 'suites' | 'runs' | 'objects';
 
@@ -561,7 +562,7 @@ export function TestsPage() {
     try {
       const run = await window.mmg.testing.runCases({
         suiteId: suite.id,
-        caseIds: suite.caseIds,
+        caseIds: [],
       });
       setSelectedRunId(run.id);
       flashStatus(`Suite "${suite.name}": ${run.status.toUpperCase()} (${run.counts.passed}/${run.counts.total}).`);
@@ -1626,34 +1627,24 @@ export function TestsPage() {
                       </div>
                     )}
 
-                    {(res.kind === 'manual' || res.status === 'blocked') && (
+                    {isManualReviewEligible(selectedRun, res) && (
                       <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={async () => {
-                            await window.mmg.testing.recordManualResult({
-                              runId: selectedRun.id,
-                              caseId: res.caseId,
-                              status: 'passed',
-                            });
-                          }}
-                        >
-                          Mark Passed
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={async () => {
-                            await window.mmg.testing.recordManualResult({
-                              runId: selectedRun.id,
-                              caseId: res.caseId,
-                              status: 'failed',
-                            });
-                          }}
-                        >
-                          Mark Failed
-                        </button>
+                        {(['passed', 'failed'] as const).map((status) => (
+                          <button
+                            key={status}
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={async () => {
+                              try {
+                                await window.mmg.testing.recordManualResult({ runId: selectedRun.id, caseId: res.caseId, status });
+                              } catch (err) {
+                                flashStatus(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            {status === 'passed' ? 'Mark Passed' : 'Mark Failed'}
+                          </button>
+                        ))}
                       </div>
                     )}
 

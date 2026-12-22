@@ -1,7 +1,8 @@
 /**
  * Headless CI runner for ATF deterministic tests (100% model-free per-push CI).
  * Usage:
- *   node --import tsx scripts/atf-run.ts --library <path> [--suite <suiteId>] [--case <caseId>] [--tag <tag>] [--flow <flowId> --row <index>] [--junit <report.xml>] [--markdown <report.md>]
+ *   node --import tsx scripts/atf-run.ts --library <path> [--suite <suiteId> | --case <caseId> | --flow <flowId> [--row <index>]] [--tag <tag>] [--junit <report.xml>] [--markdown <report.md>]
+ *   Options accept --flag value or --flag=value. Unknown options and missing, empty, or option-like values exit 2.
  * Exit codes:
  *   0 = all selected required validation passed
  *   1 = product_failure (deterministic assertion or golden diff failed)
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import {
+  aggregateNodeStatuses,
   buildFlowRowRerunCommand,
   buildRerunCommand,
   classifyNxProcessFailure,
@@ -49,75 +51,194 @@ import {
   type TestCase,
   type TestCaseResult,
   type TestRun,
+  type TestSuite,
   type TestTarget,
 } from '../packages/domain/src/testing/index.ts';
 
-function argValue(flag: string): string | undefined {
-  const idx = process.argv.indexOf(flag);
-  return idx >= 0 ? process.argv[idx + 1] : undefined;
+const USAGE =
+  'Usage: node --import tsx scripts/atf-run.ts --library <path> [--suite <id> | --case <id> | --flow <id> [--row <index>]] [--tag <tag>] [--junit <file>] [--markdown <file>]\n'
+  + 'Options accept "--flag value" or "--flag=value". Unknown options, missing or empty values exit 2.';
+
+/** A rejected invocation or selection: nothing was run, exit 2. */
+class CliConfigError extends Error {}
+
+const VALUE_FLAGS = ['library', 'suite', 'case', 'tag', 'flow', 'row', 'junit', 'markdown'] as const;
+type ValueFlag = (typeof VALUE_FLAGS)[number];
+/** Accepted for compatibility; the runner is always model-free. */
+const BOOLEAN_FLAGS = new Set(['deterministic-only']);
+
+function parseCliArgs(argv: readonly string[]): Partial<Record<ValueFlag, string>> {
+  const options: Partial<Record<ValueFlag, string>> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!;
+    if (!token.startsWith('--') || token === '--') throw new CliConfigError(`Unexpected argument "${token}". No test was run.`);
+    const eq = token.indexOf('=');
+    const name = token.slice(2, eq >= 0 ? eq : undefined);
+    const flag = `--${name}`;
+    if (BOOLEAN_FLAGS.has(name)) {
+      if (eq >= 0) throw new CliConfigError(`${flag} does not take a value. No test was run.`);
+      continue;
+    }
+    if (!(VALUE_FLAGS as readonly string[]).includes(name)) throw new CliConfigError(`Unknown option ${flag}. No test was run.`);
+    let value: string | undefined;
+    if (eq >= 0) {
+      value = token.slice(eq + 1);
+    } else {
+      value = argv[i + 1];
+      if (value !== undefined && !value.startsWith('--')) i++;
+      else value = undefined;
+    }
+    if (value === undefined) throw new CliConfigError(`${flag} requires a value. No test was run.`);
+    if (!value.trim()) throw new CliConfigError(`${flag} requires a non-empty value. No test was run.`);
+    if (value.startsWith('--')) throw new CliConfigError(`${flag} requires a value, not the option ${value}. No test was run.`);
+    if (options[name as ValueFlag] !== undefined) throw new CliConfigError(`${flag} was given more than once. No test was run.`);
+    options[name as ValueFlag] = value;
+  }
+  return options;
 }
 
-const libraryRoot = argValue('--library') ?? process.env.MMG_LIBRARY_ROOT;
-if (!libraryRoot) {
-  console.error(
-    'Usage: node --import tsx scripts/atf-run.ts --library <path> [--suite <id>] [--case <id>] [--tag <tag>] [--flow <id> [--row <index>]] [--junit <file>] [--markdown <file>]',
-  );
-  process.exit(2);
-}
-
-const suiteId = argValue('--suite');
-const caseIdArg = argValue('--case');
-const tagArg = argValue('--tag');
-const flowIdArg = argValue('--flow');
-const rowArg = argValue('--row');
-const junitPath = argValue('--junit');
-const markdownPath = argValue('--markdown');
-const resolvedRoot = path.resolve(libraryRoot);
+let junitPath: string | undefined;
+let markdownPath: string | undefined;
+let resolvedRoot = '';
 const runId = makeTestingId('RUN');
+/** Set once execution starts so an unexpected failure can still persist the partial run. */
+let activeRun: { suiteId?: string; suiteName: string; startedAt: string; t0: number; results: TestCaseResult[] } | undefined;
 
-if (suiteId && (caseIdArg || tagArg || flowIdArg)) {
-  console.error('Combining --suite with --case, --tag, or --flow is not supported. No test was run.');
-  process.exit(2);
-}
-const suite = suiteId ? getTestSuite(resolvedRoot, suiteId) : undefined;
-if (suiteId && !suite) {
-  console.error(`Suite ${suiteId} not found in ${resolvedRoot}`);
-  process.exit(2);
-}
-if (!flowIdArg && !caseIdArg && suite?.flowIds?.length) {
-  console.error('Suite flow references are not supported by the headless case runner. No test was run.');
-  process.exit(2);
-}
-if (!flowIdArg && !caseIdArg && suite?.jobs?.length) {
-  console.error('Suite job matrices are not supported by the headless case runner. No test was run.');
-  process.exit(2);
+function writeOutput(file: string, content: string, label: string): void {
+  const abs = path.resolve(file);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  console.log(`Wrote ${label} to ${abs}`);
 }
 
-let cases: TestCase[] = [];
-if (caseIdArg) {
-  const single = getTestCase(resolvedRoot, caseIdArg);
-  if (!single) {
-    console.error(`Case ${caseIdArg} not found in ${resolvedRoot}`);
-    process.exit(2);
-  }
-  cases = [single];
-} else if (suite) {
-  const missing: string[] = [];
-  for (const id of suite.caseIds) {
-    const testCase = getTestCase(resolvedRoot, id);
-    if (testCase) cases.push(testCase);
-    else missing.push(id);
-  }
-  if (missing.length) {
-    console.error(`Suite ${suite.id} references missing cases: ${missing.join(', ')}. No test was run.`);
-    process.exit(2);
-  }
-} else {
-  cases = listTestCases(resolvedRoot).filter((c) => c.status === 'active');
+function runLevelError(message: string, startedAt: string): TestCaseResult {
+  return {
+    caseId: 'ATF-RUN',
+    caseTitle: 'ATF run setup and execution',
+    kind: 'cli',
+    tier: 'algorithmic',
+    status: 'error',
+    failureCategory: 'infra_failure',
+    startedAt,
+    endedAt: new Date().toISOString(),
+    durationMs: 0,
+    errorMessage: message,
+    assertions: [],
+    artifacts: [],
+  };
 }
 
-if (tagArg) {
-  cases = cases.filter((c) => (c.tags ?? []).includes(tagArg));
+/** Exit 2 for any rejected or crashed invocation, keeping whatever evidence can be written. */
+function fatal(err: unknown): never {
+  const config = err instanceof CliConfigError;
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(config ? message : `ATF run aborted by an unexpected error: ${message}`);
+  if (config) console.error(USAGE);
+  try {
+    const now = new Date().toISOString();
+    const startedAt = activeRun?.startedAt ?? now;
+    const results = [...(activeRun?.results ?? []), runLevelError(message, startedAt)];
+    const { counts, tierBreakdown } = summarizeResults(results);
+    const run: TestRun = {
+      id: runId,
+      suiteId: activeRun?.suiteId,
+      suiteName: activeRun?.suiteName ?? 'Headless CI Run',
+      status: 'error',
+      buildMetadata: { runnerConfig: 'headless-deterministic-ci' },
+      startedAt,
+      endedAt: now,
+      durationMs: activeRun ? Date.now() - activeRun.t0 : 0,
+      counts,
+      tierBreakdown,
+      estimatedTokens: 0,
+      results,
+    };
+    // A rejected selection runs nothing, so no run is saved; a crash keeps an 'error' run as evidence.
+    if (!config && resolvedRoot) {
+      saveTestRun(resolvedRoot, run);
+      console.error(`Saved error run ${run.id}.`);
+    }
+    if (junitPath) writeOutput(junitPath, toJUnitXml(run), 'JUnit XML');
+  } catch (recordErr) {
+    console.error(`Could not record the aborted run: ${recordErr instanceof Error ? recordErr.message : String(recordErr)}`);
+  }
+  process.exit(2);
+}
+
+interface Selection {
+  suite?: TestSuite;
+  suiteId?: string;
+  caseIdArg?: string;
+  tagArg?: string;
+  flowIdArg?: string;
+  rowArg?: string;
+  cases: TestCase[];
+}
+
+function select(): Selection {
+  const options = parseCliArgs(process.argv.slice(2));
+  junitPath = options.junit;
+  markdownPath = options.markdown;
+  const libraryRoot = options.library ?? process.env.MMG_LIBRARY_ROOT;
+  if (!libraryRoot?.trim()) throw new CliConfigError('--library <path> (or MMG_LIBRARY_ROOT) is required. No test was run.');
+  resolvedRoot = path.resolve(libraryRoot);
+
+  const { suite: suiteId, case: caseIdArg, tag: tagArg, flow: flowIdArg, row: rowArg } = options;
+  if (suiteId && (caseIdArg || tagArg || flowIdArg)) {
+    throw new CliConfigError('Combining --suite with --case, --tag, or --flow is not supported. No test was run.');
+  }
+  if (flowIdArg && (caseIdArg || tagArg)) {
+    throw new CliConfigError('Combining --flow with --case or --tag is not supported. No test was run.');
+  }
+  if (rowArg !== undefined && !flowIdArg) throw new CliConfigError('--row is only valid with --flow. No test was run.');
+  if (rowArg !== undefined && !/^\d+$/.test(rowArg)) throw new CliConfigError(`--row must be a non-negative integer, got "${rowArg}". No test was run.`);
+  if (flowIdArg) return { flowIdArg, rowArg, cases: [] };
+
+  const suite = suiteId ? getTestSuite(resolvedRoot, suiteId) : undefined;
+  if (suiteId && !suite) throw new CliConfigError(`Suite ${suiteId} not found in ${resolvedRoot}. No test was run.`);
+  if (suite?.flowIds?.length) {
+    throw new CliConfigError('Suite flow references are not supported by the headless case runner. No test was run.');
+  }
+  if (suite?.jobs?.length) {
+    throw new CliConfigError('Suite job matrices are not supported by the headless case runner. No test was run.');
+  }
+
+  let cases: TestCase[] = [];
+  if (caseIdArg) {
+    const single = getTestCase(resolvedRoot, caseIdArg);
+    if (!single) throw new CliConfigError(`Case ${caseIdArg} not found in ${resolvedRoot}. No test was run.`);
+    cases = [single];
+  } else if (suite) {
+    const missing: string[] = [];
+    for (const id of suite.caseIds) {
+      const testCase = getTestCase(resolvedRoot, id);
+      if (testCase) cases.push(testCase);
+      else missing.push(id);
+    }
+    if (missing.length) {
+      throw new CliConfigError(`Suite ${suite.id} references missing cases: ${missing.join(', ')}. No test was run.`);
+    }
+  } else {
+    cases = listTestCases(resolvedRoot).filter((c) => c.status === 'active');
+  }
+  if (tagArg) cases = cases.filter((c) => (c.tags ?? []).includes(tagArg));
+  return { suite, suiteId, caseIdArg, tagArg, cases };
+}
+
+/** Save, report, and exit with the execution-contract code for a finished run. */
+function finishRun(run: TestRun, release: boolean): never {
+  saveTestRun(resolvedRoot, run);
+  if (release) {
+    const note = writeReleaseNote(resolvedRoot, run);
+    console.log(`Wrote release note to ${note}`);
+  }
+  const md = toMarkdownReport(run);
+  console.log('\n' + md);
+  if (junitPath) writeOutput(junitPath, toJUnitXml(run), 'JUnit XML');
+  if (markdownPath) writeOutput(markdownPath, md, 'Markdown report');
+  const hasInfraError = run.results.some((r) => r.failureCategory && r.failureCategory !== 'product_failure');
+  if (run.status === 'passed') process.exit(0);
+  process.exit(run.status === 'error' || hasInfraError ? 2 : 1);
 }
 
 function joinUrl(baseUrl: string | undefined, reqPath: string): string {
@@ -553,23 +674,18 @@ async function runCase(tc: TestCase, target: TestTarget | undefined): Promise<Te
   };
 }
 
-async function runFlowEngineeringCli(flowId: string, rowText: string | undefined): Promise<void> {
+async function runFlowEngineeringCli(flowId: string, rowText: string | undefined): Promise<never> {
   const flow = getTestFlow(resolvedRoot, flowId);
-  if (!flow) {
-    console.error(`Flow ${flowId} not found in ${resolvedRoot}`);
-    process.exit(2);
-  }
+  if (!flow) throw new CliConfigError(`Flow ${flowId} not found in ${resolvedRoot}. No test was run.`);
   const rows = expandDataRows(flow.dataColumns, flow.dataRows);
   const selected = rowText !== undefined ? rows.filter((r) => r.index === Number(rowText)) : rows;
-  if (rowText !== undefined && selected.length === 0) {
-    console.error(`Flow ${flowId} has no data row ${rowText}`);
-    process.exit(2);
-  }
+  if (rowText !== undefined && selected.length === 0) throw new CliConfigError(`Flow ${flowId} has no data row ${rowText}. No test was run.`);
   const target = flow.targetId ? getTestTarget(resolvedRoot, flow.targetId) : undefined;
   const uiSkipped = flow.nodes.filter((n) => n.kind === 'windows_uia_action' || n.kind === 'windows_uia_checkpoint' || n.kind === 'nx_viewport_pick' || n.kind === 'computer_use_charter').length;
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
   const results: TestCaseResult[] = [];
+  activeRun = { suiteName: `NX command sweep: ${flow.name}`, startedAt, t0, results };
   const nxNodes = flow.nodes.filter((n) => n.kind === 'nx_command');
   for (const entry of selected) {
     const variables = { ...flow.variables, ...entry.row };
@@ -596,32 +712,32 @@ async function runFlowEngineeringCli(flowId: string, rowText: string | undefined
     for (const node of nxNodes) {
       nodeResults.push(await runNxCaseCli(nxCaseFromFlowNode(flow, node, variables), target));
     }
-    const failed = nodeResults.find((r) => r.status !== 'passed' && r.status !== 'skipped');
+    const status = aggregateNodeStatuses(nodeResults.map((r) => r.status));
+    const worst = nodeResults.find((r) => r.status === status);
     const last = nodeResults[nodeResults.length - 1]!;
     results.push({
       ...last,
       caseId: `${flow.id}#${entry.index}`,
       caseTitle: `NX command sweep: ${flow.name} [${entry.label}]`,
-      status: failed ? failed.status : 'passed',
-      failureCategory: failed?.failureCategory,
+      status,
+      failureCategory: status === 'passed' ? undefined : worst?.failureCategory,
       rerunCommand,
       summary: [
         'NX command sweep: NX command nodes only. Does not run UIA, viewport picks, branches, or subflows.',
         nodeResults.map((r) => r.summary || r.status).join('; '),
         uiSkipped ? `${uiSkipped} desktop step(s) not included` : '',
       ].filter(Boolean).join(' '),
-      errorMessage: failed?.errorMessage,
+      errorMessage: status === 'passed' ? undefined : worst?.errorMessage ?? worst?.summary,
       assertions: nodeResults.flatMap((r) => r.assertions),
       artifacts: nodeResults.flatMap((r) => r.artifacts),
     });
-    console.log(`[NX command sweep ${(failed ?? last).status.toUpperCase()}] ${flow.name} [${entry.label}]`);
+    console.log(`[NX command sweep ${status.toUpperCase()}] ${flow.name} [${entry.label}]`);
   }
   const { counts, tierBreakdown } = summarizeResults(results);
-  const hasInfraError = results.some((r) => r.failureCategory && r.failureCategory !== 'product_failure');
   const run: TestRun = {
     id: runId,
     suiteName: `NX command sweep: ${flow.name}`,
-    status: counts.error > 0 ? 'error' : counts.failed > 0 ? 'failed' : 'passed',
+    status: getRunVerdict(counts),
     buildMetadata: { runnerConfig: 'nx-command-sweep' },
     rerunCommand: buildFlowRowRerunCommand(resolvedRoot, flow.id, selected[0]?.index ?? 0),
     startedAt,
@@ -632,24 +748,60 @@ async function runFlowEngineeringCli(flowId: string, rowText: string | undefined
     estimatedTokens: 0,
     results,
   };
-  saveTestRun(resolvedRoot, run);
-  console.log('\n' + toMarkdownReport(run));
-  if (run.status === 'passed') process.exit(0);
-  process.exit(hasInfraError ? 2 : 1);
+  return finishRun(run, false);
 }
 
-async function main() {
-  if (flowIdArg) {
-    await runFlowEngineeringCli(flowIdArg, rowArg);
-    return;
-  }
+async function main(): Promise<never> {
+  const selection = select();
+  if (selection.flowIdArg) return runFlowEngineeringCli(selection.flowIdArg, selection.rowArg);
+  const { suite, suiteId, caseIdArg, tagArg, cases } = selection;
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
   const results: TestCaseResult[] = [];
+  const suiteName = suite?.name ?? (caseIdArg ? `Case ${caseIdArg}` : 'Headless CI Run');
+  activeRun = { suiteId: suite?.id, suiteName, startedAt, t0, results };
+  let executionError: string | undefined;
   for (const tc of cases) {
-    const targetId = tc.targetId ?? suite?.targetId;
-    const target = targetId ? getTestTarget(resolvedRoot, targetId) : undefined;
-    const res = stampCaseIdentity(await runCase(tc, target), tc);
+    if (executionError) {
+      const now = new Date().toISOString();
+      results.push(stampCaseIdentity({
+        caseId: tc.id,
+        caseTitle: tc.title,
+        kind: tc.kind,
+        tier: tc.tier,
+        status: 'skipped',
+        startedAt: now,
+        endedAt: now,
+        durationMs: 0,
+        summary: 'Not run: the run was aborted after an unexpected execution error.',
+        assertions: [],
+        artifacts: [],
+      }, tc));
+      continue;
+    }
+    const caseStartedAt = new Date().toISOString();
+    let res: TestCaseResult;
+    try {
+      const targetId = tc.targetId ?? suite?.targetId;
+      const target = targetId ? getTestTarget(resolvedRoot, targetId) : undefined;
+      res = stampCaseIdentity(await runCase(tc, target), tc);
+    } catch (err) {
+      executionError = err instanceof Error ? err.message : String(err);
+      res = stampCaseIdentity({
+        caseId: tc.id,
+        caseTitle: tc.title,
+        kind: tc.kind,
+        tier: tc.tier,
+        status: 'error',
+        failureCategory: 'infra_failure',
+        startedAt: caseStartedAt,
+        endedAt: new Date().toISOString(),
+        durationMs: Date.now() - Date.parse(caseStartedAt),
+        errorMessage: `Unexpected execution error: ${executionError}`,
+        assertions: [],
+        artifacts: [],
+      }, tc);
+    }
     results.push(res);
     console.log(
       `[${res.status.toUpperCase()}${res.failureCategory ? `:${res.failureCategory}` : ''}] ${tc.title} (${res.durationMs}ms)`,
@@ -658,24 +810,20 @@ async function main() {
 
   const { counts, tierBreakdown } = summarizeResults(results);
   const previousRuns = listTestRuns(resolvedRoot, 30);
-  const hasInfraError = results.some(
-    (r) =>
-      r.failureCategory &&
-      r.failureCategory !== 'product_failure',
-  );
+  const suiteTarget = suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined;
   const run: TestRun = {
     id: runId,
     suiteId: suite?.id,
-    suiteName: suite?.name ?? (caseIdArg ? `Case ${caseIdArg}` : 'Headless CI Run'),
+    suiteName,
     targetId: suite?.targetId,
-    status: getRunVerdict(counts),
+    status: executionError ? 'error' : getRunVerdict(counts),
     buildMetadata: {
       commitSha: process.env.GITHUB_SHA || process.env.GIT_COMMIT,
       productVersion: process.env.ATF_PRODUCT_VERSION,
       hostVersion: process.env.ATF_HOST_VERSION,
       runnerConfig: 'headless-deterministic-ci',
-      profileName: (suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined)?.profileName,
-      templateName: (suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined)?.templateName,
+      profileName: suiteTarget?.profileName,
+      templateName: suiteTarget?.templateName,
     },
     rerunCommand: buildRerunCommand(resolvedRoot, { suiteId, caseId: caseIdArg, tag: tagArg }),
     startedAt,
@@ -687,29 +835,7 @@ async function main() {
     results,
   };
   run.diffFromLastPass = computeRunDiffFromLastPass(run, previousRuns);
-
-  saveTestRun(resolvedRoot, run);
-  if (suite?.purpose === 'release') {
-    const note = writeReleaseNote(resolvedRoot, run);
-    console.log(`Wrote release note to ${note}`);
-  }
-  const md = toMarkdownReport(run);
-  console.log('\n' + md);
-  if (junitPath) {
-    const abs = path.resolve(junitPath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, toJUnitXml(run), 'utf8');
-    console.log(`Wrote JUnit XML to ${abs}`);
-  }
-  if (markdownPath) {
-    const abs = path.resolve(markdownPath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, md, 'utf8');
-    console.log(`Wrote Markdown report to ${abs}`);
-  }
-
-  if (run.status === 'passed') process.exit(0);
-  process.exit(run.status === 'error' || hasInfraError ? 2 : 1);
+  return finishRun(run, suite?.purpose === 'release');
 }
 
-void main();
+main().catch(fatal);

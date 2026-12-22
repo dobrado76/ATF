@@ -65,6 +65,7 @@ import {
   type UiObject,
 } from '@mmg/domain/testing';
 import { saveHumanPage } from '@mmg/domain/wiki';
+import { isManualReviewEligible, MANUAL_REVIEW_STATUSES, type ManualReviewStatus } from '../../shared/manualReview.js';
 import { libraryService } from '../libraryService.js';
 import { computerUseService } from '../workforce/computerUseService.js';
 import { flowRunnerService } from './flowRunnerService.js';
@@ -102,6 +103,18 @@ function requireRoot(): string {
   const root = libraryService.getRoot();
   if (!root) throw new Error('No library open.');
   return root;
+}
+
+function parseManualResultInput(raw: unknown): { runId: string; caseId: string; status: ManualReviewStatus; notes?: string } {
+  if (!raw || typeof raw !== 'object') throw new Error('Manual result input must be an object.');
+  const { runId, caseId, status, notes } = raw as Record<string, unknown>;
+  if (typeof runId !== 'string' || !runId.trim()) throw new Error('Manual result requires a run ID.');
+  if (typeof caseId !== 'string' || !caseId.trim()) throw new Error('Manual result requires a case ID.');
+  if (typeof status !== 'string' || !(MANUAL_REVIEW_STATUSES as readonly string[]).includes(status)) {
+    throw new Error(`Manual result status must be one of: ${MANUAL_REVIEW_STATUSES.join(', ')}.`);
+  }
+  if (notes !== undefined && typeof notes !== 'string') throw new Error('Manual result notes must be text.');
+  return { runId, caseId, status: status as ManualReviewStatus, notes };
 }
 
 function joinUrl(baseUrl: string | undefined, reqPath: string): string {
@@ -687,35 +700,40 @@ export const testRunnerService = {
     return testLaunchDesktopTarget(input);
   },
 
-  recordManualResult(input: {
-    runId: string;
-    caseId: string;
-    status: 'passed' | 'failed' | 'blocked' | 'skipped';
-    notes?: string;
-  }): TestRun {
+  recordManualResult(rawInput: unknown): TestRun {
+    const input = parseManualResultInput(rawInput);
     const root = requireRoot();
+    if (activeRuns.has(input.runId)) throw new Error(`Run ${input.runId} is still executing. Wait for it to finish before recording a manual result.`);
     const run = getTestRun(root, input.runId);
     if (!run) throw new Error(`Unknown run ${input.runId}`);
-    const idx = run.results.findIndex((r) => r.caseId === input.caseId);
+    const blockedIdx = run.results.findIndex((r) => r.caseId === input.caseId && r.status === 'blocked');
+    const idx = blockedIdx >= 0 ? blockedIdx : run.results.findIndex((r) => r.caseId === input.caseId);
     if (idx < 0) throw new Error(`Case ${input.caseId} not found in run ${input.runId}`);
     const existing = run.results[idx]!;
+    if (!isManualReviewEligible(run, existing)) {
+      throw new Error(
+        `Case ${input.caseId} in run ${input.runId} is not awaiting manual review (result ${existing.status}, run ${run.status}). Only blocked results on a finished run can be marked.`,
+      );
+    }
+    const notes = input.notes?.trim();
     run.results[idx] = {
       ...existing,
       status: input.status,
+      failureCategory: input.status === 'failed' ? 'product_failure' : undefined,
       endedAt: new Date().toISOString(),
-      summary: input.notes?.trim() || `Marked ${input.status} by reviewer`,
-      errorMessage: input.status === 'failed' ? input.notes?.trim() || 'Marked failed by reviewer' : undefined,
+      summary: notes || `Marked ${input.status} by reviewer`,
+      errorMessage: input.status === 'failed' ? notes || 'Marked failed by reviewer' : undefined,
     };
     const { counts, tierBreakdown } = summarizeResults(run.results);
-    run.counts = counts;
+    // Keep a declared total larger than the recorded results so a historical incomplete run stays incomplete.
+    run.counts = { ...counts, total: Math.max(counts.total, run.counts?.total ?? 0) };
     run.tierBreakdown = tierBreakdown;
-    run.status =
-      counts.failed > 0 || counts.error > 0
-        ? 'failed'
-        : counts.blocked > 0
-          ? 'running'
-          : 'passed';
+    run.status = getRunVerdict(run.counts, run.status === 'stopped');
     saveTestRun(root, run);
+    const suite = run.suiteId ? getTestSuite(root, run.suiteId) : undefined;
+    if (suite?.purpose === 'release' || fs.existsSync(path.join(root, 'testing', 'releases', `${run.id}.json`))) {
+      writeReleaseNote(root, run);
+    }
     emitProgress(run);
     return run;
   },
@@ -793,10 +811,14 @@ export const testRunnerService = {
     reviewedCommand?: { libraryRoot: string; testCase: TestCase; target?: TestTarget };
   }): Promise<TestRun> {
     const root = requireRoot();
+    const requestedCaseIds = Array.isArray(input.caseIds) ? input.caseIds : [];
     const suite = input.suiteId ? getTestSuite(root, input.suiteId) : undefined;
     if (input.suiteId && !suite) throw new Error(`Test suite ${input.suiteId} was not found. No test was run.`);
+    if (suite && requestedCaseIds.length) {
+      throw new Error('Combining a suite with explicit case IDs is ambiguous. Run the suite or the cases, not both. No test was run.');
+    }
     if (suite?.flowIds?.length) throw new Error('Suite flow references are not supported by the case runner. No test was run.');
-    const caseIds = suite ? suite.caseIds : input.caseIds;
+    const caseIds = suite ? suite.caseIds : requestedCaseIds;
     const cases: TestCase[] = [];
     const missing: string[] = [];
     for (const id of caseIds) {
@@ -842,10 +864,11 @@ export const testRunnerService = {
     saveTestRun(root, run);
     emitProgress(run);
 
+    let executionError: string | undefined;
     try {
       for (const entry of matrix) {
         const tc = entry.job ? applyJobToCase(entry.testCase, entry.job) : entry.testCase;
-        if (active.cancelled) {
+        if (active.cancelled || executionError) {
           const now = new Date().toISOString();
           run.results.push({
             caseId: tc.id,
@@ -856,16 +879,39 @@ export const testRunnerService = {
             startedAt: now,
             endedAt: now,
             durationMs: 0,
-            summary: 'Skipped because run was stopped.',
+            summary: executionError
+              ? 'Not run: the run was aborted after an unexpected execution error.'
+              : 'Skipped because run was stopped.',
+            ...(entry.job ? { jobName: entry.job.name } : {}),
             assertions: [],
             artifacts: [],
           });
           continue;
         }
 
-        const targetId = tc.targetId ?? suite?.targetId ?? input.targetId;
-        const target = input.reviewedCommand ? reviewedTarget : targetId ? getTestTarget(root, targetId) : undefined;
-        const result = stampCaseIdentity(await executeSingleCase(root, run.id, tc, target, active), tc);
+        const caseStartedAt = new Date().toISOString();
+        let result: TestCaseResult;
+        try {
+          const targetId = tc.targetId ?? suite?.targetId ?? input.targetId;
+          const target = input.reviewedCommand ? reviewedTarget : targetId ? getTestTarget(root, targetId) : undefined;
+          result = stampCaseIdentity(await executeSingleCase(root, run.id, tc, target, active), tc);
+        } catch (err) {
+          executionError = err instanceof Error ? err.message : String(err);
+          result = stampCaseIdentity({
+            caseId: tc.id,
+            caseTitle: tc.title,
+            kind: tc.kind,
+            tier: tc.tier,
+            status: 'error',
+            failureCategory: 'infra_failure',
+            startedAt: caseStartedAt,
+            endedAt: new Date().toISOString(),
+            durationMs: Date.now() - Date.parse(caseStartedAt),
+            errorMessage: `Unexpected execution error: ${executionError}`,
+            assertions: [],
+            artifacts: [],
+          }, tc);
+        }
         if (entry.job) result.jobName = entry.job.name;
         if (!result.rerunCommand) {
           result.rerunCommand = buildRerunCommand(root, { caseId: tc.id });
@@ -901,11 +947,61 @@ export const testRunnerService = {
         templateName: reportTarget?.templateName,
         runnerConfig: run.buildMetadata?.runnerConfig ?? 'desktop',
       };
-      run.status = getRunVerdict(run.counts, active.cancelled);
+      run.status = executionError ? 'error' : getRunVerdict(run.counts, active.cancelled);
       saveTestRun(root, run);
       if (suite?.purpose === 'release') writeReleaseNote(root, run);
       emitProgress(run);
       return run;
+    } catch (err) {
+      // Failures inside a case are recorded by the per-case catch, so this is a run-level
+      // (selection bookkeeping or finalisation) failure. Never leave the run 'running' or green.
+      const message = err instanceof Error ? err.message : String(err);
+      const now = new Date().toISOString();
+      for (const entry of matrix.slice(run.results.length)) {
+        const tc = entry.job ? applyJobToCase(entry.testCase, entry.job) : entry.testCase;
+        run.results.push({
+          caseId: tc.id,
+          caseTitle: tc.title,
+          kind: tc.kind,
+          tier: tc.tier,
+          status: 'skipped',
+          startedAt: now,
+          endedAt: now,
+          durationMs: 0,
+          summary: 'Not run: the run was aborted after an unexpected run-level error.',
+          ...(entry.job ? { jobName: entry.job.name } : {}),
+          assertions: [],
+          artifacts: [],
+        });
+      }
+      run.results.push({
+        caseId: 'ATF-RUN',
+        caseTitle: 'ATF run setup and finalisation',
+        kind: 'cli',
+        tier: 'algorithmic',
+        status: 'error',
+        failureCategory: 'infra_failure',
+        startedAt: run.startedAt,
+        endedAt: now,
+        durationMs: Date.now() - t0,
+        errorMessage: `Unexpected run error: ${message}`,
+        assertions: [],
+        artifacts: [],
+      });
+      const summary = summarizeResults(run.results);
+      run.counts = { ...summary.counts, total: Math.max(summary.counts.total, matrix.length) };
+      run.tierBreakdown = summary.tierBreakdown;
+      run.status = 'error';
+      run.endedAt = now;
+      run.durationMs = Date.now() - t0;
+      try {
+        saveTestRun(root, run);
+        emitProgress(run);
+      } catch (persistErr) {
+        const persistMessage = persistErr instanceof Error ? persistErr.message : String(persistErr);
+        console.error(`Run ${run.id} failed (${message}) and its error status could not be saved: ${persistMessage}`);
+      }
+      throw err;
     } finally {
       activeRuns.delete(run.id);
     }
