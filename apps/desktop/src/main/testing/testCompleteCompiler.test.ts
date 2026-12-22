@@ -30,6 +30,8 @@ describe('TestComplete compatibility compiler', () => {
     'require("child_process")', 'process.exit()', 'eval("1")', 'Function("return 1")()',
     'fs.readFile("secret")', 'fetch("https://example.test")', 'child_process.exec("x")',
     'Aliases.NX.wndIntelliCADPro8ApplicationWindow.Keys("../Script1.scr[Enter]")',
+    'RunScript("../outside")', 'RunScript("..\\\\outside")', 'RunScript("C:\\\\outside")',
+    'RunScript("")', `RunScript("${'x'.repeat(121)}")`,
     'Delay(10001)', 'while (true) {}',
     'const bad = ;',
   ])('rejects unsupported source: %s', (statement) => {
@@ -41,6 +43,8 @@ describe('TestComplete compatibility compiler', () => {
   it('resolves RunScript as a declarative project call', () => {
     expect(compileTestCompleteRoutine('Main.js', 'function Main(job) { RunScript(job); }', 'Main').steps)
       .toEqual([{ kind: 'call-routine', routine: 'RunScript' }]);
+    expect(compileTestCompleteRoutine('Main.js', 'function Main() { RunScript("Job-1"); }', 'Main').diagnostics)
+      .toEqual([]);
   });
 
   it.each([

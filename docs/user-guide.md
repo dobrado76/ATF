@@ -64,6 +64,8 @@ available; reimport to snapshot it.
 You can change a keyword RunScript target to another routine in the imported
 project; ATF stores that change as a library override and leaves the original
 keyword file untouched. Choose **Use original target** to remove the override.
+Compiled JavaScript `RunScript` calls accept a bounded job name, not a path or
+traversal; the routine itself resolves only within the imported project.
 The mock resolves the mapped NX window and accepts only the allowlisted
 Script1–3 macro vocabulary from the project's sibling `macros` folder; it does
 not launch NX, COM, UIA, executables or batch files. Progress, cancellation,

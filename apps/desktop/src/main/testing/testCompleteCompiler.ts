@@ -84,8 +84,13 @@ export function compileTestCompleteRoutine(
       else steps.push({ kind: name === 'LogStep' ? 'log' : 'start-log', text: value });
     } else if (name === 'EndJobLog' && args.length === 0) {
       steps.push({ kind: 'end-log' });
-    } else if (name === 'RunScript' && args.length === 1 && stringValue(args[0]!) !== undefined) {
-      steps.push({ kind: 'call-routine', routine: 'RunScript' });
+    } else if (name === 'RunScript' && args.length === 1) {
+      const value = stringValue(args[0]!);
+      if (value === undefined || !value || value.length > 120 || /[\\/:\0]/.test(value) || value.includes('..')) {
+        fail(call, 'RunScript requires a bounded job name without a path or traversal.');
+      } else {
+        steps.push({ kind: 'call-routine', routine: 'RunScript' });
+      }
     } else if (name === 'Delay' && args.length === 1) {
       const timeoutMs = numberValue(args[0]);
       if (timeoutMs === undefined || timeoutMs > 10_000) fail(call, 'Delay must be a literal from 0 to 10000 ms.');

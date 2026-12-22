@@ -201,4 +201,13 @@ describe('TestComplete mock runner', () => {
     const changed = startTestCompleteRun(root, project.id, { kind: 'routine', unit: 'RunScripts', routine: 'RunScript' });
     expect((await finished(root, changed.id)).logs.join('\n')).toContain('changed');
   });
+
+  it('blocks a RunScript job argument containing traversal before running any steps', async () => {
+    const { root, project } = fixture(1000, 'function Unsafe() { LogStep("before"); RunScript("../outside"); }');
+    const started = startTestCompleteRun(root, project.id, { kind: 'routine', unit: 'RunScripts', routine: 'Unsafe' });
+    const run = await finished(root, started.id);
+    expect(run.status).toBe('blocked');
+    expect(run.logs.join('\n')).toContain('RunScript requires a bounded job name without a path or traversal.');
+    expect(run.logs.join('\n')).not.toContain('mock {"kind":"log"');
+  });
 });
