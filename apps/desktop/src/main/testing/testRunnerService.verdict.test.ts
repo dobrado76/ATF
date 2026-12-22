@@ -66,6 +66,23 @@ async function runAndStop(suiteId: string, afterResults: number): Promise<TestRu
 }
 
 describe('desktop run final status', () => {
+  it('rejects a tampered imported NX macro before launch', async () => {
+    library('atf-nx-import-');
+    const saved = saveTestCase(state.root, {
+      id: 'TC-TAMPERED', title: 'Tampered NX macro', kind: 'nx_adapter',
+      nxSpec: {
+        mode: 'scr_batch', drawingFile: 'drawing.dwg', importedScript: 'EXPORTBOM\nEXPORTTOCMD\n',
+        actions: [{ op: 'run_command', command: 'SHELL' }],
+      },
+    });
+    if (!saved.ok) throw new Error(saved.errors.join(' '));
+    const run = await testRunnerService.runCases({ caseIds: ['TC-TAMPERED'] });
+    expect(run.status).toBe('error');
+    expect(run.results[0]).toMatchObject({
+      status: 'error', failureCategory: 'fixture_error', errorMessage: expect.stringContaining('do not match'),
+    });
+  });
+
   it.each([
     ['all passed → passed', [['TC-1', PASS], ['TC-2', PASS]], 'passed'],
     ['any failed → failed', [['TC-1', PASS], ['TC-2', FAIL]], 'failed'],

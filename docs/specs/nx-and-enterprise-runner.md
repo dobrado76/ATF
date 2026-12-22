@@ -16,6 +16,12 @@
 
 Do not treat this spec as a certificate that TestComplete NX cases have been ported.
 
+### Importing the supplied NX macros
+
+In **Tests → Cases**, create an ENDUROCADD NX case and select **Import bounded NX .scr macro**. Review the displayed source, choose a target and enter a `.dwg` path relative to the open library's `testing/fixtures` directory. Saving imports only; it does not run the script. The importer accepts only the command and prompt sequences represented by the supplied three macros. Other commands, blank prompt lines, malformed sequences, and non-terminal `_STOPSCRIPT` are rejected. The original source is stored in the case and revalidated before desktop or CLI execution. ATF omits a terminal `_STOPSCRIPT` from the generated batch so its completion commands can run after the imported commands.
+
+Run the case only after reviewing the commands and configuring the NX target and fixture. A verified completion manifest indicates only completion, not a BOM comparison. This path requires the existing host-side `NX_QUERY_MODEL` and `NX_WRITE_MANIFEST` commands; stock IntelliCAD/NX support for these commands has not been verified. This is not a TestComplete project, keyword, COM, JavaScript-suite, or XML BOM importer. Real NX execution remains **not trialled**.
+
 ## 1. Design Principles
 
 1. **General-purpose core, deep NX integration:** Test targets, cases, suites, disposable fixtures, failure taxonomy, run provenance, and reporting live in generic modules (`packages/domain/src/testing/`). CAD-specific entity queries, `.scr` generation, and viewport coordinate transforms live in dedicated NX adapter modules.

@@ -223,6 +223,8 @@ export type NxAdapterSpec = {
   drawingFile: string;
   /** Ordered CAD steps executed in the session or compiled into a .scr script. */
   actions: NxTestAction[];
+  /** Original bounded NX macro, retained for review and validation before execution. */
+  importedScript?: string;
   /** Expected JSON model dump filename inside the disposable workspace. */
   modelDumpFile?: string;
   /** Timeout budget for the CAD operation before quarantining the session. */

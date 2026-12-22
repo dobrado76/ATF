@@ -11,6 +11,7 @@ export * from './visualDiff.js';
 export * from './fixtures.js';
 export * from './domainDiff.js';
 export * from './nxAdapter.js';
+export * from './nxScriptImport.js';
 export * from './nxMockServer.js';
 export * from './nxViewportPick.js';
 export * from './traceCompiler.js';

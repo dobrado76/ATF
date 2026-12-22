@@ -21,6 +21,23 @@ function addCase(input: Parameters<typeof saveTestCase>[1]): void {
   if (!saved.ok) throw new Error(saved.errors.join(' '));
 }
 
+it('rejects a tampered imported NX macro before launch and reports exit 2', () => {
+  setup();
+  addCase({
+    id: 'TC-TAMPERED', title: 'Tampered NX macro', kind: 'nx_adapter',
+    nxSpec: {
+      mode: 'scr_batch', drawingFile: 'drawing.dwg', importedScript: 'EXPORTBOM\nEXPORTTOCMD\n',
+      actions: [{ op: 'run_command', command: 'SHELL' }],
+    },
+  });
+  const result = cli('--case', 'TC-TAMPERED');
+  expect(result.status).toBe(2);
+  expect(listTestRuns(root)[0]).toMatchObject({
+    status: 'error',
+    results: [{ status: 'error', failureCategory: 'fixture_error', errorMessage: expect.stringContaining('do not match') }],
+  });
+});
+
 it('persists and reports an error for an empty selection', () => {
   setup();
   const xml = path.join(root, 'report.xml');

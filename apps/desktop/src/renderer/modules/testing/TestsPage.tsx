@@ -35,6 +35,7 @@ import type {
   UiObject,
   VisualBaseline,
 } from '@mmg/domain/testing';
+import { parseNxImportedScript, validateImportedNxScript } from '@mmg/domain/testing/nxScriptImport';
 import { hasMmg } from '../../mmg/api';
 import { useAppStore } from '../../state/appStore';
 import { flashStatus } from '../../state/statusBar';
@@ -168,6 +169,7 @@ export function TestsPage() {
   const [cNxMode, setCNxMode] = useState<'scr_batch' | 'http_rpc'>('scr_batch');
   const [cNxDrawing, setCNxDrawing] = useState('{{drawing}}');
   const [cNxCommand, setCNxCommand] = useState('');
+  const [cNxImportedScript, setCNxImportedScript] = useState<string | null>(null);
   const [cDataTable, setCDataTable] = useState('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   const [caseSearch, setCaseSearch] = useState('');
   const [caseKindFilter, setCaseKindFilter] = useState<string>('all');
@@ -340,6 +342,7 @@ export function TestsPage() {
     setCNxMode('scr_batch');
     setCNxDrawing('{{drawing}}');
     setCNxCommand('');
+    setCNxImportedScript(null);
     setCDataTable('drawing,option\nTwoStorey_OffsetGrid.dwg,Double joist');
   };
 
@@ -379,6 +382,7 @@ export function TestsPage() {
       setCNxMode(tc.nxSpec.mode);
       setCNxDrawing(tc.nxSpec.drawingFile);
       setCNxCommand(tc.nxSpec.actions.find((a) => a.op === 'run_command')?.command ?? '');
+      setCNxImportedScript(tc.nxSpec.importedScript ?? null);
     }
     setCDataTable(formatDataTable(tc.dataColumns, tc.dataRows));
   };
@@ -406,6 +410,21 @@ export function TestsPage() {
     const { id: _existingId, createdAt: _createdAt, updatedAt: _updatedAt, ...kept } = existing ?? {};
     const jira = cJiraKey.trim();
     const otherLinks = (existing?.requirementLinks ?? []).filter((link) => link.system !== 'jira');
+    const imported = cKind === 'nx_adapter' && cNxImportedScript !== null
+      ? parseNxImportedScript(cNxImportedScript)
+      : undefined;
+    if (imported && (!cNxDrawing.trim() || cNxDrawing.includes('{{'))) {
+      setCaseError('Enter the imported script’s drawing path relative to testing/fixtures.');
+      return;
+    }
+    if (imported) {
+      validateImportedNxScript({
+        mode: cNxMode,
+        drawingFile: cNxDrawing.trim(),
+        importedScript: cNxImportedScript ?? undefined,
+        actions: imported.actions,
+      });
+    }
     const res = await window.mmg.testing.saveCase({
       ...kept,
       id: editingCaseId ?? undefined,
@@ -442,16 +461,25 @@ export function TestsPage() {
       nxSpec:
         cKind === 'nx_adapter'
           ? {
+              ...existing?.nxSpec,
               mode: cNxMode,
               drawingFile: cNxDrawing.trim() || '{{drawing}}',
-              actions: [
+              importedScript: imported ? cNxImportedScript ?? undefined : undefined,
+              actions: imported ? imported.actions : [
                 { op: 'open_drawing', drawingFile: cNxDrawing.trim() || '{{drawing}}' },
                 ...(cNxCommand.trim() ? [{ op: 'run_command' as const, command: cNxCommand.trim() }] : []),
               ],
             }
           : undefined,
-      dataColumns: cKind === 'nx_adapter' && table.columns.length > 0 ? table.columns : undefined,
-      dataRows: cKind === 'nx_adapter' && table.rows.length > 0 ? table.rows : undefined,
+      fixtureSpec: imported ? {
+        ...existing?.fixtureSpec,
+        seedFiles: [...new Set([
+          ...(existing?.fixtureSpec?.seedFiles ?? []).filter((file) => file !== existing?.nxSpec?.drawingFile),
+          cNxDrawing.trim(),
+        ])],
+      } : existing?.fixtureSpec,
+      dataColumns: cKind === 'nx_adapter' && !imported && table.columns.length > 0 ? table.columns : undefined,
+      dataRows: cKind === 'nx_adapter' && !imported && table.rows.length > 0 ? table.rows : undefined,
     });
     if (!res.ok) {
       setCaseError(res.errors.join(' '));
@@ -1017,7 +1045,7 @@ export function TestsPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <label style={{ fontSize: 12 }}>
                     NX mode
-                    <select value={cNxMode} onChange={(e) => setCNxMode(e.target.value as typeof cNxMode)} style={{ width: '100%', marginTop: 4 }}>
+                    <select value={cNxMode} disabled={cNxImportedScript !== null} onChange={(e) => setCNxMode(e.target.value as typeof cNxMode)} style={{ width: '100%', marginTop: 4 }}>
                       <option value="scr_batch">IntelliCAD .scr batch</option>
                       <option value="http_rpc">HTTP JSON-RPC</option>
                     </select>
@@ -1028,10 +1056,34 @@ export function TestsPage() {
                   </label>
                 </div>
                 <label style={{ fontSize: 12 }}>
+                  Import bounded NX .scr macro
+                  <input type="file" accept=".scr" style={{ display: 'block', marginTop: 4 }} onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    if (file.size > 65536) {
+                      setCaseError('NX script is too large.');
+                      return;
+                    }
+                    void file.text().then((source) => {
+                      parseNxImportedScript(source);
+                      setCNxImportedScript(source);
+                      setCNxMode('scr_batch');
+                      setCaseError('');
+                    }).catch((error: unknown) => setCaseError(error instanceof Error ? error.message : 'Could not read NX script.'));
+                  }} />
+                </label>
+                {cNxImportedScript !== null ? (
+                  <div>
+                    <p>Source for review (terminal _STOPSCRIPT is replaced by ATF completion commands):</p>
+                    <pre style={{ maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{cNxImportedScript}</pre>
+                    <button type="button" className="btn btn-secondary" onClick={() => setCNxImportedScript(null)}>Remove imported script</button>
+                  </div>
+                ) : <label style={{ fontSize: 12 }}>
                   Command (optional, supports {'{{column}}'})
                   <input value={cNxCommand} onChange={(e) => setCNxCommand(e.target.value)} placeholder="NX_FLOOR_FRAME" style={{ width: '100%', marginTop: 4 }} />
-                </label>
-                <label style={{ fontSize: 12 }}>
+                </label>}
+                {cNxImportedScript === null && <label style={{ fontSize: 12 }}>
                   Data rows (CSV: header then one drawing/option per line)
                   <textarea
                     rows={4}
@@ -1040,7 +1092,7 @@ export function TestsPage() {
                     placeholder="drawing,option&#10;A.dwg,Double joist&#10;B.dwg,Single joist"
                     style={{ width: '100%', marginTop: 4, fontFamily: 'monospace', fontSize: 12 }}
                   />
-                </label>
+                </label>}
               </>
             )}
 

@@ -467,6 +467,11 @@
       "import": "./src/webAccess/index.ts",
       "default": "./src/webAccess/index.ts"
     },
+    "./testing/nxScriptImport": {
+      "types": "./src/testing/nxScriptImport.ts",
+      "import": "./src/testing/nxScriptImport.ts",
+      "default": "./src/testing/nxScriptImport.ts"
+    },
     "./testing": {
       "types": "./src/testing/index.ts",
       "import": "./src/testing/index.ts",

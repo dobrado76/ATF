@@ -45,6 +45,7 @@ import {
   toMarkdownReport,
   writeReleaseNote,
   validateCompletionManifest,
+  validateImportedNxScript,
   type FailureCategory,
   type StructuredModelSnapshot,
   type TestAssertionResult,
@@ -269,6 +270,17 @@ async function runNxCaseCli(tc: TestCase, target: TestTarget | undefined): Promi
       errorMessage: 'nx_adapter case missing nxSpec.',
       assertions: [],
       artifacts: [],
+    };
+  }
+
+  try {
+    validateImportedNxScript(spec);
+  } catch (error) {
+    return {
+      caseId: tc.id, caseTitle: tc.title, kind: tc.kind, tier: tc.tier,
+      status: 'error', failureCategory: 'fixture_error', attemptId, rerunCommand, startedAt,
+      endedAt: new Date().toISOString(), durationMs: Date.now() - t0,
+      errorMessage: error instanceof Error ? error.message : String(error), assertions: [], artifacts: [],
     };
   }
 
