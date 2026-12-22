@@ -42,6 +42,9 @@ escalate.
 The Scripts tab can show a VS Code launch configuration for a saved file.
 VS Code runs the original file outside ATF's review controls; the integration
 has not been trialled and does not apply ATF's TypeScript transpilation.
+Imported TestComplete script copies do not offer this launch configuration or
+run as Node tests. The `TC-` plus eight hexadecimal digits filename prefix is
+reserved for these imports; this safeguard does not track renamed copies.
 
 In **Tests → Scripts**, **Import TestComplete project** previews a selected
 `.mds` project and imports its JavaScript units into the open library only

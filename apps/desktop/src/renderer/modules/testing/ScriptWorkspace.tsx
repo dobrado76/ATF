@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { autocompletion } from '@codemirror/autocomplete';
 import { linter } from '@codemirror/lint';
 import { hoverTooltip } from '@codemirror/view';
+import { isTestCompleteImportedScriptName } from '@mmg/domain/testing';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
@@ -16,6 +17,7 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 export function ScriptWorkspace({ root }: { root: string }) {
   const [files, setFiles] = useState<string[]>([]);
   const [projects, setProjects] = useState<TestCompleteProjectRecord[]>([]);
+  const [projectsAvailable, setProjectsAvailable] = useState(false);
   const [name, setName] = useState('');
   const [newName, setNewName] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -40,12 +42,17 @@ export function ScriptWorkspace({ root }: { root: string }) {
       ]);
       setFiles(nextFiles);
       setProjects(nextProjects);
+      setProjectsAvailable(true);
     } catch (reason) {
+      setProjectsAvailable(false);
       setError(errorMessage(reason));
     }
   }, [root]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  const importedScript = isTestCompleteImportedScriptName(name) ||
+    projects.some((project) => project.units.some((unit) => unit.imported === name));
+
+  useEffect(() => { setProjectsAvailable(false); void refresh(); }, [refresh]);
 
   useEffect(() => { setRun(null); setHistory([]); }, [root]);
   useEffect(() => {
@@ -265,7 +272,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
         <button type="button" className="btn btn-secondary" disabled={busy || !draft} onClick={() => void discover()}>
           Discover
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy || !draft || draft.text !== draft.base}
+        <button type="button" className="btn btn-secondary" disabled={busy || !draft || draft.text !== draft.base || !projectsAvailable || importedScript}
           onClick={() => setShowDebug((current) => !current)}>
           VS Code debug configuration
         </button>
@@ -276,6 +283,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
       </div>
       {error && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', marginBottom: 8 }}>{error}</div>}
       {importResult && <p role="status">{importResult}</p>}
+      {importedScript && <p>Imported TestComplete scripts are review-only; VS Code launch configurations are unavailable.</p>}
       <TestCompleteProjectTree projects={projects} busy={busy || run?.status === 'running'} onOpen={(file) => void open(file)}
         onRun={(id, selection) => void runProject(id, selection)} onEditKeyword={(edit) => void editKeyword(edit)} />
       <div role="tablist" aria-label="TestComplete workspace views">
@@ -360,7 +368,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
                   <li key={`${item.line}-${index}`}>{item.kind}: {item.name} (line {item.line}{item.modifier ? `, ${item.modifier}` : ''})</li>
                 ))}</ul>
               )}
-              {showDebug && (
+              {showDebug && projectsAvailable && !importedScript && (
                 <section aria-label="VS Code debug configuration">
                   <p>Copy this into a VS Code launch.json. Debugging runs the saved original file outside ATF's review and snapshot controls. Review the script and dependencies first. VS Code integration has not been trialled.</p>
                   <pre style={{ overflow: 'auto', whiteSpace: 'pre-wrap' }}>{scriptDebugConfig(root, name)}</pre>

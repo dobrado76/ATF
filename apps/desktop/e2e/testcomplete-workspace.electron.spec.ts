@@ -19,6 +19,7 @@ const mcc = useMcc({
     fs.writeFileSync(path.join(project, 'TestedApps', 'TestedApps.tcTAs'), '<Root><children><child><config nodeName="ExampleApp" enabled="True"><runModeParams activeRunMode="Simple"><param name="Simple" fileName="example.exe" filePath="C:\\Example"/></runModeParams></config></child></children></Root>');
     const preview = prepareTestCompleteImport(root, path.join(project, 'Example.mds'));
     commitTestCompleteImport(root, preview.token);
+    fs.writeFileSync(path.join(root, 'testing', 'scripts', 'standalone.test.js'), 'function Standalone() {}\n');
   },
 });
 
@@ -35,6 +36,11 @@ test('opens a persisted project script in the editor without running it', async 
   await explorer.getByText('Script (1)', { exact: true }).click();
   await explorer.getByRole('button', { name: 'Main.js' }).click();
   await expect(page.locator('.cm-content')).toContainText('ExampleRoutine');
+  await expect(page.getByRole('button', { name: 'VS Code debug configuration' })).toBeDisabled();
+  await expect(page.getByText('Imported TestComplete scripts are review-only', { exact: false })).toBeVisible();
+  await page.getByLabel('Open script').selectOption({ label: 'standalone.test.js' });
+  await expect(page.getByRole('button', { name: 'VS Code debug configuration' })).toBeEnabled();
+  await explorer.getByRole('button', { name: 'Main.js' }).click();
   await expect(explorer).toContainText('No source JavaScript executes');
   await explorer.getByRole('button', { name: 'Run mock' }).click();
   const results = page.getByRole('region', { name: 'TestComplete results' });

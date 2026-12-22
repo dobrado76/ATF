@@ -6,7 +6,7 @@ import { commitTestCompleteImport, listTestCompleteProjects, prepareTestComplete
 import { cancelTestCompleteRun, getTestCompleteRun, listSavedTestCompleteRuns, startTestCompleteRun } from './testCompleteRunner.js';
 
 const roots: string[] = [];
-function fixture(timeout = 1000, additionalSource = '') {
+function fixture(timeout = 1000, additionalSource = '', keywordRoutine = 'RunScript') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-tc-run-'));
   roots.push(root);
   const base = path.join(root, 'testing', 'imports', 'example');
@@ -37,7 +37,7 @@ function fixture(timeout = 1000, additionalSource = '') {
   </Children></Child></Children></Nodes></Root>`);
   fs.writeFileSync(path.join(project, 'KeywordTests', 'KeywordTests.tcKDT'), '<Root><children><child name="Example" path="Example.tcKDTest"/></children></Root>');
   fs.writeFileSync(path.join(project, 'KeywordTests', 'Example.tcKDTest'), `<Root><TestData><Children>
-    <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="RunScripts" TestName="RunScript"/></Operation>
+    <Operation Type="{206B0810-0B42-45AB-90F5-9F8DF0D669D2}"><Data Unit="RunScripts" TestName="${keywordRoutine}"/></Operation>
   </Children></TestData></Root>`);
   fs.writeFileSync(path.join(project, 'TestedApps', 'TestedApps.tcTAs'), '<Root><children><child><config nodeName="Example" enabled="True"><runModeParams activeRunMode="Simple"><param name="Simple" fileName="example.exe" parameters="original"/></runModeParams></config></child></children></Root>');
   for (const name of ['Script1.scr', 'Script2.scr', 'Script3.scr']) fs.writeFileSync(path.join(base, 'macros', name), 'EXPORTBOM\n_STOPSCRIPT\n');
@@ -122,6 +122,15 @@ describe('TestComplete mock runner', () => {
     const run = await finished(root, started.id);
     expect(run.status).toBe('blocked');
     expect(run.logs.join('\n')).toContain('mock Script3.scr: EXPORTBOM');
+  });
+
+  it('identifies a missing keyword routine and its step without executing it', async () => {
+    const { root, project } = fixture(1000, '', 'Missing');
+    const started = startTestCompleteRun(root, project.id, { kind: 'keyword', name: 'Example' });
+    const run = await finished(root, started.id);
+    expect(run.status).toBe('blocked');
+    expect(run.logs.join('\n')).toContain('Keyword test Example step 1 references missing routine RunScripts.Missing.');
+    expect(run.logs.join('\n')).not.toContain('Compiled');
   });
 
   it('persists reviewed keyword target overrides without modifying the source', async () => {

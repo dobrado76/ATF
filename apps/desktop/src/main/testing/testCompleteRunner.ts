@@ -36,8 +36,9 @@ function selectRoutines(project: TestCompleteProjectRecord, selection: TestCompl
   const keyword = project.keywords.find((item) => item.name === selection.name);
   if (!keyword) throw new Error('Keyword test not found.');
   if (!keyword.operations.length) throw new Error('Keyword test has no operations.');
-  if (keyword.operations.some((item) => item.kind !== 'run-script' || item.missing)) {
-    throw new Error('Keyword test contains an unsupported operation or missing routine.');
+  for (const [index, item] of keyword.operations.entries()) {
+    if (item.kind !== 'run-script') throw new Error(`Keyword test ${keyword.name} step ${index + 1} has an unsupported operation.`);
+    if (item.missing) throw new Error(`Keyword test ${keyword.name} step ${index + 1} references missing routine ${item.unit}.${item.routine}.`);
   }
   return keyword.operations;
 }

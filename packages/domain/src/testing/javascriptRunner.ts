@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { atomicWriteExactText, atomicWriteText } from '../atomicWriteText.js';
 import { readScript, scriptPath } from './scriptFiles.js';
+import { isTestCompleteImportedScriptName } from './scriptName.js';
 import type { TestCase, TestCaseResult } from './types.js';
 
 const OUTPUT_LIMIT = 1024 * 1024;
@@ -43,6 +44,9 @@ export async function runJavaScriptCase(
   };
   try {
     if (!testCase.scriptFile) return result('error', 'No library script is configured.');
+    if (isTestCompleteImportedScriptName(testCase.scriptFile)) {
+      return result('error', 'Imported TestComplete scripts cannot run as Node tests; use the restricted TestComplete mock runner.');
+    }
     if (testCase.scriptTestName !== undefined && (typeof testCase.scriptTestName !== 'string' ||
         !testCase.scriptTestName.trim() || testCase.scriptTestName.length > 200)) {
       return result('error', 'The test name filter is invalid.');
