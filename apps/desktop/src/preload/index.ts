@@ -1273,6 +1273,7 @@ const api: MmgDesktopApi = {
     getTestCompleteRun: (root, id) => ipcRenderer.invoke(IPC.testingGetTestCompleteRun, root, id),
     cancelTestCompleteRun: (root, id) => ipcRenderer.invoke(IPC.testingCancelTestCompleteRun, root, id),
     saveTestCompleteKeywordEdit: (root, input) => ipcRenderer.invoke(IPC.testingSaveTestCompleteKeywordEdit, root, input),
+    listSavedTestCompleteRuns: (root) => ipcRenderer.invoke(IPC.testingListSavedTestCompleteRuns, root),
     saveCase: (input) => ipcRenderer.invoke(IPC.testingSaveCase, input),
     deleteCase: (id) => ipcRenderer.invoke(IPC.testingDeleteCase, id),
     listSuites: () => ipcRenderer.invoke(IPC.testingListSuites),

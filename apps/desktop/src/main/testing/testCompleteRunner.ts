@@ -4,7 +4,7 @@ import path from 'node:path';
 import { atomicWriteExactText } from '@mmg/domain';
 import { readScript } from '@mmg/domain/testing/scriptFiles';
 import { parseNxImportedScript } from '@mmg/domain/testing/nxScriptImport';
-import type { TestCompleteProjectRecord, TestCompleteRun, TestCompleteSelection } from '../../shared/testCompleteContracts.js';
+import type { TestCompleteProjectRecord, TestCompleteRun, TestCompleteSavedRun, TestCompleteSelection } from '../../shared/testCompleteContracts.js';
 import { compileTestCompleteRoutine, type CompatibilityStep } from './testCompleteCompiler.js';
 import { inspectTestCompleteProject, listTestCompleteProjects } from './testCompleteImport.js';
 
@@ -120,7 +120,66 @@ function persist(active: ActiveRun): void {
   ];
   run.artifacts = files.map(([name]) => path.join(folder, name));
   files[0]![1] = JSON.stringify(run, null, 2);
-  for (const [name, content] of files) atomicWriteExactText(safePath(root, path.join(folder, name), true), content, true);
+  if (Buffer.byteLength(files[0]![1]) > 8 * 1024 * 1024) throw new Error('Run result exceeds the 8 MiB history limit.');
+  for (const [name, content] of [...files.slice(1), files[0]!]) {
+    atomicWriteExactText(safePath(root, path.join(folder, name), true), content, true);
+  }
+}
+
+const runIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function readSavedRun(root: string, id: string): TestCompleteRun {
+  if (!runIdPattern.test(id)) throw new Error('Invalid TestComplete run ID.');
+  const file = safePath(root, path.join('testing', 'imports', 'testcomplete', 'runs', id, 'result.json'));
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || stat.size > 8 * 1024 * 1024) throw new Error(`Invalid or oversized TestComplete run ${id}.`);
+  const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`Invalid TestComplete run ${id}.`);
+  const data = raw as Record<string, unknown>;
+  if (data.id !== id || typeof data.projectId !== 'string' || !runIdPattern.test(data.projectId) ||
+      !['blocked', 'cancelled', 'error'].includes(String(data.status)) ||
+      !Array.isArray(data.logs) || data.logs.some((item) => typeof item !== 'string') ||
+      !Array.isArray(data.artifacts) || data.artifacts.some((item) => typeof item !== 'string') ||
+      !data.selection || typeof data.selection !== 'object' || Array.isArray(data.selection)) {
+    throw new Error(`Invalid TestComplete run ${id}.`);
+  }
+  const selection = data.selection as Record<string, unknown>;
+  let selected: TestCompleteSelection;
+  if (selection.kind === 'project') selected = { kind: 'project' };
+  else if (selection.kind === 'keyword' && typeof selection.name === 'string') selected = { kind: 'keyword', name: selection.name };
+  else if (selection.kind === 'routine' && typeof selection.unit === 'string' && typeof selection.routine === 'string') {
+    selected = { kind: 'routine', unit: selection.unit, routine: selection.routine };
+  } else throw new Error(`Invalid TestComplete run selection ${id}.`);
+  const artifacts = ['result.json', 'report.md', 'junit.xml']
+    .map((name) => path.join('testing', 'imports', 'testcomplete', 'runs', id, name));
+  if (JSON.stringify(data.artifacts) !== JSON.stringify(artifacts)) throw new Error(`Invalid TestComplete run artifacts ${id}.`);
+  for (const artifact of artifacts) {
+    const file = safePath(root, artifact);
+    if (!fs.lstatSync(file).isFile()) throw new Error(`Missing or invalid TestComplete run artifact ${artifact}.`);
+  }
+  const status = data.status;
+  if (status !== 'blocked' && status !== 'cancelled' && status !== 'error') throw new Error(`Invalid TestComplete run status ${id}.`);
+  return { id, projectId: data.projectId, selection: selected, status, logs: data.logs, artifacts };
+}
+
+export function listSavedTestCompleteRuns(root: string): TestCompleteSavedRun[] {
+  const directory = safePath(root, path.join('testing', 'imports', 'testcomplete', 'runs'));
+  if (!fs.existsSync(directory)) return [];
+  const entries = fs.readdirSync(directory).filter((entry) => runIdPattern.test(entry));
+  if (entries.length > 10_000) throw new Error('Too many TestComplete run directories.');
+  const candidates = entries.map((id) => {
+    return { id, modifiedAt: fs.lstatSync(path.join(directory, id)).mtime };
+  }).sort((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime()).slice(0, 50);
+  return candidates.map(({ id, modifiedAt }) => {
+    try {
+      const run = readSavedRun(root, id);
+      if (run.status === 'running') throw new Error('A saved run cannot be running.');
+      return { id, projectId: run.projectId, status: run.status, modifiedAt: modifiedAt.toISOString() };
+    } catch (error) {
+      return { id, projectId: null, status: 'incomplete', modifiedAt: modifiedAt.toISOString(),
+        issue: error instanceof Error ? error.message : String(error) };
+    }
+  });
 }
 
 async function execute(active: ActiveRun, project: TestCompleteProjectRecord): Promise<void> {
@@ -194,8 +253,8 @@ export function startTestCompleteRun(root: string, projectId: string, selection:
 
 export function getTestCompleteRun(root: string, id: string): TestCompleteRun {
   const active = runs.get(id);
-  if (!active || active.root !== root) throw new Error('TestComplete run not found.');
-  return copy(active.run);
+  if (active && active.root === root) return copy(active.run);
+  return readSavedRun(root, id);
 }
 
 export function cancelTestCompleteRun(root: string, id: string): void {

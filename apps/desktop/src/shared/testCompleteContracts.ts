@@ -45,3 +45,11 @@ export type TestCompleteRun = {
   logs: string[];
   artifacts: string[];
 };
+
+export type TestCompleteSavedRun = {
+  id: string;
+  modifiedAt: string;
+} & (
+  | { projectId: string; status: Exclude<TestCompleteRun['status'], 'running'> }
+  | { projectId: null; status: 'incomplete'; issue: string }
+);

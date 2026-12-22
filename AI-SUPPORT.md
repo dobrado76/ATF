@@ -335,6 +335,9 @@ The mock resolves the mapped NX window and accepts only the allowlisted
 Script1–3 macro vocabulary from the project's sibling `macros` folder; it does
 not launch NX, COM, UIA, executables or batch files. Progress, cancellation,
 rerun and JSON, Markdown and JUnit report paths appear in the results section.
+The results tab also lists the 50 most recently saved mock runs in the library;
+rerunning one uses the current project and keyword overrides. Incomplete runs
+are marked in the list. Results over 8 MiB are not saved and report an error.
 Mock runs remain blocked without real target, drawing and BOM golden evidence;
 no real-host execution or BOM comparison has been verified. Reimport changed
 project sources before running. Project references must stay inside the

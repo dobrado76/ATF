@@ -47,4 +47,15 @@ test('opens a persisted project script in the editor without running it', async 
   await expect(results).toContainText('blocked');
   await explorer.getByRole('button', { name: 'Use original target' }).click();
   await expect(explorer).toContainText('blocked: missing routine');
+  const reopened = await mcc.ctx.relaunch();
+  await reopened.evaluate(() => { window.location.hash = '#/tests'; });
+  await reopened.getByRole('button', { name: 'Scripts', exact: true }).click();
+  await reopened.getByRole('tab', { name: 'Results', exact: true }).click();
+  const saved = reopened.getByLabel('Saved TestComplete runs');
+  await expect(saved.locator('option')).toHaveCount(3);
+  const id = await saved.locator('option').nth(1).getAttribute('value');
+  expect(id).toBeTruthy();
+  await saved.selectOption(id!);
+  await expect(reopened.getByRole('region', { name: 'TestComplete results' })).toContainText('mock example');
+  await expect(reopened.getByRole('region', { name: 'TestComplete results' })).toContainText('original Main.Missing (missing)');
 });

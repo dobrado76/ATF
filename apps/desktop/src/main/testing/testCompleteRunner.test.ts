@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commitTestCompleteImport, listTestCompleteProjects, prepareTestCompleteImport, saveTestCompleteKeywordEdit } from './testCompleteImport.js';
-import { cancelTestCompleteRun, getTestCompleteRun, startTestCompleteRun } from './testCompleteRunner.js';
+import { cancelTestCompleteRun, getTestCompleteRun, listSavedTestCompleteRuns, startTestCompleteRun } from './testCompleteRunner.js';
 
 const roots: string[] = [];
-function fixture(timeout = 1000) {
+function fixture(timeout = 1000, additionalSource = '') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-tc-run-'));
   roots.push(root);
   const base = path.join(root, 'testing', 'imports', 'example');
@@ -28,7 +28,8 @@ function fixture(timeout = 1000) {
     Aliases.NX.wndIntelliCADPro8ApplicationWindow.Keys("C:\\\\fixture\\\\Script3.scr[Enter]");
     WaitForBOMFile(${timeout}, job, "Script3");
   }
-  function Alternate() { LogStep("alternate target"); }`);
+  function Alternate() { LogStep("alternate target"); }
+  ${additionalSource}`);
   fs.writeFileSync(path.join(project, 'NameMapping', 'NameMapping.tcNM'), `<Root><Nodes><Children><Child Name="Sys"><Children>
     <Child Name="NX"><Children><Child Name="wndIntelliCADPro8ApplicationWindow"/></Children></Child>
   </Children></Child></Children></Nodes></Root>`);
@@ -42,6 +43,7 @@ function fixture(timeout = 1000) {
   return { root, project: listTestCompleteProjects(root)[0]! };
 }
 afterEach(() => {
+  vi.useRealTimers();
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
 });
 async function finished(root: string, id: string) {
@@ -71,6 +73,44 @@ describe('TestComplete mock runner', () => {
     const started = startTestCompleteRun(root, project.id, { kind: 'routine', unit: 'RunScripts', routine: 'RunScript' });
     cancelTestCompleteRun(root, started.id);
     expect((await finished(root, started.id)).status).toBe('cancelled');
+  });
+
+  it('reopens saved reports without the original in-memory run and rejects forged artifact paths', async () => {
+    const { root, project } = fixture();
+    const started = startTestCompleteRun(root, project.id, { kind: 'routine', unit: 'RunScripts', routine: 'RunScript' });
+    const run = await finished(root, started.id);
+    const reopenedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-tc-reopen-'));
+    roots.push(reopenedRoot);
+    const destination = path.join(reopenedRoot, 'testing', 'imports', 'testcomplete', 'runs');
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.cpSync(path.join(root, 'testing', 'imports', 'testcomplete', 'runs'), destination, { recursive: true });
+    expect(listSavedTestCompleteRuns(reopenedRoot)).toMatchObject([{ id: run.id, projectId: project.id, status: 'blocked' }]);
+    expect(getTestCompleteRun(reopenedRoot, run.id)).toEqual(run);
+    expect(() => getTestCompleteRun(reopenedRoot, '..\\outside')).toThrow(/Invalid TestComplete run ID/);
+    const markdown = path.join(destination, run.id, 'report.md');
+    const savedMarkdown = fs.readFileSync(markdown);
+    fs.unlinkSync(markdown);
+    expect(listSavedTestCompleteRuns(reopenedRoot)).toMatchObject([{ id: run.id, status: 'incomplete', issue: expect.stringContaining('ENOENT') }]);
+    fs.writeFileSync(markdown, savedMarkdown);
+    const report = path.join(destination, run.id, 'result.json');
+    fs.writeFileSync(report, JSON.stringify({ ...run, artifacts: ['..\\outside'] }));
+    expect(() => getTestCompleteRun(reopenedRoot, run.id)).toThrow(/Invalid TestComplete run artifacts/);
+    expect(listSavedTestCompleteRuns(reopenedRoot)).toMatchObject([{ id: run.id, status: 'incomplete', issue: expect.stringContaining('Invalid') }]);
+    fs.unlinkSync(report);
+    expect(listSavedTestCompleteRuns(reopenedRoot)).toMatchObject([{ id: run.id, status: 'incomplete', issue: expect.stringContaining('ENOENT') }]);
+  });
+
+  it('reports oversized result output explicitly instead of saving unreadable history', async () => {
+    vi.useFakeTimers();
+    const source = `function Oversized() { var text = "${'\\x01'.repeat(4096)}"; ${'LogStep(text);'.repeat(400)} }`;
+    const { root, project } = fixture(1000, source);
+    const started = startTestCompleteRun(root, project.id, { kind: 'routine', unit: 'RunScripts', routine: 'Oversized' });
+    await vi.runAllTimersAsync();
+    const run = getTestCompleteRun(root, started.id);
+    expect(run.status).toBe('error');
+    expect(run.logs.at(-1)).toContain('8 MiB history limit');
+    expect(run.artifacts).toEqual([]);
+    expect(listSavedTestCompleteRuns(root)).toEqual([]);
   });
 
   it('executes a keyword RunScript in mock mode', async () => {

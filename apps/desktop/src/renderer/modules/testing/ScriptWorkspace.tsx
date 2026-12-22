@@ -5,7 +5,7 @@ import { hoverTooltip } from '@codemirror/view';
 import { SourceEditor } from '../../components/SourceEditor';
 import { languageFromFileName } from '../../components/sourceLanguage';
 import type { ScriptAnalysis, ScriptAnalysisRequest } from '../../../shared/scriptContracts';
-import type { TestCompleteKeywordEdit, TestCompletePreview, TestCompleteProjectRecord, TestCompleteRun, TestCompleteSelection } from '../../../shared/testCompleteContracts';
+import type { TestCompleteKeywordEdit, TestCompletePreview, TestCompleteProjectRecord, TestCompleteRun, TestCompleteSavedRun, TestCompleteSelection } from '../../../shared/testCompleteContracts';
 import { scriptDebugConfig } from './scriptDebugConfig';
 import { TestCompleteProjectTree } from './TestCompleteProjectTree';
 
@@ -26,6 +26,7 @@ export function ScriptWorkspace({ root }: { root: string }) {
   const [importPreview, setImportPreview] = useState<TestCompletePreview | null>(null);
   const [importResult, setImportResult] = useState('');
   const [run, setRun] = useState<TestCompleteRun | null>(null);
+  const [history, setHistory] = useState<TestCompleteSavedRun[]>([]);
   const [tab, setTab] = useState<'editor' | 'plan' | 'results'>('editor');
   const documentVersion = useRef(0);
   const draftKey = `${root}\0${name}`;
@@ -45,6 +46,17 @@ export function ScriptWorkspace({ root }: { root: string }) {
   }, [root]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => { setRun(null); setHistory([]); }, [root]);
+  useEffect(() => {
+    let cancelled = false;
+    void window.mmg.testing.listSavedTestCompleteRuns(root).then((saved) => {
+      if (!cancelled) setHistory(saved);
+    }).catch((reason) => {
+      if (!cancelled) setError(`Could not load TestComplete run history: ${errorMessage(reason)}`);
+    });
+    return () => { cancelled = true; };
+  }, [root, runId, runStatus]);
 
   useEffect(() => {
     if (!runId || runStatus !== 'running') return;
@@ -279,16 +291,34 @@ export function ScriptWorkspace({ root }: { root: string }) {
           </li>)}</ul>
         </div>)}
       </section>}
-      {tab === 'results' && run && <section aria-label="TestComplete results">
-        <h3>Mock run results: {run.status}</h3>
-        <button type="button" disabled={run.status !== 'running'} onClick={() => {
-          void window.mmg.testing.cancelTestCompleteRun(root, run.id).catch((reason) => setError(errorMessage(reason)));
-        }}>Stop</button>{' '}
-        <button type="button" disabled={run.status === 'running'} onClick={() => void runProject(run.projectId, run.selection)}>Rerun</button>
-        <pre style={{ whiteSpace: 'pre-wrap' }}>{run.logs.join('\n')}</pre>
-        {run.artifacts.length > 0 && <p>Library reports: {run.artifacts.join(', ')}</p>}
+      {tab === 'results' && <section aria-label="TestComplete results">
+        <label>Saved mock runs{' '}
+          <select aria-label="Saved TestComplete runs" value="" disabled={run?.status === 'running'}
+            onChange={(event) => {
+              const id = event.target.value;
+              if (!id) return;
+              void window.mmg.testing.getTestCompleteRun(root, id).then(setRun)
+                .catch((reason) => setError(`Could not open TestComplete run: ${errorMessage(reason)}`));
+            }}>
+            <option value="">Select a saved run</option>
+            {history.map((item) => <option key={item.id} value={item.id} disabled={item.status === 'incomplete'}>
+              {item.status === 'incomplete'
+                ? `Incomplete run ${item.id}: ${item.issue}`
+                : `${projects.find((project) => project.id === item.projectId)?.projectName ?? item.projectId} — ${item.status} — ${item.modifiedAt}`}
+            </option>)}
+          </select>
+        </label>
+        {run ? <>
+          <h3>Mock run results: {run.status}</h3>
+          <button type="button" disabled={run.status !== 'running'} onClick={() => {
+            void window.mmg.testing.cancelTestCompleteRun(root, run.id).catch((reason) => setError(errorMessage(reason)));
+          }}>Stop</button>{' '}
+          <button type="button" disabled={run.status === 'running'} onClick={() => void runProject(run.projectId, run.selection)}>Rerun</button>
+          <p>Rerun uses the current project and keyword overrides.</p>
+          <pre style={{ whiteSpace: 'pre-wrap' }}>{run.logs.join('\n')}</pre>
+          {run.artifacts.length > 0 && <p>Library reports: {run.artifacts.join(', ')}</p>}
+        </> : <p>No mock run has been selected.</p>}
       </section>}
-      {tab === 'results' && !run && <p>No mock run has been started.</p>}
       {importPreview && (
         <section aria-label="TestComplete import preview">
           <h3>Import {importPreview.projectName}</h3>
