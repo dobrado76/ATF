@@ -661,7 +661,7 @@ export function TestsPage() {
   return (
     <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, height: '100%', overflow: 'auto' }}>
       {/* Header & Analytics Strip */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <FlaskConical size={22} color="#34d399" />
           <div>
@@ -688,10 +688,10 @@ export function TestsPage() {
             <RefreshCw size={14} /> Refresh
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Sub-navigation tabs */}
-      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))', paddingBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flexShrink: 0, borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))', paddingBottom: 8 }}>
         {(
           [
             { key: 'targets', label: `Targets (${targets.length})`, icon: Target },
@@ -726,7 +726,7 @@ export function TestsPage() {
         ))}
       </div>
 
-      <div hidden={tab !== 'scripts'}>
+      <div hidden={tab !== 'scripts'} style={tab === 'scripts' ? { flex: 1, minHeight: 0 } : undefined}>
         <ScriptWorkspace key={libraryRoot} root={libraryRoot} />
       </div>
 

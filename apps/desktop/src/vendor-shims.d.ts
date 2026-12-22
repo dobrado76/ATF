@@ -49,12 +49,13 @@ declare module '@codemirror/lint' {
   };
   export const linter: (fn: (view: import('@codemirror/view').EditorView) => Diagnostic[] | Promise<Diagnostic[]>, options?: unknown) => unknown;
   export const lintGutter: () => unknown;
+  export const openLintPanel: (view: import('@codemirror/view').EditorView) => boolean;
 }
 
 declare module '@codemirror/search' {
   export const searchKeymap: unknown[];
   export const highlightSelectionMatches: () => unknown;
-  export const openSearchPanel: unknown;
+  export const openSearchPanel: (view: import('@codemirror/view').EditorView) => boolean;
 }
 
 declare module '@codemirror/state' {

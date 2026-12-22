@@ -326,6 +326,18 @@ batch files, project actions and unsupported keyword operations are not run
 or converted. Project references must stay inside the project, cannot use
 links, and are limited to bounded UTF-8 files.
 
+When a detailed TestComplete project inventory is present in the library,
+Scripts shows a resizable Project Explorer beside the tabbed source editor.
+Select a unit to edit it; use Save or Discard, Find / replace, Diagnostics,
+and the outline to navigate source. Keyword rows show parameters and missing
+routine diagnostics with source locations. Name Mapping, Tested Applications,
+Events and the execution plan are inspection panels. Existing imported mock
+results are explicitly marked as mock; they do not demonstrate an NX pass.
+Run performs a cancellable safety check only and records enabled TestComplete
+plan items as blocked: it does not execute TestComplete source or NX. Debugging
+TestComplete projects is unavailable. Inventories created by the basic import
+preview do not yet include all of these details.
+
 NX fixture, output, golden and capture paths must remain inside their respective
 library or disposable-workspace roots and cannot traverse links. Generated
 `.scr` actions accept only supported NX commands and safe argument values;
