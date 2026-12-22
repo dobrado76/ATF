@@ -810,12 +810,7 @@ async function main(): Promise<never> {
 
   const { counts, tierBreakdown } = summarizeResults(results);
   const previousRuns = listTestRuns(resolvedRoot, 30);
-  let suiteTarget: TestTarget | undefined;
-  try {
-    suiteTarget = suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined;
-  } catch {
-    suiteTarget = undefined;
-  }
+  const suiteTarget = suite?.targetId ? getTestTarget(resolvedRoot, suite.targetId) : undefined;
   const run: TestRun = {
     id: runId,
     suiteId: suite?.id,

@@ -123,8 +123,36 @@ describe('desktop run execution errors', () => {
     expect(persisted?.endedAt).toBeTruthy();
     expect(persisted?.counts).toMatchObject({ total: 3, passed: 1, error: 1, skipped: 1 });
   });
-});
+  it('records a run-level error with consistent counts when the run target is corrupt at finalisation', async () => {
+    library('atf-verdict-final-');
+    for (const id of ['TGT-OK', 'TGT-RUN']) {
+      const target = saveTestTarget(state.root, { id, name: id, kind: 'cli' });
+      if (!target.ok) throw new Error(target.errors.join(' '));
+    }
+    addCase('TC-1', 'cli', PASS, 'TGT-OK');
+    addCase('TC-2', 'cli', PASS, 'TGT-OK');
+    fs.writeFileSync(path.join(state.root, 'testing', 'targets', 'TGT-RUN.json'), '{ corrupt', 'utf8');
+    await expect(testRunnerService.runCases({ caseIds: ['TC-1', 'TC-2'], targetId: 'TGT-RUN' })).rejects.toThrow(/JSON/);
+    const persisted = listTestRuns(state.root)[0];
+    expect(persisted?.status).toBe('error');
+    expect(persisted?.endedAt).toBeTruthy();
+    expect(persisted?.results.map((r) => [r.caseId, r.status])).toEqual([['TC-1', 'passed'], ['TC-2', 'passed'], ['ATF-RUN', 'error']]);
+    expect(persisted?.results[2]?.errorMessage).toMatch(/Unexpected run error/);
+    expect(persisted?.counts).toEqual({ total: 3, passed: 2, failed: 0, skipped: 0, blocked: 0, error: 1 });
+  });
 
+  it('records a run-level error when the release note cannot be written', async () => {
+    library('atf-verdict-release-');
+    addCase('TC-1', 'cli', PASS);
+    const suiteId = addSuite('TS-REL', ['TC-1'], { purpose: 'release' });
+    fs.writeFileSync(path.join(state.root, 'testing', 'releases'), 'not a directory', 'utf8');
+    await expect(testRunnerService.runCases({ suiteId, caseIds: [] })).rejects.toThrow();
+    const persisted = listTestRuns(state.root)[0];
+    expect(persisted).toMatchObject({ status: 'error', counts: { total: 2, passed: 1, error: 1 } });
+    expect(persisted?.results.at(-1)?.caseId).toBe('ATF-RUN');
+    expect(persisted?.endedAt).toBeTruthy();
+  });
+});
 describe('manual review recording', () => {
   it('keeps a stopped release run stopped and rewrites its release note and JUnit', async () => {
     library('atf-manual-stopped-');

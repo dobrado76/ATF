@@ -940,12 +940,7 @@ export const testRunnerService = {
         caseId: !suite && cases.length === 1 ? cases[0]?.id : undefined,
       });
       run.diffFromLastPass = computeRunDiffFromLastPass(run, listTestRuns(root, 30));
-      let reportTarget: TestTarget | undefined;
-      try {
-        reportTarget = run.targetId ? getTestTarget(root, run.targetId) : undefined;
-      } catch {
-        reportTarget = undefined;
-      }
+      const reportTarget = run.targetId ? getTestTarget(root, run.targetId) : undefined;
       run.buildMetadata = {
         ...run.buildMetadata,
         profileName: reportTarget?.profileName,
@@ -958,15 +953,53 @@ export const testRunnerService = {
       emitProgress(run);
       return run;
     } catch (err) {
-      // Never leave a persisted run 'running' with no end time.
+      // Failures inside a case are recorded by the per-case catch, so this is a run-level
+      // (selection bookkeeping or finalisation) failure. Never leave the run 'running' or green.
+      const message = err instanceof Error ? err.message : String(err);
+      const now = new Date().toISOString();
+      for (const entry of matrix.slice(run.results.length)) {
+        const tc = entry.job ? applyJobToCase(entry.testCase, entry.job) : entry.testCase;
+        run.results.push({
+          caseId: tc.id,
+          caseTitle: tc.title,
+          kind: tc.kind,
+          tier: tc.tier,
+          status: 'skipped',
+          startedAt: now,
+          endedAt: now,
+          durationMs: 0,
+          summary: 'Not run: the run was aborted after an unexpected run-level error.',
+          ...(entry.job ? { jobName: entry.job.name } : {}),
+          assertions: [],
+          artifacts: [],
+        });
+      }
+      run.results.push({
+        caseId: 'ATF-RUN',
+        caseTitle: 'ATF run setup and finalisation',
+        kind: 'cli',
+        tier: 'algorithmic',
+        status: 'error',
+        failureCategory: 'infra_failure',
+        startedAt: run.startedAt,
+        endedAt: now,
+        durationMs: Date.now() - t0,
+        errorMessage: `Unexpected run error: ${message}`,
+        assertions: [],
+        artifacts: [],
+      });
+      const summary = summarizeResults(run.results);
+      run.counts = { ...summary.counts, total: Math.max(summary.counts.total, matrix.length) };
+      run.tierBreakdown = summary.tierBreakdown;
       run.status = 'error';
-      run.endedAt = run.endedAt ?? new Date().toISOString();
+      run.endedAt = now;
       run.durationMs = Date.now() - t0;
       try {
         saveTestRun(root, run);
         emitProgress(run);
-      } catch {
-        // Persisting the failure is best effort; the original error is rethrown.
+      } catch (persistErr) {
+        const persistMessage = persistErr instanceof Error ? persistErr.message : String(persistErr);
+        console.error(`Run ${run.id} failed (${message}) and its error status could not be saved: ${persistMessage}`);
       }
       throw err;
     } finally {

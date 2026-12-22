@@ -138,10 +138,30 @@ it('exits 2 with a persisted error run and JUnit when a case file is corrupt', (
   const output = cli('--case', 'TC-BAD', '--junit', xml);
   expect(output.status).toBe(2);
   expect(output.stderr).toMatch(/unexpected error/i);
-  expect(listTestRuns(root)[0]).toMatchObject({ status: 'error', counts: { error: 1 } });
-  expect(fs.readFileSync(xml, 'utf8')).toMatch(/errors="1"[\s\S]*<error message="[^"]*JSON/);
+  expect(listTestRuns(root)[0]).toMatchObject({ status: 'error', counts: { total: 1, passed: 0, error: 1 } });
+  expect(listTestRuns(root)[0]?.results.map((r) => r.caseId)).toEqual(['ATF-RUN']);
+  expect(fs.readFileSync(xml, 'utf8')).toMatch(/tests="1"[^>]*errors="1"[\s\S]*<error message="[^"]*JSON/);
 });
 
+it('does not hide a corrupt suite target at finalisation behind passing case results', () => {
+  setup();
+  for (const id of ['TGT-OK', 'TGT-SUITE']) {
+    const target = saveTestTarget(root, { id, name: id, kind: 'cli' });
+    if (!target.ok) throw new Error(target.errors.join(' '));
+  }
+  addCase({ id: 'TC-1', title: 'One', kind: 'cli', command: 'echo one', targetId: 'TGT-OK' });
+  addCase({ id: 'TC-2', title: 'Two', kind: 'cli', command: 'echo two', targetId: 'TGT-OK' });
+  const suite = saveTestSuite(root, { id: 'TS-SUITE', name: 'Suite target', caseIds: ['TC-1', 'TC-2'], targetId: 'TGT-SUITE' });
+  if (!suite.ok) throw new Error(suite.errors.join(' '));
+  fs.writeFileSync(path.join(root, 'testing', 'targets', 'TGT-SUITE.json'), '{ corrupt', 'utf8');
+  const xml = path.join(root, 'suite-target.xml');
+  expect(cli('--suite', 'TS-SUITE', '--junit', xml).status).toBe(2);
+  const run = listTestRuns(root)[0];
+  expect(run).toMatchObject({ status: 'error', counts: { total: 3, passed: 2, error: 1 } });
+  expect(run?.results.map((r) => r.caseId)).toEqual(['TC-1', 'TC-2', 'ATF-RUN']);
+  expect(run?.endedAt).toBeTruthy();
+  expect(fs.readFileSync(xml, 'utf8')).toMatch(/tests="3"[^>]*errors="1"/);
+});
 it('records an execution error and marks later cases not run when a target file is corrupt', () => {
   setup();
   const target = saveTestTarget(root, { id: 'TGT-BAD', name: 'Bad', kind: 'cli' });
