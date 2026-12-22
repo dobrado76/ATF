@@ -361,6 +361,22 @@ export type NxRpcExecutionResult =
       error: string;
     };
 
+function loopbackRpcUrl(value: string): URL {
+  // Check the original authority as well as the parsed host: URL normalizes
+  // alternate IPv4 encodings and can otherwise conceal the supplied address.
+  if (typeof value !== 'string' ||
+      !/^https?:\/\/(?:127\.0\.0\.1|\[::1\])(?::[0-9]+)?(?:[/?#]|$)/i.test(value)) {
+    throw new Error('NX RPC URL must use HTTP or HTTPS with literal 127.0.0.1 or [::1], without credentials.');
+  }
+  const parsed = new URL(value);
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+      (parsed.hostname !== '127.0.0.1' && parsed.hostname !== '[::1]') ||
+      parsed.username || parsed.password) {
+    throw new Error('NX RPC URL must use HTTP or HTTPS with literal 127.0.0.1 or [::1], without credentials.');
+  }
+  return parsed;
+}
+
 /**
  * Read the selection on the already-open drawing. Used after a viewport click.
  * A new .scr process is not a readback: it would not see the click.
@@ -372,10 +388,12 @@ export async function queryNxActiveSelection(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(rpcUrl, {
+    const url = loopbackRpcUrl(rpcUrl);
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
+      redirect: 'manual',
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: `sel-${Date.now()}`,
@@ -415,10 +433,12 @@ export async function executeNxHttpRpc(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), spec.timeoutMs ?? 60_000);
     try {
-      const res = await fetch(rpcUrl, {
+      const url = loopbackRpcUrl(rpcUrl);
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
+        redirect: 'manual',
         body: JSON.stringify({
           jsonrpc: '2.0',
           id: opts.attemptId,

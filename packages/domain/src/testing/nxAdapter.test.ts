@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +26,94 @@ afterEach(() => {
 });
 
 describe('ENDUROCADD NX Dual-Mode Adapter & Viewport Pick', () => {
+  it.each([
+    'http://127.0.0.1:1234/rpc',
+    'https://127.0.0.1/rpc',
+    'http://[::1]:1234/rpc',
+    'https://[::1]/rpc',
+  ])('allows literal loopback RPC address %s without DNS', async (url) => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'atf-rpc-loopback-'));
+    tempDirs.push(work);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      expect(init?.redirect).toBe('manual');
+      const request = JSON.parse(String(init?.body)) as { method: string };
+      return new Response(JSON.stringify(request.method === 'nx.getSelection'
+        ? { result: { entityIds: ['selection'] } }
+        : { result: { manifest: { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', status: 'ok' },
+          exportedFiles: { 'nested/output.csv': 'id\n1\n' }, model: { entities: [] } } }));
+    });
+    expect(await queryNxActiveSelection(url)).toEqual({ ok: true, entityIds: ['selection'] });
+    const result = await executeNxHttpRpc(url, { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+      { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: work });
+    expect(result.ok).toBe(true);
+    expect(fs.readFileSync(path.join(work, 'nested', 'output.csv'), 'utf8')).toBe('id\n1\n');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    'http://localhost/rpc', 'http://example.com/rpc',
+    'http://10.0.0.1/rpc', 'http://172.16.0.1/rpc', 'http://172.31.255.255/rpc',
+    'http://192.168.1.1/rpc', 'http://169.254.169.254/latest/meta-data',
+    'http://100.64.0.1/rpc', 'http://0.0.0.0/rpc', 'http://127.0.0.2/rpc',
+    'http://224.0.0.1/rpc', 'http://255.255.255.255/rpc', 'http://[::]/rpc',
+    'http://[fe80::1]/rpc', 'http://[ff02::1]/rpc', 'http://[::ffff:127.0.0.1]/rpc',
+    'http://user:password@127.0.0.1/rpc', 'http://@127.0.0.1/rpc',
+    'ftp://127.0.0.1/rpc', 'file:///etc/passwd',
+    'http://127.1/rpc', 'http://2130706433/rpc', 'http://0x7f000001/rpc',
+    'http://127.0.0.01/rpc', 'http://%31%32%37.0.0.1/rpc',
+    'http://[0:0:0:0:0:0:0:1]/rpc', 'http://127.0.0.1.example.com/rpc',
+    'http://127.0.0.1\\@example.com/rpc', 'http://127.0.0.1:99999/rpc',
+  ])('rejects unsafe RPC destination %s before fetch', async (url) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const selection = await queryNxActiveSelection(url);
+    const execution = await executeNxHttpRpc(url, { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+      { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: os.tmpdir() });
+    expect(selection.ok).toBe(false);
+    expect(execution.ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([301, 302, 303, 307, 308])('rejects HTTP %i redirects for both RPC operations', async (status) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      expect(init?.redirect).toBe('manual');
+      return new Response(null, { status, headers: { Location: 'http://169.254.169.254/metadata' } });
+    });
+    const selection = await queryNxActiveSelection('http://127.0.0.1/rpc');
+    const execution = await executeNxHttpRpc('http://127.0.0.1/rpc',
+      { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+      { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: os.tmpdir() });
+    expect(selection.ok).toBe(false);
+    expect(execution.ok).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not follow a real redirect from the loopback bridge', async () => {
+    let redirectedRequests = 0;
+    const destination = http.createServer((_req, res) => { redirectedRequests++; res.end('{}'); });
+    await new Promise<void>((resolve) => destination.listen(0, '127.0.0.1', resolve));
+    const destinationAddress = destination.address();
+    if (!destinationAddress || typeof destinationAddress === 'string') throw new Error('Missing destination address.');
+    const bridge = http.createServer((_req, res) => {
+      res.writeHead(302, { Location: `http://127.0.0.1:${destinationAddress.port}/redirected` });
+      res.end();
+    });
+    await new Promise<void>((resolve) => bridge.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = bridge.address();
+      if (!address || typeof address === 'string') throw new Error('Missing bridge address.');
+      const url = `http://127.0.0.1:${address.port}/rpc`;
+      expect((await queryNxActiveSelection(url)).ok).toBe(false);
+      expect((await executeNxHttpRpc(url, { mode: 'http_rpc', drawingFile: 'drawing.dwg', actions: [] },
+        { runId: 'RUN', caseId: 'TC', attemptId: 'ATT', workDir: os.tmpdir() })).ok).toBe(false);
+      expect(redirectedRequests).toBe(0);
+    } finally {
+      await Promise.all([
+        new Promise<void>((resolve, reject) => bridge.close((error) => error ? reject(error) : resolve())),
+        new Promise<void>((resolve, reject) => destination.close((error) => error ? reject(error) : resolve())),
+      ]);
+    }
+  });
+
   it.each(['../outside.txt', 'C:\\outside.txt', '/outside.txt', 'sub/../../outside.txt'])(
     'rejects RPC export path %s',
     async (exportPath) => {
