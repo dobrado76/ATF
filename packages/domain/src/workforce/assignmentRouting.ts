@@ -55,7 +55,7 @@ const TOOL_LOOP_WORK_KINDS: ReadonlySet<WorkKind> = new Set([
  * True when Dispatch should default to `executeDispatch` (tool-loop) for this assignee.
  * Standing authority such as `delegate_task` must not suppress this — Marketing Manager (Marq)
  * holds both marketing capability and delegate_task.
- * Software / Cursor-engineer seats stay on the engineer path.
+ * Software-engineer seats stay on the engineer path.
  */
 export function assigneeDefaultsToToolLoop(input: {
   allowedCapabilities?: readonly string[];
@@ -73,26 +73,35 @@ export function assigneeDefaultsToToolLoop(input: {
   return false;
 }
 
-export type DispatchExecutionPath = 'tool_loop' | 'executive_cursor' | 'software_engineer' | 'legacy_command';
+export type DispatchExecutionPath =
+  | 'tool_loop'
+  | 'executive_copilot'
+  | 'software_engineer'
+  | 'blocked_provider_pin'
+  | 'legacy_command';
 
 /**
  * Single decision for workforce `dispatch()`: which execution adapter to start.
  * Missing `toolLoop` defaults to tool-loop for marketing / knowledge / research / writing seats
  * so Phone and Desktop both work without every caller remembering the flag.
- * CoS/CTO Cursor planning and Softeng engineer queue stay separate.
+ * CoS/CTO Copilot planning and the Softeng engineer queue stay separate.
  */
 export function resolveDispatchExecutionPath(input: {
   toolLoopFlag?: boolean;
   allowedCapabilities?: readonly string[];
   workKind?: WorkKind | string;
   isExecutiveOfficer: boolean;
-  cursorAgentAvailable: boolean;
+  preferredProviderId?: string;
+  copilotAvailable: boolean;
   softwareEngineerPathEligible: boolean;
 }): DispatchExecutionPath {
-  // Executive officers (Chief of Staff / CTO) run through Cursor CLI planning whenever available,
+  const providerPin = input.preferredProviderId?.trim().toLowerCase();
+  const explicitNonCopilotPin = Boolean(providerPin && providerPin !== 'copilot');
+  if (input.isExecutiveOfficer && explicitNonCopilotPin) return 'blocked_provider_pin';
+  // Executive officers (Chief of Staff / CTO) run through GitHub Copilot CLI planning whenever available,
   // even if their capabilities include `knowledge` or `operations` (e.g. Cosner).
-  if (input.isExecutiveOfficer && input.cursorAgentAvailable) {
-    return 'executive_cursor';
+  if (input.isExecutiveOfficer && input.copilotAvailable) {
+    return 'executive_copilot';
   }
   const defaultsToolLoop = assigneeDefaultsToToolLoop({
     allowedCapabilities: input.allowedCapabilities,
@@ -102,7 +111,8 @@ export function resolveDispatchExecutionPath(input: {
   if (wantToolLoop) {
     return 'tool_loop';
   }
-  if (input.softwareEngineerPathEligible && input.cursorAgentAvailable) return 'software_engineer';
+  if (input.softwareEngineerPathEligible && explicitNonCopilotPin) return 'blocked_provider_pin';
+  if (input.softwareEngineerPathEligible && input.copilotAvailable) return 'software_engineer';
   return 'legacy_command';
 }
 

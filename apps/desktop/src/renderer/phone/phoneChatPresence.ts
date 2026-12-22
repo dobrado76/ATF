@@ -2,14 +2,14 @@
  * Phone Chat presence strip contracts.
  *
  * Compact Idle / Working strip under the employee picker. While Working, one
- * ellipsised session line (latest Cursor activity when the desk provides it).
+ * ellipsised session line (latest GitHub Copilot activity when the desk provides it).
  * Phone has no desktop broadcast stream — poll faster while this person works.
  */
 
 export type PhonePresenceRow = {
   presence: string;
   note?: string;
-  /** Latest Cursor session activity line while this person is working. */
+  /** Latest GitHub Copilot session activity line while this person is working. */
   sessionLine?: string;
   /** Active engineering pipeline phase (e.g. coding, checking, qa_reviewing, auto_merging). */
   phase?: string;

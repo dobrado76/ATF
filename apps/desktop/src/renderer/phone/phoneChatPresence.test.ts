@@ -37,10 +37,10 @@ describe('phone chat presence strip', () => {
     const strip = phonePresenceStrip({
       presence: 'working',
       note: 'Working on your message.',
-      sessionLine: 'Cursor agent is working…',
+      sessionLine: 'GitHub Copilot agent is working…',
     });
     expect(strip.presenceKey).toBe('working');
-    expect(strip.displayLine).toBe('Cursor agent is working…');
+    expect(strip.displayLine).toBe('GitHub Copilot agent is working…');
   });
 
   it('updates the Software Engineer strip from last activity (path / command)', () => {
@@ -50,14 +50,14 @@ describe('phone chat presence strip', () => {
         category: 'agent_activity',
         at: '2026-01-01T00:00:00.000Z',
         actorEmployeeId: 'eng',
-        detail: JSON.stringify({ kind: 'file', source: 'cursor_cli', path: 'apps/desktop/src/a.ts' }),
+        detail: JSON.stringify({ kind: 'file', source: 'copilot_cli', path: 'apps/desktop/src/a.ts' }),
       },
       {
         title: 'cmd',
         category: 'agent_activity',
         at: '2026-01-01T00:02:00.000Z',
         actorEmployeeId: 'eng',
-        detail: JSON.stringify({ kind: 'terminal', source: 'cursor_cli', command: 'node node_modules/vitest/vitest.mjs run phone' }),
+        detail: JSON.stringify({ kind: 'terminal', source: 'copilot_cli', command: 'node node_modules/vitest/vitest.mjs run phone' }),
       },
     ];
     const sessionLine = lastSessionActivityLine(events, 'eng');

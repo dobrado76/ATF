@@ -59,7 +59,7 @@ export function lastSessionActivityLine(
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const event = events[i]!;
     if (event.actorEmployeeId !== employeeId) continue;
-    if (event.category === 'status' && /started|working|cursor|branch|queued/i.test(event.title)) {
+    if (event.category === 'status' && /started|working|copilot|branch|queued/i.test(event.title)) {
       return event.title.slice(0, 120);
     }
   }

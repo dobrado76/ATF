@@ -112,7 +112,7 @@ describe('organization structure', () => {
       knowledgeScope: { organization: false, projectIds: ['project-1'], restricted: true },
       operationalBoundaries: ['Do not publish'],
       permissions: ['prepare_draft'],
-      providerId: 'cursor',
+      providerId: 'copilot',
     }]), 'proposal');
     expect(hired.ok).toBe(true);
     if (!hired.ok) return;

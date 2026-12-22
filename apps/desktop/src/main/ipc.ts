@@ -3435,7 +3435,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const record = (input ?? {}) as Record<string, unknown>;
     if (record.action === 'dispatch') return workforceService.dispatch(record);
     if (record.action === 'say') return workforceService.converse(record);
-    if (record.action === 'listCursorModels') return workforceService.listCursorModels();
+    if (record.action === 'listCopilotModels') return workforceService.listCopilotModels();
     if (record.action === 'listProviderModels') return workforceService.listProviderModels(String(record.providerId ?? ''));
     if (record.action === 'approveRun') return workforceService.approveRun(record);
     if (record.action === 'resolveConflict') return workforceService.resolveConflict(record);

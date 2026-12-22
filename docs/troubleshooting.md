@@ -34,7 +34,7 @@ Install Chromium for Playwright: `npx playwright install chromium`. Browser QA i
 
 ## The org chart is still one Test Desk, or still shows Quality Assurance
 
-Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. The Test Lead’s chart line becomes **Cursor · auto**. Everyone else becomes **JEV** (Model Router, no pinned provider).
+Open the library again. ATF puts the Test Lead in **Management**, adds **Engineering** (Software Engineer and QA Engineer) when those seats are missing, and makes every other employee report to the Test Lead. A leftover Quality Assurance department is not removed. New libraries seed Management, Engineering, and Test Desk. All unpinned or legacy Cursor employees migrate to GitHub Copilot; the Test Lead reads **GitHub Copilot · auto** and other defaults read **GitHub Copilot · JEV**. Explicit LM Studio and other provider pins remain unchanged.
 
 ## Sidebar groups are still visible
 

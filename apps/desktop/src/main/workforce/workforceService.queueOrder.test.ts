@@ -11,14 +11,13 @@ vi.mock('electron', () => ({
   shell: { openPath: async () => '' },
 }));
 
-vi.mock('./cursorAgent.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./cursorAgent.js')>();
+vi.mock('./copilotAgent.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./copilotAgent.js')>();
   return {
     ...actual,
-    locateAgent: () => ({
-      command: 'agent',
-      source: 'test-mock',
-      detail: 'Mocked Cursor agent for deterministic queue-order tests',
+    locateCopilot: () => ({
+      node: 'node',
+      script: 'copilot-loader.js',
     }),
   };
 });

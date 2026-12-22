@@ -73,7 +73,7 @@ test('Thorough 12-employee workforce readiness, tools, skills & output audit', a
       const blogs = await window.mmg.entities.query({ entityType: 'blog' }).catch(() => []);
 
       const LIVE_API_PROVIDERS = new Set(['openai', 'lm_studio']);
-      const LIVE_CODING_PROVIDERS = new Set(['cursor']);
+      const LIVE_CODING_PROVIDERS = new Set(['copilot']);
 
       const rows: EmployeeAuditRow[] = [];
 
@@ -111,7 +111,7 @@ test('Thorough 12-employee workforce readiness, tools, skills & output audit', a
           runtimeIssue = 'No preferredProviderId set';
         } else if (needsCoding && !LIVE_CODING_PROVIDERS.has(provider)) {
           runtimeOk = false;
-          runtimeIssue = `Coding role assigned to non-coding provider "${provider}" (must be "cursor")`;
+          runtimeIssue = `Coding role assigned to non-coding provider "${provider}" (must be "copilot")`;
         } else if (!LIVE_API_PROVIDERS.has(provider) && !LIVE_CODING_PROVIDERS.has(provider)) {
           runtimeOk = false;
           runtimeIssue = `Provider "${provider}" is in NO_ADAPTER — live calls fail`;
@@ -177,7 +177,7 @@ test('Thorough 12-employee workforce readiness, tools, skills & output audit', a
               acceptanceCriteria: 'Verify Softeng assignment creation and acceptance',
             });
             outputCheckOk = Boolean(c?.ok);
-            outputCheckDetail = c?.ok ? 'Engineering assignment created & routed to Cursor' : String((c as any)?.message ?? 'failed');
+            outputCheckDetail = c?.ok ? 'Engineering assignment created & routed to GitHub Copilot' : String((c as any)?.message ?? 'failed');
           } else if (title === 'Quality Assurance Engineer') {
             const d = await window.mmg.deliverables.list();
             outputCheckOk = Boolean(d && ((d as any).ok !== false));

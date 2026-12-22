@@ -5,12 +5,12 @@ import { workforceBackgroundTick } from '@mmg/domain/workforce';
 describe('workforce providers', () => {
   it('lists every required provider as not live-verified', () => {
     const ids = listWorkforceProviders().map((provider) => provider.id);
-    expect(ids).toEqual(['cursor', 'claude_code', 'anthropic', 'codex', 'openai', 'gemini', 'grok', 'lm_studio']);
+    expect(ids).toEqual(['copilot', 'claude_code', 'anthropic', 'codex', 'openai', 'gemini', 'grok', 'lm_studio']);
     expect(listWorkforceProviders().every((provider) => provider.liveVerified === false)).toBe(true);
   });
 
   it('mock dispatch does not require a network and live mode is not marked verified', () => {
-    const mock = executeMockProvider({ providerId: 'cursor', taskTitle: 'Edit the view', live: false, hasCredential: false });
+    const mock = executeMockProvider({ providerId: 'copilot', taskTitle: 'Edit the view', live: false, hasCredential: false });
     expect(mock.ok).toBe(true);
     if (mock.ok) expect(mock.liveVerified).toBe(false);
     const live = executeMockProvider({ providerId: 'openai', taskTitle: 'Review', live: true, hasCredential: true });
@@ -28,11 +28,11 @@ describe('workforce providers', () => {
 
   it('advertises marketing on providers used by Marketing templates so Marq can dispatch', () => {
     const providers = listWorkforceProviders();
-    for (const id of ['openai', 'anthropic', 'gemini', 'grok', 'cursor', 'claude_code', 'codex'] as const) {
+    for (const id of ['openai', 'anthropic', 'gemini', 'grok', 'copilot', 'claude_code', 'codex', 'lm_studio'] as const) {
       const provider = providers.find((item) => item.id === id);
       expect(provider?.capabilities, `${id} must advertise marketing`).toContain('marketing');
     }
-    expect(providers.find((item) => item.id === 'lm_studio')?.capabilities).not.toContain('marketing');
+    expect(providers.find((item) => item.id === 'lm_studio')?.capabilities).toContain('marketing');
   });
 
   it('reports auth failure, unsupported cancel, and unknown cost without inventing telemetry', () => {
@@ -40,7 +40,7 @@ describe('workforce providers', () => {
     expect(auth.ok).toBe(false);
     expect(auth.liveVerified).toBe(false);
     expect(auth.message).toContain('nothing was sent');
-    const cancel = cancelProviderExecution('cursor');
+    const cancel = cancelProviderExecution('copilot');
     expect(cancel.supported).toBe(false);
     const usage = providerUsage('claude_code');
     expect(usage.costPrecision).toBe('unknown');

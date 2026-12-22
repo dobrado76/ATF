@@ -878,39 +878,13 @@ const PUBLISHED_FAMILY_TEMPLATES: readonly FamilyTemplate[] = [
     }),
   },
 
-  // --- Cursor CLI native models ---
+  // --- GitHub Copilot CLI native models ---
   {
-    familyKey: 'composer-2.5',
-    familyLabel: 'Cursor Composer 2.5',
-    uncertainty: 9,
-    notes: 'Published baseline for Cursor Composer 2.5 agentic software engineering.',
-    match: (id) => /^composer-2\.5(?:[.-]|$)/.test(id),
-    scores: makeScores({
-      general_reasoning: 86, software_development: 91, debugging: 90, planning: 87,
-      scientific_research: 78, evidence_synthesis: 82, technical_writing: 84, creative_writing: 76,
-      structured_extraction: 88, tool_use: 92, instruction_following: 90, long_context: 86,
-      multilingual: 82, agentic_completion: 92,
-    }),
-  },
-  {
-    familyKey: 'composer',
-    familyLabel: 'Cursor Composer',
-    uncertainty: 9,
-    notes: 'Published baseline for Cursor Composer coding agent series.',
-    match: (id) => /^composer(?:[.-]|$)/.test(id),
-    scores: makeScores({
-      general_reasoning: 82, software_development: 87, debugging: 86, planning: 83,
-      scientific_research: 74, evidence_synthesis: 78, technical_writing: 80, creative_writing: 73,
-      structured_extraction: 85, tool_use: 89, instruction_following: 86, long_context: 82,
-      multilingual: 79, agentic_completion: 88,
-    }),
-  },
-  {
-    familyKey: 'cursor-auto',
-    familyLabel: 'Cursor Auto Router',
+    familyKey: 'copilot-auto',
+    familyLabel: 'GitHub Copilot Auto Router',
     uncertainty: 12,
-    notes: 'Published baseline for Cursor Auto dynamic router (higher uncertainty due to dynamic model selection).',
-    match: (id, provider) => id === 'auto' && (provider === 'cursor' || provider === undefined),
+    notes: 'Published baseline for GitHub Copilot Auto dynamic routing (higher uncertainty due to dynamic model selection).',
+    match: (id, provider) => id === 'auto' && (provider === 'copilot' || provider === undefined),
     scores: makeScores({
       general_reasoning: 82, software_development: 83, debugging: 82, planning: 81,
       scientific_research: 78, evidence_synthesis: 80, technical_writing: 81, creative_writing: 77,
@@ -2036,7 +2010,7 @@ function isManagedPublishedRating(rating: DomainCapabilityRating | undefined): b
   if (!rating) return true;
   if (!rating.source) return false;
   return rating.source.startsWith(PUBLISHED_CATALOG_SOURCE_PREFIX)
-    || rating.source === 'cursor-cli-prior';
+    || rating.source === 'copilot-cli-prior';
 }
 
 function sameStringArray(a: readonly string[], b: readonly string[]): boolean {

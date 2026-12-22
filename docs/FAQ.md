@@ -32,7 +32,7 @@ Yes. ATF stores its desktop preferences exclusively in `%APPDATA%\automated-test
 
 ### 8. What organisation does a new library start with?
 
-Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone else reports to the Test Lead. The Test Lead uses Cursor with the account default (**Cursor · auto**). Everyone else uses Model Router, shown as **JEV**, with no pinned provider.
+Three departments. **Management** holds the Test Lead, who supervises the whole workforce. **Engineering** holds the Software Engineer and the QA Engineer. **Test Desk** holds the Scripted Tester, the Computer Use Operator, and the Product Librarian. Everyone reports to the same operational chart. All roles default to GitHub Copilot; the Test Lead uses **GitHub Copilot · auto**, and other default roles use **GitHub Copilot · JEV**. Explicit LM Studio, OpenAI-compatible, and other provider pins are preserved.
 
 ### 9. What does the Test Lead do?
 
@@ -58,11 +58,11 @@ JEV (Model Intelligence). The person still chooses whether Computer Use may run.
 
 ### 14. What does JEV mean on the org chart?
 
-Model Router, for every employee except the Test Lead. With no pinned provider the line reads **JEV**. The Test Lead’s line reads **Cursor · auto**.
+The Test Lead uses GitHub Copilot's account default. Every other default employee uses Model Router constrained to GitHub Copilot. The chart reads **GitHub Copilot · JEV**. An employee explicitly pinned to LM Studio or an API provider keeps that provider.
 
 ### 15. Why are the seeded roles virtual?
 
-So Model Router can choose a model per pass, including a local model when LM Studio is connected. The Test Lead uses Cursor with the account default. An approved repair still queues one Cursor job for the Software Engineer. That job is not a pinned model on the chart.
+Copilot-constrained Model Router can choose among the models advertised by the installed GitHub Copilot CLI for a pass. LM Studio or an API provider is used only when that employee is explicitly pinned to it. An approved repair still queues one GitHub Copilot job for the Software Engineer. If Copilot is missing or unauthenticated, ATF blocks instead of silently switching providers.
 
 ### 16. What is the 80/15/5 split?
 
@@ -150,7 +150,7 @@ UIA clicks stay in the desktop **Flows** runner. `scripts/atf-run.ts --flow <id>
 
 ### 33c. Where is the NX launch checklist?
 
-`docs/specs/nx-launch-checklist.md` in this repository. GitHub Copilot can read that file. It is not a Cursor Canvas and is not a screen in ATF.
+`docs/specs/nx-launch-checklist.md` in this repository. GitHub Copilot can read that file. It is a repository document, not an application screen in ATF.
 
 ### 34. Does ATF include a phone app?
 
@@ -190,7 +190,7 @@ A QA Lead, a Quality Assurance department, a Jarvis screen, a Computer Use sessi
 
 ### 43. How does ATF check itself?
 
-The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Dispatch on that repair queues one Cursor job and will not queue a second while the job is open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row. A case that only mentions a catalogue id is linked, not verified. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
+The full account is [Self-test and improvement loop](self-test-loop.md). `npm run self-check` builds a disposable library and runs `scripts/atf-run.ts` against a passing command, a command that exits 1, a missing drawing, a timeout, a mock framing export with joist J-03B missing, a cut-length drift, and a stale completion signal. The script reads the exit code, the JUnit file, and the saved evidence. Those planted failures make the self-check pass when ATF reports them. A green report of a planted failure fails the self-check and writes a repair task for the Software Engineer. Saving any other failed run opens one investigation for that distinct failure and updates it if the same failure happens again. The Test Lead’s route is an ATF repair, an NX reproduction, a broken test or fixture, or an open investigation for a worker problem or a flaky result. The Test Lead also receives a task for each specified workflow the suite does not prove yet, including an unexpected selection, a second ATF window, cancellation, crash recovery, locator review, and Computer Use approval. Nothing is merged. Dispatch on that repair queues one GitHub Copilot job and will not queue a second while the job is open. Workforce **Complete** stays refused until the case passes on the merge commit with the same case revision, fixture, and data row. A case that only mentions a catalogue id is linked, not verified. A second ATF window driven by Playwright, and a pass on real IntelliCAD, are **not** part of this command.
 
 ### 44. What does the QA Engineer do?
 

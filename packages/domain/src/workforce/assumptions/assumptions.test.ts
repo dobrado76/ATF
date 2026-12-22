@@ -32,7 +32,7 @@ describe('Assumptions & Uncertainty Registry', () => {
   it('extracts material source and inferred assumptions without flooding trivial ones', () => {
     const text = [
       'The API documentation assumes pagination returns at most 100 items.',
-      'We believe the Cursor CLI remains installed on build agents.',
+      'We believe the GitHub Copilot CLI remains installed on build agents.',
       'Ok.',
       'Yes.',
       'If the printer quote stays under budget then we can print all four volumes.',

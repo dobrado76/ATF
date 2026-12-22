@@ -79,7 +79,7 @@ describe('statusBubbleAggregation', () => {
       { ...msg('1', 'status', 'Started “Fix” on branch wf/demo.'), assignmentTaskId: 'task-1' },
       {
         ...msg('2', 'agent_activity', 'edit file', {
-          detail: JSON.stringify({ kind: 'file', source: 'cursor_cli', name: 'edit' }),
+          detail: JSON.stringify({ kind: 'file', source: 'copilot_cli', name: 'edit' }),
         }),
         assignmentTaskId: 'task-1',
       },

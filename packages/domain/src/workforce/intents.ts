@@ -320,7 +320,7 @@ export function deliverDueFollowUps(
     intent.state = 'delivered';
     intent.providerReceivedAt = input.now;
     intent.updatedAt = input.now;
-    intent.note = 'Delivered to the Cursor agent when its turn ended.';
+    intent.note = 'Delivered to the GitHub Copilot agent when its turn ended.';
   }
   return due;
 }

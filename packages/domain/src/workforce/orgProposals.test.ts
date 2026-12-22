@@ -54,13 +54,13 @@ describe('organization proposals', () => {
     const approved = emptySnapshot();
     approved.employees.push(employee());
     proposal(approved, 'approved', [
-      { op: 'set_provider', employeeId: 'employee', providerId: 'cursor', fallbackProviderId: 'lm_studio', modelId: 'composer' },
+      { op: 'set_provider', employeeId: 'employee', providerId: 'copilot', fallbackProviderId: 'lm_studio', modelId: 'composer' },
       { op: 'set_instructions', employeeId: 'employee', instructionsDocumentId: 'docs/role.md' },
     ]);
     const applied = applyProposal(approved, 'proposal');
     expect(applied.ok).toBe(true);
     if (!applied.ok) return;
-    expect(applied.snapshot.employees[0]?.preferredProviderId).toBe('cursor');
+    expect(applied.snapshot.employees[0]?.preferredProviderId).toBe('copilot');
     expect(applied.snapshot.employees[0]?.fallbackProviderId).toBe('lm_studio');
     expect(applied.snapshot.employees[0]?.instructionsDocumentId).toBe('docs/role.md');
     expect(applied.snapshot.proposals[0]?.state).toBe('applied');

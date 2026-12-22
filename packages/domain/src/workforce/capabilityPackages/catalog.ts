@@ -42,7 +42,7 @@ export function softwareDevelopmentPackage(): CapabilityPackageManifest {
     tools: [
       { id: 'isolated_code_change', kind: 'work_action', note: 'Work Engine engineer worktree adapter.' },
       { id: 'run_tests', kind: 'work_action' },
-      { id: 'git_operations', kind: 'runtime', note: 'Requires Cursor CLI / git for software employees.' },
+      { id: 'git_operations', kind: 'runtime', note: 'Requires GitHub Copilot CLI / git for software employees.' },
     ],
     runtimeRequirements: ['git', 'test_runner'],
     contextSeeds: [
@@ -133,7 +133,7 @@ export function softwareDevelopmentPackage(): CapabilityPackageManifest {
         risk: 'high',
       },
     ],
-    optionalIntegrations: ['cursor_cli', 'external_test_runner'],
+    optionalIntegrations: ['copilot_cli', 'external_test_runner'],
     documentation: [
       'Maps to Work Engine software kind and Capability Graph code_editing/git/testing.',
       'Does not create employees or grant apply permissions automatically.',

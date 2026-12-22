@@ -85,10 +85,10 @@ const LEGACY_DOMAIN_ALIASES: Record<string, readonly string[]> = {
   evidence_synthesis: ['analysis'],
 };
 
-/** Catalog priors (`published-catalog:` / `cursor-cli-prior`) lose to an operator score on a legacy domain name. */
+/** Catalog priors (`published-catalog:` / `copilot-cli-prior`) lose to an operator score on a legacy domain name. */
 function isCatalogPublishedPrior(rating: DomainCapabilityRating | undefined): boolean {
   if (!rating?.source) return false;
-  return rating.source.startsWith('published-catalog:') || rating.source === 'cursor-cli-prior';
+  return rating.source.startsWith('published-catalog:') || rating.source === 'copilot-cli-prior';
 }
 
 function chooseEvidence(

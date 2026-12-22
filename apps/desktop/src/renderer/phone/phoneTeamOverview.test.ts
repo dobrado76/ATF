@@ -15,7 +15,7 @@ const SAMPLE_DESK: PhoneOrgDesk = {
         status: 'active',
         actorKind: 'virtual',
         positionId: 'pos-se',
-        preferredProviderId: 'cursor',
+        preferredProviderId: 'copilot',
         preferredModelId: 'claude-sonnet',
       },
     ],
@@ -55,7 +55,7 @@ describe('PhoneTeamOverview minimal/full toggle', () => {
     expect(html).toContain('phone-org-person is-compact');
     expect(html).toContain('data-testid="phone-org-dept-toggle-unit-eng"');
     expect(html).not.toContain('phone-org-role-head');
-    expect(html).not.toContain('Cursor · claude-sonnet');
+    expect(html).not.toContain('GitHub Copilot · claude-sonnet');
     expect(html).not.toContain('Implementing compact phone view');
     expect(html).not.toContain('phone-org-person-meta');
   });
@@ -77,7 +77,7 @@ describe('PhoneTeamOverview minimal/full toggle', () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).not.toContain('phone-org-person is-compact');
     expect(html).toContain('phone-org-role-head');
-    expect(html).toContain('Cursor · claude-sonnet');
+    expect(html).toContain('GitHub Copilot · claude-sonnet');
     expect(html).toContain('phone-org-person-model');
     expect(html).toContain('Implementing compact phone view');
     expect(html).toContain('phone-org-person-meta');

@@ -251,12 +251,13 @@ type Desk = {
     phase?: string;
     phaseLabel?: string;
   }>;
-  cursor?: {
-    agentCliOnPath: boolean;
-    sdkInstalledInApp: boolean;
-    apiKeyPresent: boolean;
-    liveSession: boolean;
-    unavailable: string[];
+  copilot?: {
+    cliOnPath: boolean;
+    version?: string;
+    authStatus: 'verified' | 'unknown' | 'configured-via-environment';
+    authenticated: boolean;
+    blockedReason?: string;
+    loginCommand: 'copilot login';
   };
   engineering?: {
     running: string[];
@@ -1559,7 +1560,7 @@ export function WorkforcePage() {
                     <RotateCcw size={14} strokeWidth={1.75} aria-hidden />
                   </button>
                   {openTask && (openRunning || openQueued) ? (
-                    <span className="workforce-tip" title={openRunning ? 'Stop the Cursor agent. The work so far stays on its branch, and Dispatch continues it.' : 'Take this assignment out of the queue.'}>
+                    <span className="workforce-tip" title={openRunning ? 'Stop the GitHub Copilot agent. The work so far stays on its branch, and Dispatch continues it.' : 'Take this assignment out of the queue.'}>
                       <button className="btn" type="button" disabled={sending} onClick={() => void run({ action: 'stopRun', taskId: openTask.id })}>
                         {openRunning ? 'Stop' : 'Unqueue'}
                       </button>
@@ -1584,7 +1585,7 @@ export function WorkforcePage() {
                       </span>
                     </>
                   ) : openTask ? (
-                    <span className="workforce-tip" title="Start this assignment. Software work runs through the Cursor agent in a separate copy of the code.">
+                    <span className="workforce-tip" title="Start this assignment. Software work runs through the GitHub Copilot agent in a separate copy of the code.">
                       <button className="btn primary" type="button" disabled={sending} onClick={() => void run({ action: 'dispatch', taskId: openTask.id, toolLoop: selectedToolLoop })}>
                         {['failed', 'paused'].includes(openTask.assignment?.lifecycle ?? '') ? 'Resume' : 'Dispatch'}
                       </button>
@@ -1662,7 +1663,7 @@ export function WorkforcePage() {
                 peers={(desk?.presence ?? [])
                   .filter((row) => row.presence === 'working' && row.employeeId !== selected.id)
                   .map((row) => ({ id: row.employeeId, title: row.title, presence: row.presence }))}
-                cursor={desk?.cursor}
+                copilot={desk?.copilot}
                 sending={sending}
                 thinking={activeInFlight !== null}
                 pendingMessage={activeInFlight?.text}
@@ -1797,7 +1798,7 @@ export function WorkforcePage() {
                     modelId={selected.preferredModelId}
                     modelSelection={selected.modelSelection}
                     events={thread}
-                    cursor={desk?.cursor}
+                    copilot={desk?.copilot}
                     liveRun={openRunning}
                     hiddenTypes={sessionHiddenTypes}
                   />

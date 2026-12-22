@@ -228,7 +228,7 @@ describe('workforce engine', () => {
       organizationId: id.org,
       assignmentTaskId: id.child,
       employeeId: id.engineer,
-      providerId: 'cursor',
+      providerId: 'copilot',
       processState: 'working',
       duplicateGuard: `${id.child}:${delegated.task.assignment?.objectiveHash}`,
       liveVerified: false,
@@ -368,6 +368,53 @@ describe('workforce engine', () => {
     });
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.message).toContain('does not advertise required capabilities: marketing');
+  });
+
+  it('does not silently substitute LM Studio or OpenAI when Copilot is unavailable', () => {
+    const blocked = routeProvider({
+      employee: {
+        id: 'EMP-1',
+        title: 'Writer',
+        organizationId: 'ORG-1',
+        positionId: 'POS-1',
+        unitId: 'UNIT-1',
+        actorKind: 'virtual',
+        status: 'active',
+        preferredProviderId: 'copilot',
+        fallbackProviderId: 'lm_studio',
+        allowedCapabilities: ['writing'],
+      },
+      requiredCapabilities: ['writing'],
+      allowPaidFallback: true,
+      allowImplicit: true,
+      providers: [
+        { id: 'copilot', capabilities: ['writing'], billing: 'subscription', available: false },
+        { id: 'lm_studio', capabilities: ['writing'], billing: 'local', available: true },
+        { id: 'openai', capabilities: ['writing'], billing: 'metered', available: true },
+      ],
+    });
+    expect(blocked.ok).toBe(false);
+  });
+
+  it('keeps LM Studio as an explicit opt-in provider', () => {
+    const selected = routeProvider({
+      employee: {
+        id: 'EMP-LOCAL',
+        title: 'Computer Use Operator',
+        organizationId: 'ORG-1',
+        positionId: 'POS-1',
+        unitId: 'UNIT-1',
+        actorKind: 'virtual',
+        status: 'active',
+        preferredProviderId: 'lm_studio',
+        allowedCapabilities: ['writing'],
+      },
+      requiredCapabilities: ['writing'],
+      allowPaidFallback: false,
+      allowImplicit: false,
+      providers: [{ id: 'lm_studio', capabilities: ['writing'], billing: 'local', available: true }],
+    });
+    expect(selected).toEqual({ ok: true, providerId: 'lm_studio' });
   });
 
   it('prefers an existing employee over hiring', () => {
@@ -532,7 +579,7 @@ describe('workforce engine', () => {
       organizationId: 'org',
       assignmentTaskId: taskId,
       employeeId,
-      providerId: 'cursor',
+      providerId: 'copilot',
       processState: 'indeterminate',
       duplicateGuard: `${taskId}:same`,
       liveVerified: false,
@@ -754,7 +801,7 @@ describe('workforce engine', () => {
             organizationId: 'org',
             assignmentTaskId: taskId,
             employeeId: empId,
-            providerId: 'cursor',
+            providerId: 'copilot',
             processState: execState,
           });
         }

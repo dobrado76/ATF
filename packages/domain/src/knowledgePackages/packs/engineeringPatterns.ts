@@ -301,7 +301,7 @@ export const ENGINEERING_PATTERNS: EngineeringPattern[] = [
       'Use ModalBackdrop; allowBackdropDismiss=false while dirty; optional onBlockedDismiss flash.',
     consequences: 'Text selection that ends outside no longer destroys unsaved edits.',
     relatedGlossary: ['eng.glossary.invariants'],
-    bccNote: 'Required by .cursor/rules/modal-dismiss-ux.mdc.',
+    bccNote: 'Required by repository custom instructions for modal dismissal UX.',
   },
   {
     id: 'eng.pattern.atomic-canonical-write',

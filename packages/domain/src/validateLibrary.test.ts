@@ -55,14 +55,14 @@ describe('initLibrary + validateLibrary', () => {
     const engineer = org.employees.find((employee) => employee.title === 'Software Engineer');
     const qa = org.employees.find((employee) => employee.title === 'QA Engineer');
     const lead = org.employees.find((employee) => employee.title === 'Test Lead');
-    expect(lead?.preferredProviderId).toBe('cursor');
+    expect(lead?.preferredProviderId).toBe('copilot');
     expect(lead?.modelSelection).toBe('fixed');
     expect(lead?.preferredModelId).toBeUndefined();
     expect(engineer?.modelSelection).toBe('router');
     expect(qa?.modelSelection).toBe('router');
-    expect(engineer?.preferredProviderId).toBeUndefined();
-    expect(qa?.preferredProviderId).toBeUndefined();
-    expect(org.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === undefined && employee.actorKind === 'virtual')).toBe(true);
+    expect(engineer?.preferredProviderId).toBe('copilot');
+    expect(qa?.preferredProviderId).toBe('copilot');
+    expect(org.employees.filter((employee) => employee.title !== 'Test Lead').every((employee) => employee.modelSelection === 'router' && employee.preferredProviderId === 'copilot' && employee.actorKind === 'virtual')).toBe(true);
     expect(engineer?.actorKind).toBe('virtual');
     expect(lead).toBeTruthy();
     expect(org.employees.filter((employee) => employee.id !== lead!.id).every((employee) => employee.reportsToEmployeeId === lead!.id)).toBe(true);

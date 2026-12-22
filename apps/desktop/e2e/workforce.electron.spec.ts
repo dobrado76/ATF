@@ -91,7 +91,7 @@ test('observability journey persists across restart and stays mock-verified', as
       unitId,
       positionId: ctoPosition,
       reportsToEmployeeId: founderId,
-      preferredProviderId: 'cursor',
+      preferredProviderId: 'copilot',
       allowedCapabilities: ['plan', 'delegate', 'review'],
       standingAuthority: ['delegate_task', 'prepare_draft'],
     });
@@ -103,7 +103,7 @@ test('observability journey persists across restart and stays mock-verified', as
       unitId,
       positionId: engineerPosition,
       reportsToEmployeeId: ctoId,
-      preferredProviderId: 'cursor',
+      preferredProviderId: 'copilot',
       allowedCapabilities: ['code', 'tests'],
       standingAuthority: [],
     });

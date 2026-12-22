@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURSOR_MODEL_FALLBACK } from '../../../shared/cursorModelFallback';
+import { COPILOT_MODEL_FALLBACK } from '../../../shared/copilotModelFallback';
 import { curatedProviderModels } from '../../../shared/providerModelCatalog';
 import {
   buildModelPickerOptions,
@@ -13,48 +13,48 @@ import {
 } from './employeeModelCatalog';
 
 describe('employeeModelCatalog', () => {
-  it('keeps Cursor fallback non-empty and includes Gemini 4 Neon', () => {
-    expect(CURSOR_MODEL_FALLBACK.length).toBeGreaterThan(1);
-    expect(CURSOR_MODEL_FALLBACK.some((m) => m.id === 'gemini-4-neon')).toBe(true);
-    expect(CURSOR_MODEL_FALLBACK.find((m) => m.id === 'gemini-4-neon')?.label).toMatch(/Neon/i);
+  it('keeps the Copilot CLI fallback non-empty and includes Gemini 4 Neon', () => {
+    expect(COPILOT_MODEL_FALLBACK.length).toBeGreaterThan(1);
+    expect(COPILOT_MODEL_FALLBACK.some((m) => m.id === 'gemini-4-neon')).toBe(true);
+    expect(COPILOT_MODEL_FALLBACK.find((m) => m.id === 'gemini-4-neon')?.label).toMatch(/Neon/i);
   });
 
-  it('parses listCursorModels /v1/invoke shaped results', () => {
+  it('parses listCopilotModels /v1/invoke shaped results', () => {
     const parsed = parseProviderModelsResult({
       ok: true,
       models: [
-        { id: 'composer-2.5', label: 'Composer 2.5' },
+        { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
         { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
       ],
     });
     expect(parsed.ok).toBe(true);
-    expect(parsed.models.map((m) => m.id)).toEqual(['composer-2.5', 'gemini-4-neon']);
+    expect(parsed.models.map((m) => m.id)).toEqual(['gpt-6.3-astra', 'gemini-4-neon']);
   });
 
-  it('falls back when listCursorModels fails or returns empty', () => {
+  it('falls back when listCopilotModels fails or returns empty', () => {
     const failed = resolveEditorModels({
-      providerId: 'cursor',
+      providerId: 'copilot',
       result: { ok: false, message: 'agent missing' },
     });
-    expect(failed.models).toEqual(CURSOR_MODEL_FALLBACK);
-    expect(failed.loadError).toMatch(/offline Cursor model list/i);
+    expect(failed.models).toEqual(COPILOT_MODEL_FALLBACK);
+    expect(failed.loadError).toMatch(/installed CLI fallback model list/i);
 
     const errored = resolveEditorModels({
-      providerId: 'cursor',
+      providerId: 'copilot',
       errorMessage: 'timeout',
-      previous: [{ id: 'composer-2.5', label: 'Composer 2.5' }],
+      previous: [{ id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' }],
     });
-    expect(errored.models).toEqual([{ id: 'composer-2.5', label: 'Composer 2.5' }]);
+    expect(errored.models).toEqual([{ id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' }]);
     expect(errored.loadError).toMatch(/timeout/i);
   });
 
-  it('does not clear a non-empty previous Cursor list when a failed result has no models', () => {
+  it('does not clear a non-empty previous Copilot list when a failed result has no models', () => {
     const previous = [
-      { id: 'composer-2.5', label: 'Composer 2.5' },
+      { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
       { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
     ];
     const resolved = resolveEditorModels({
-      providerId: 'cursor',
+      providerId: 'copilot',
       result: { ok: false, message: 'spawn failed' },
       previous,
     });
@@ -89,7 +89,7 @@ describe('employeeModelCatalog', () => {
 
   it('builds picker options with saved model and prefers list UI when count > 1', () => {
     const options = buildModelPickerOptions({
-      providerModels: CURSOR_MODEL_FALLBACK,
+      providerModels: COPILOT_MODEL_FALLBACK,
       selectedModel: 'custom-saved',
     });
     expect(options[0]).toEqual({ id: '', label: 'Account default (auto)' });
@@ -98,17 +98,16 @@ describe('employeeModelCatalog', () => {
     expect(preferPhoneModelListPicker(options.length)).toBe(true);
   });
 
-  it('hints that Cursor models run on the Cursor subscription via CLI and do not call metered APIs', () => {
+  it('hints that Copilot models run through the authenticated CLI', () => {
     const hint = preferredModelFieldHint({
-      providerId: 'cursor',
+      providerId: 'copilot',
       modelsLoading: false,
       modelCount: 7,
       modelSelection: 'fixed',
       titleCaseLabel: (v) => v,
     });
-    expect(hint).toMatch(/Cursor CLI/);
-    expect(hint).toMatch(/Cursor subscription/);
-    expect(hint).toMatch(/does not call the Gemini/i);
+    expect(hint).toMatch(/GitHub Copilot CLI/);
+    expect(hint).toMatch(/authenticated GitHub account/i);
   });
 
   it('labels empty Preferred provider as Auto and provides a multi-provider hint in Model Router mode', () => {

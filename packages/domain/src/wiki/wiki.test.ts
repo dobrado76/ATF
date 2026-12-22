@@ -356,7 +356,7 @@ describe('workforce execution', () => {
 
   it('selects only the configured provider', () => {
     expect(selectCompletionAdapter({ providerId: undefined, aiEnabled: true, aiKind: 'openai_compatible', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local' }).ok).toBe(false);
-    expect(selectCompletionAdapter({ providerId: 'cursor', aiEnabled: true, aiKind: 'openai_compatible', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local' }).ok).toBe(false);
+    expect(selectCompletionAdapter({ providerId: 'copilot', aiEnabled: true, aiKind: 'openai_compatible', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local' })).toEqual({ ok: true, kind: 'copilot' });
     expect(selectCompletionAdapter({ providerId: 'openai', aiEnabled: true, aiKind: 'openai_compatible', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local', apiKey: 'sk-test', disclosureAccepted: true }).ok).toBe(false);
     const live = selectCompletionAdapter({
       providerId: 'openai',
@@ -377,7 +377,7 @@ describe('workforce execution', () => {
       requiredCapabilities: [],
       allowPaidFallback: false,
       allowImplicit: false,
-      providers: [{ id: 'cursor', capabilities: [], billing: 'subscription', available: true }],
+      providers: [{ id: 'copilot', capabilities: [], billing: 'subscription', available: true }],
     });
     expect(routed.ok).toBe(false);
   });

@@ -31,7 +31,7 @@ function employee(id: string, extra: Partial<CapabilityGraphInput['employees'][n
     status: 'active',
     actorKind: 'virtual',
     openAssignmentCount: 0,
-    preferredProviderId: 'cursor',
+    preferredProviderId: 'copilot',
     allowedCapabilities: [],
     ...extra,
   };
@@ -42,7 +42,7 @@ function base(overrides: Partial<CapabilityGraphInput> = {}): CapabilityGraphInp
     now: NOW,
     employees: [
       employee('cos', { title: 'Chief of Staff', name: 'Cosner', allowedCapabilities: ['plan', 'delegate'], standingAuthority: ['manage_organization', 'delegate_task'], preferredProviderId: 'openai' }),
-      employee('eng', { title: 'Software Engineer', name: 'Sofia', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'cursor', preferredModelId: 'gpt-x', positionId: 'pos-eng' }),
+      employee('eng', { title: 'Software Engineer', name: 'Sofia', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'copilot', preferredModelId: 'gpt-x', positionId: 'pos-eng' }),
     ],
     positions: [{ id: 'pos-eng', title: 'Software Engineer', templateKey: 'software_engineer', requiredCapabilities: ['code', 'tests'] }],
     skills: [
@@ -166,8 +166,8 @@ describe('Capability Dependency Graph', () => {
     const requirements = inferCapabilityRequirements({ workKind: 'software', request: 'Implement and test the fix' });
     const busy = base({
       employees: [
-        employee('eng', { title: 'Software Engineer', name: 'Sofia', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'cursor', openAssignmentCount: 3 }),
-        employee('eng2', { title: 'Software Engineer', name: 'Alex', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'cursor', openAssignmentCount: 0 }),
+        employee('eng', { title: 'Software Engineer', name: 'Sofia', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'copilot', openAssignmentCount: 3 }),
+        employee('eng2', { title: 'Software Engineer', name: 'Alex', allowedCapabilities: ['code', 'tests'], preferredProviderId: 'copilot', openAssignmentCount: 0 }),
       ],
       verifications: [{
         employeeId: 'eng2',
@@ -243,7 +243,7 @@ describe('Capability Dependency Graph', () => {
     const before = graph.inventory.find((item) => item.capabilityId === 'pdf_export')!.status;
     const after = buildCapabilityGraph(base({
       customCapabilities: overlay.customCapabilities,
-      employees: [employee('ops', { preferredProviderId: 'cursor' })],
+      employees: [employee('ops', { preferredProviderId: 'copilot' })],
     })).inventory.find((item) => item.capabilityId === 'pdf_export')!;
     expect(after.status === before || after.status !== 'missing' || before === 'missing').toBe(true);
   });
@@ -251,14 +251,14 @@ describe('Capability Dependency Graph', () => {
   it('recovers readiness when a missing skill is assigned and a check later passes', () => {
     const requirements: CapRequirement[] = [{ capabilityId: 'code_editing', role: 'mandatory' }, { capabilityId: 'testing', role: 'mandatory' }];
     let input = base({
-      employees: [employee('eng', { allowedCapabilities: [], preferredProviderId: 'cursor' })],
+      employees: [employee('eng', { allowedCapabilities: [], preferredProviderId: 'copilot' })],
       skills: [{ id: 'eng-kit', title: 'Engineering Kit', scriptPaths: ['run.sh'], assignedTo: [] }],
       verifications: [],
     });
     expect(queryCapabilityPlan(input, requirements).ready).toBe(false);
     input = {
       ...input,
-      employees: [employee('eng', { allowedCapabilities: ['code', 'tests'], preferredProviderId: 'cursor' })],
+      employees: [employee('eng', { allowedCapabilities: ['code', 'tests'], preferredProviderId: 'copilot' })],
       skills: [{ id: 'eng-kit', title: 'Engineering Kit', scriptPaths: ['run.sh'], assignedTo: [{ kind: 'employee', id: 'eng', title: 'eng' }] }],
     };
     expect(resolveCapability('code_editing', input).status).toBe('available_unverified');

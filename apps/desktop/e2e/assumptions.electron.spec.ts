@@ -114,7 +114,7 @@ test('Work Specification shows critical assumptions strip', async () => {
   await gotoWorkforce(page);
 
   const submitted = await page.evaluate(async () => window.mmg.workforce.workSubmit({
-    request: 'Implement a git helper that assumes the Cursor CLI remains installed on build agents. Plan only.',
+    request: 'Implement a git helper that assumes the GitHub Copilot CLI remains installed on build agents. Plan only.',
     policy: 'plan_only',
     maxCostUsd: 0.25,
     allowExternalProviders: false,
@@ -129,7 +129,7 @@ test('Work Specification shows critical assumptions strip', async () => {
 
   await page.getByTestId('workforce-tab-work').click();
   await page.getByTestId('workforce-work-tab-requests').click();
-  const row = page.getByTestId('work-spec-row').filter({ hasText: /Cursor CLI|git helper|build agents/i }).first();
+  const row = page.getByTestId('work-spec-row').filter({ hasText: /GitHub Copilot CLI|git helper|build agents/i }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.click();
   await expect(page.getByTestId('work-assumptions')).toBeVisible({ timeout: 15_000 });

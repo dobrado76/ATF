@@ -22,7 +22,7 @@ npm run docs:support
 npm run docs:support:check
 ```
 
-Edit the source file, including `docs/FAQ.md` when the behaviour is something a person would ask, then rebuild. Do not hand-edit `AI-SUPPORT.md`. The always-on Cursor rule `.cursor/rules/support-docs.mdc` requires those source edits in the same change as the product change. `npm run check` includes `docs:support:check`.
+Edit the source file, including `docs/FAQ.md` when the behaviour is something a person would ask, then rebuild. Do not hand-edit `AI-SUPPORT.md`. User-visible changes require those source edits in the same change as the product change. `npm run check` includes `docs:support:check`.
 
 The library product map is `scripts/mcc-wiki/*.md`. Those pages describe ATF and are copied into a library vault as `projects/ATF/` by the architecture fill scripts.
 

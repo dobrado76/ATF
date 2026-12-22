@@ -1,9 +1,10 @@
 export type AdapterSelection =
+  | { ok: true; kind: 'copilot' }
   | { ok: true; kind: 'openai_compatible'; baseUrl: string; model: string; apiKey?: string }
   | { ok: true; kind: 'mock' }
   | { ok: false; message: string };
 
-const NO_ADAPTER = new Set(['cursor', 'codex', 'claude_code', 'anthropic']);
+const NO_ADAPTER = new Set(['codex', 'claude_code', 'anthropic']);
 
 const CLOUD_OPENAI_COMPATIBLE_LABELS: Record<string, string> = {
   openai: 'OpenAI',
@@ -42,6 +43,7 @@ export function selectCompletionAdapter(input: {
   if (!input.providerId) {
     return { ok: false, message: 'No provider is configured for this employee. No model was called.' };
   }
+  if (input.providerId === 'copilot') return { ok: true, kind: 'copilot' };
   if (input.aiKind === 'mock') return { ok: true, kind: 'mock' };
   if (NO_ADAPTER.has(input.providerId)) {
     return { ok: false, message: `${input.providerId} has no live adapter in this build. No substitute endpoint was called.` };

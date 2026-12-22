@@ -8,7 +8,7 @@ export type ModelProviderId =
   | 'openrouter'
   | 'lm_studio'
   | 'openai_compatible'
-  | 'cursor'
+  | 'copilot'
   | 'claude_code'
   | 'codex'
   | 'elevenlabs'

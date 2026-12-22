@@ -9,7 +9,7 @@ describe('lastSessionActivityLine', () => {
         category: 'agent_activity',
         at: '2026-01-01T00:00:00.000Z',
         actorEmployeeId: 'e1',
-        detail: JSON.stringify({ kind: 'file', source: 'cursor_cli', path: 'a.ts' }),
+        detail: JSON.stringify({ kind: 'file', source: 'copilot_cli', path: 'a.ts' }),
       },
       {
         title: 'noise',
@@ -22,7 +22,7 @@ describe('lastSessionActivityLine', () => {
         category: 'agent_activity',
         at: '2026-01-01T00:02:00.000Z',
         actorEmployeeId: 'e1',
-        detail: JSON.stringify({ kind: 'terminal', source: 'cursor_cli', command: 'npm test' }),
+        detail: JSON.stringify({ kind: 'terminal', source: 'copilot_cli', command: 'npm test' }),
       },
     ], 'e1');
     expect(line).toBe('npm test');
@@ -47,7 +47,7 @@ describe('lastSessionActivityLine', () => {
         category: 'agent_activity',
         at: '2026-01-01T00:00:00.000Z',
         actorEmployeeId: 'other',
-        detail: JSON.stringify({ kind: 'terminal', source: 'cursor_cli', command: 'npm test' }),
+        detail: JSON.stringify({ kind: 'terminal', source: 'copilot_cli', command: 'npm test' }),
       },
     ], 'e1')).toBeNull();
   });

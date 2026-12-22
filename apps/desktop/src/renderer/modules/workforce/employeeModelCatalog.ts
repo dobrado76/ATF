@@ -1,16 +1,16 @@
-import { CURSOR_MODEL_FALLBACK, type CursorModelOption } from '../../../shared/cursorModelFallback';
+import { COPILOT_MODEL_FALLBACK, type CopilotModelOption } from '../../../shared/copilotModelFallback';
 
-export type { CursorModelOption };
+export type { CopilotModelOption };
 
-export { CURSOR_MODEL_FALLBACK };
+export { COPILOT_MODEL_FALLBACK };
 
 export type ParsedModelListResult = {
-  models: CursorModelOption[];
+  models: CopilotModelOption[];
   ok: boolean;
   message?: string;
 };
 
-/** Parse listCursorModels / listProviderModels IPC or /v1/invoke result. */
+/** Parse listCopilotModels / listProviderModels IPC or /v1/invoke result. */
 export function parseProviderModelsResult(result: unknown): ParsedModelListResult {
   if (!result || typeof result !== 'object') {
     return { models: [], ok: false, message: 'Could not load models.' };
@@ -32,29 +32,29 @@ export function parseProviderModelsResult(result: unknown): ParsedModelListResul
   return { models, ok: true, message };
 }
 
-export function isCursorProvider(providerId: string | undefined | null): boolean {
+export function isCopilotProvider(providerId: string | undefined | null): boolean {
   const id = String(providerId ?? '').trim().toLowerCase();
-  return !id || id === 'cursor';
+  return !id || id === 'copilot';
 }
 
 /**
  * Resolve the model list for the editor after a list*Models round-trip.
- * Cursor never leaves the picker empty: seed/keep CURSOR_MODEL_FALLBACK on failure or empty live list.
+ * Copilot keeps a versioned UI fallback when live CLI model discovery fails.
  * Superseded in-flight callers should skip applying — this helper only merges a applied result.
  */
 export function resolveEditorModels(input: {
   providerId: string | undefined | null;
   result?: unknown;
   errorMessage?: string;
-  previous?: CursorModelOption[];
-}): { models: CursorModelOption[]; loadError: string | null; fromFallback: boolean } {
-  const cursor = isCursorProvider(input.providerId);
+  previous?: CopilotModelOption[];
+}): { models: CopilotModelOption[]; loadError: string | null; fromFallback: boolean } {
+  const copilot = isCopilotProvider(input.providerId);
   if (input.errorMessage) {
-    if (cursor) {
-      const previous = input.previous?.length ? input.previous : CURSOR_MODEL_FALLBACK;
+    if (copilot) {
+      const previous = input.previous?.length ? input.previous : COPILOT_MODEL_FALLBACK;
       return {
         models: previous,
-        loadError: `${input.errorMessage} Showing offline Cursor model list.`,
+        loadError: `${input.errorMessage} Showing the installed CLI fallback model list.`,
         fromFallback: true,
       };
     }
@@ -74,13 +74,13 @@ export function resolveEditorModels(input: {
     };
   }
 
-  if (cursor) {
-    const previous = input.previous?.length ? input.previous : CURSOR_MODEL_FALLBACK;
+  if (copilot) {
+    const previous = input.previous?.length ? input.previous : COPILOT_MODEL_FALLBACK;
     return {
       models: previous,
       loadError: parsed.message
-        ? `${parsed.message} Showing offline Cursor model list.`
-        : 'Could not refresh Cursor CLI models. Showing offline list.',
+        ? `${parsed.message} Showing the installed CLI fallback model list.`
+        : 'Could not refresh GitHub Copilot CLI models. Showing the installed CLI fallback list.',
       fromFallback: true,
     };
   }
@@ -112,18 +112,18 @@ export function preferredModelFieldHint(input: {
   titleCaseLabel: (value: string) => string;
 }): string {
   if (input.modelsLoading) {
-    return isCursorProvider(input.providerId)
-      ? 'Loading models from the Cursor agent CLI…'
+    return isCopilotProvider(input.providerId)
+      ? 'Loading models from the GitHub Copilot CLI…'
       : 'Loading models…';
   }
   if (input.loadError) return input.loadError;
   if (input.modelSelection === 'router') {
     return 'Optional pin used as a routing hint / fallback. Router still chooses per task.';
   }
-  if (isCursorProvider(input.providerId)) {
+  if (isCopilotProvider(input.providerId)) {
     return input.modelCount > 0
-      ? `Cursor CLI models (${input.modelCount}). Runs on your Cursor subscription via \`agent --model\` — does not call the Gemini or other metered APIs.`
-      : 'Cursor CLI models. Runs on your Cursor subscription via `agent --model` — does not call the Gemini or other metered APIs.';
+      ? `GitHub Copilot CLI models (${input.modelCount}). Runs through the installed \`copilot\` CLI and its authenticated GitHub account.`
+      : 'GitHub Copilot CLI models. Runs through the installed `copilot` CLI and its authenticated GitHub account.';
   }
   if (input.modelCount > 0) {
     return `${input.modelCount} model(s) available for ${input.titleCaseLabel(input.providerId || '')}.`;
@@ -137,7 +137,7 @@ export function preferPhoneModelListPicker(optionCount: number): boolean {
 }
 
 export function buildModelPickerOptions(input: {
-  providerModels: CursorModelOption[];
+  providerModels: CopilotModelOption[];
   selectedModel: string;
   modelFilter?: string;
 }): Array<{ id: string; label: string }> {

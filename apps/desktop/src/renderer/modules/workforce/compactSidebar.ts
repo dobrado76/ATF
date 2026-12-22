@@ -22,7 +22,7 @@ export function sidebarDetailTooltip(detail: SidebarDetailMode): string {
 }
 
 const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
-  cursor: 'Cursor',
+  copilot: 'GitHub Copilot',
   openai: 'OpenAI',
   anthropic: 'Anthropic',
 };
@@ -50,7 +50,7 @@ export function providerModelLine(emp: {
   const model = emp.preferredModelId?.trim();
   if (emp.modelSelection === 'router') {
     const home = provider
-      ? (provider.toLowerCase() === 'cursor' ? 'Cursor' : providerDisplayName(provider))
+      ? providerDisplayName(provider)
       : '';
     if (home && model) return `${home} · JEV (${model})`;
     if (home) return `${home} · JEV`;
@@ -60,8 +60,8 @@ export function providerModelLine(emp: {
   if (!provider && !model) return 'No provider';
   if (!provider) return model!;
   const key = provider.toLowerCase();
-  if (key === 'cursor') {
-    return model ? `Cursor · ${model}` : 'Cursor · auto';
+  if (key === 'copilot') {
+    return model ? `GitHub Copilot · ${model}` : 'GitHub Copilot · auto';
   }
   const label = providerDisplayName(provider);
   return model ? `${label} · ${model}` : label;

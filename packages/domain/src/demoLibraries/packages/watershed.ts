@@ -279,7 +279,7 @@ export const watershed: DemoPackage = {
       name: 'Talia Okonkwo-Reyes',
       title: 'Executive Director and Chief of Staff',
       positionKey: 'pos-cos',
-      providerId: 'cursor',
+      providerId: 'copilot',
       modelId: 'claude-sonnet-4-5',
       projects: 'all',
       restricted: true,

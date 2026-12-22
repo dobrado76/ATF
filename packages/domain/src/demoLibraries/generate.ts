@@ -601,7 +601,7 @@ export function generateDemoLibrary(pkg: DemoPackage, rootInput: string, options
       ...(employee.reportsTo ? { reportsToEmployeeId: ids.employee(employee.reportsTo) } : {}),
       actorKind: 'virtual',
       status: 'active',
-      preferredProviderId: employee.providerId ?? 'mock',
+      preferredProviderId: employee.providerId ?? 'copilot',
       ...(employee.modelId ? { preferredModelId: employee.modelId } : {}),
       ...(employee.modelSelection === 'router' ? { modelSelection: 'router' as const } : {}),
       fallbackProviderId: 'mock',

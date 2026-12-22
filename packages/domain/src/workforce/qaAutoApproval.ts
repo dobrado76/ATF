@@ -110,7 +110,7 @@ const PATH_RULES: PathRule[] = [
   {
     category: 'autonomy_policy',
     label: 'autonomy policy or QA approval policy',
-    test: /autonomy|workforce\/qaautoapproval|workforce\/qagate|\.cursor\/rules\/|architecture-conformance/,
+    test: /autonomy|workforce\/qaautoapproval|workforce\/qagate|\.github\/copilot-instructions\.md|architecture-conformance/,
   },
   {
     category: 'schema_storage',

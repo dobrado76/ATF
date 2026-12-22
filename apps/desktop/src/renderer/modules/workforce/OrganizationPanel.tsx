@@ -20,13 +20,13 @@ import { OrgGraph, type GraphCard } from './OrgGraph';
 import { employeeLabel, formerEmployeeLabel, personStatusLine, presenceWord } from './workforceLabels';
 import { providerModelLine } from './compactSidebar';
 import {
-  CURSOR_MODEL_FALLBACK,
-  isCursorProvider,
+  COPILOT_MODEL_FALLBACK,
+  isCopilotProvider,
   preferredModelFieldHint,
   preferredProviderEmptyOptionLabel,
   preferredProviderFieldHint,
   resolveEditorModels,
-  type CursorModelOption,
+  type CopilotModelOption,
 } from './employeeModelCatalog';
 import { SkillsAssignmentPanel } from '../skills/SkillsAssignmentPanel';
 
@@ -383,7 +383,7 @@ export function OrganizationPanel({
   const [employeeFallback, setEmployeeFallback] = useState('');
   const [employeeModel, setEmployeeModel] = useState('');
   const [employeeModelSelection, setEmployeeModelSelection] = useState<'fixed' | 'router'>('fixed');
-  const [providerModels, setProviderModels] = useState<CursorModelOption[]>(() => [...CURSOR_MODEL_FALLBACK]);
+  const [providerModels, setProviderModels] = useState<CopilotModelOption[]>(() => [...COPILOT_MODEL_FALLBACK]);
   const [providerModelsLoading, setProviderModelsLoading] = useState(false);
   const [providerModelsError, setProviderModelsError] = useState<string | null>(null);
   const providerModelsRequestIdRef = useRef(0);
@@ -460,12 +460,12 @@ export function OrganizationPanel({
 
   useEffect(() => {
     const requestId = ++providerModelsRequestIdRef.current;
-    const effectiveProvider = employeeProvider || 'cursor';
-    const cursor = isCursorProvider(effectiveProvider);
-    let seeded: CursorModelOption[] = [];
+    const effectiveProvider = employeeProvider || 'copilot';
+    const cursor = isCopilotProvider(effectiveProvider);
+    let seeded: CopilotModelOption[] = [];
     if (cursor) {
       setProviderModels((prev) => {
-        seeded = prev.length > 0 ? prev : [...CURSOR_MODEL_FALLBACK];
+        seeded = prev.length > 0 ? prev : [...COPILOT_MODEL_FALLBACK];
         return seeded;
       });
     } else {
@@ -474,7 +474,7 @@ export function OrganizationPanel({
     setProviderModelsLoading(true);
     setProviderModelsError(null);
     const request = cursor
-      ? window.mmg.workforce.command({ action: 'listCursorModels' })
+      ? window.mmg.workforce.command({ action: 'listCopilotModels' })
       : window.mmg.workforce.command({ action: 'listProviderModels', providerId: effectiveProvider });
     void request
       .then((result) => {
@@ -2356,9 +2356,9 @@ export function OrganizationPanel({
                 onChange={(event) => {
                   const next = event.target.value;
                   setEmployeeProvider(next);
-                  if (next !== 'cursor' && next !== employeeProvider) {
-                    // Keep a typed model id when switching API providers; clear Cursor-only ids on leave.
-                    if (employeeProvider === 'cursor') setEmployeeModel('');
+                  if (next !== 'copilot' && next !== employeeProvider) {
+                    // Keep a typed model id when switching API providers; clear Copilot-only ids on leave.
+                    if (employeeProvider === 'copilot') setEmployeeModel('');
                   }
                 }}
               >
@@ -2378,7 +2378,7 @@ export function OrganizationPanel({
             </Field>
             <Field
               label="Model selection"
-              hint="Model Router matches task complexity to model strength and known token cost, and asks JEV to choose when it is configured. Weak cheap models stay off routine work. Fixed pins one model (or Cursor auto)."
+              hint="Model Router matches task complexity to model strength and known token cost, and asks JEV to choose when it is configured. Weak cheap models stay off routine work. Fixed pins one model (or GitHub Copilot auto)."
             >
               <select
                 value={employeeModelSelection}
@@ -2400,11 +2400,11 @@ export function OrganizationPanel({
                 titleCaseLabel,
               })}
             >
-              {isCursorProvider(employeeProvider) || providerModels.length > 0 ? (
+              {isCopilotProvider(employeeProvider) || providerModels.length > 0 ? (
                 <select
                   value={employeeModel}
                   onChange={(event) => setEmployeeModel(event.target.value)}
-                  aria-label={isCursorProvider(employeeProvider) ? 'Preferred Cursor model' : 'Preferred model'}
+                  aria-label={isCopilotProvider(employeeProvider) ? 'Preferred GitHub Copilot model' : 'Preferred model'}
                 >
                   <option value="">Account default (auto)</option>
                   {employeeModel

@@ -124,7 +124,7 @@ describe('Verified Routing Table (buildVerifiedRoutingTable)', () => {
       },
     });
     const cursorCoder = mkEntry({
-      provider: 'cursor',
+      provider: 'copilot',
       providerModelId: 'claude-sonnet-4-6',
       availability: 'verified_callable',
       runtimeCompatibility: ['coding_agent', 'native_cli'],
@@ -174,7 +174,7 @@ describe('Verified Routing Table (buildVerifiedRoutingTable)', () => {
     expect(classifyRoutingTaskSlot({ assessment: deckTask })).toBe('presentation_deck');
 
     const codeTask = classifyTaskComplexity({ title: 'Refactor parser', workKind: 'software' });
-    expect(classifyRoutingTaskSlot({ assessment: codeTask, dispatchRuntime: 'cursor' })).toBe('coding_agent');
+    expect(classifyRoutingTaskSlot({ assessment: codeTask, dispatchRuntime: 'copilot' })).toBe('coding_agent');
   });
 });
 

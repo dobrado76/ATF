@@ -1,6 +1,6 @@
 import {
   imageGenerationModelQualityPrior,
-  isCursorCodingAgentModel,
+  isCopilotCodingAgentModel,
   isImageGenerationModel,
   isNonToolLoopModel,
   isVisionChatModel,
@@ -50,7 +50,7 @@ export const ROUTING_SLOT_METADATA: Record<RoutingTaskSlot, SlotMeta> = {
   },
   coding_agent: {
     label: 'Coding Agent',
-    description: 'Cursor CLI / native coding-agent engineering, debugging, and refactoring.',
+    description: 'GitHub Copilot CLI / native coding-agent engineering, debugging, and refactoring.',
     domains: ['software_development', 'debugging', 'agentic_completion'],
     estimatedContextTokens: 12_000,
     estimatedOutputTokens: 2_500,
@@ -197,7 +197,7 @@ export function classifyRoutingTaskSlot(input: {
   requireImageCapable?: boolean;
 }): RoutingTaskSlot {
   const { assessment, dispatchRuntime, requireImageCapable } = input;
-  if (dispatchRuntime === 'cursor' || assessment.requiredRuntimeCapabilities.includes('coding_agent')) {
+  if (dispatchRuntime === 'copilot' || assessment.requiredRuntimeCapabilities.includes('coding_agent')) {
     return 'coding_agent';
   }
   if (assessment.mediaIntent === 'computer_use' || assessment.requiredRuntimeCapabilities.includes('computer_use')) {
@@ -324,7 +324,7 @@ export function evaluateSlotEligibility(
   }
 
   if (slot === 'coding_agent') {
-    if (!isCursorCodingAgentModel(entry) || isNonToolLoopModel(entry)) {
+    if (!isCopilotCodingAgentModel(entry) || isNonToolLoopModel(entry)) {
       return { eligible: false, verified: false, verificationStatus: 'unverified', reason: 'Not a coding-agent runtime' };
     }
     if (cv?.chatOk === false) {

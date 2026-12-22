@@ -1,13 +1,12 @@
-import type { CursorModelOption } from './cursorModelFallback.js';
+import type { CopilotModelOption } from './copilotModelFallback.js';
 
 /**
- * Curated API / seat model catalogues for non-Cursor preferred providers.
- * Softeng coding dispatch stays on Cursor CLI — Gemini Neon for Softeng must come from
- * the Cursor list (`gemini-4-neon`); this Gemini block is for Gemini API seats (Marq/Glyph/etc.).
+ * Curated API / seat model catalogues for explicitly pinned non-Copilot providers.
+ * Copilot engineering models come from the installed CLI, not these API catalogues.
  */
-export function curatedProviderModels(providerId: string): CursorModelOption[] {
+export function curatedProviderModels(providerId: string): CopilotModelOption[] {
   const id = String(providerId ?? '').trim().toLowerCase();
-  const curated: Record<string, CursorModelOption[]> = {
+  const curated: Record<string, CopilotModelOption[]> = {
     openai: [
       { id: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
       { id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
