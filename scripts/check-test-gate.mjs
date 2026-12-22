@@ -20,7 +20,7 @@ const problems = [];
 
 const TEST_ROOTS = new Set(['describe', 'it', 'suite', 'test']);
 const CONDITIONAL_MODIFIERS = new Set(['skip', 'skipIf', 'runIf', 'todo']);
-const ACCESS_NAMES = (node) => {
+const accessName = (node) => {
   if (!node) return '';
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
   if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
@@ -29,38 +29,209 @@ const ACCESS_NAMES = (node) => {
   return '';
 };
 
-function accessRoot(node) {
+function testFramework(moduleName) {
+  if (moduleName === 'vitest') return 'vitest';
+  if (moduleName === '@playwright/test' || moduleName === 'playwright/test') return 'playwright';
+  return '';
+}
+
+function unwrapExpression(node) {
   let current = node;
-  while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isTypeAssertionExpression(current)
+    || ts.isNonNullExpression(current)
+  ) {
     current = current.expression;
   }
-  return ts.isIdentifier(current) ? current.text : '';
+  return current;
 }
 
 export function detectForbiddenTestSyntax(source, file = 'test.ts') {
+  const fileName = path.resolve(root, `.atf-gate-${Buffer.from(file).toString('hex')}.ts${file.endsWith('x') ? 'x' : ''}`);
   const sourceFile = ts.createSourceFile(
-    file,
+    fileName,
     source,
     ts.ScriptTarget.Latest,
     true,
     file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+  const options = {
+    target: ts.ScriptTarget.Latest,
+    module: ts.ModuleKind.ESNext,
+    jsx: ts.JsxEmit.Preserve,
+    noResolve: true,
+    skipLibCheck: true,
+  };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = (name) => path.resolve(name) === fileName ? sourceFile : undefined;
+  host.fileExists = (name) => path.resolve(name) === fileName;
+  host.readFile = (name) => path.resolve(name) === fileName ? source : undefined;
+  host.writeFile = () => {};
+  const program = ts.createProgram([fileName], options, host);
+  const checker = program.getTypeChecker();
+  const assignments = new Map();
+
+  const symbolFor = (node) => ts.isIdentifier(node) ? checker.getSymbolAtLocation(node) : undefined;
+  const collectAssignments = (node) => {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      const symbol = symbolFor(node.left);
+      if (symbol) {
+        const list = assignments.get(symbol) ?? [];
+        list.push(node);
+        assignments.set(symbol, list);
+      }
+    }
+    ts.forEachChild(node, collectAssignments);
+  };
+  collectAssignments(sourceFile);
+
+  const importFramework = (declaration) => {
+    const importDecl = ts.findAncestor(declaration, ts.isImportDeclaration);
+    if (!importDecl || !ts.isStringLiteral(importDecl.moduleSpecifier)) return '';
+    return testFramework(importDecl.moduleSpecifier.text);
+  };
+
+  const api = (framework) => ({ kind: 'api', framework });
+  const namespace = (framework) => ({ kind: 'namespace', framework });
+  const context = (framework) => ({ kind: 'context', framework });
+  const contextSkip = (framework) => ({ kind: 'contextSkip', framework });
+
+  const callbackKind = (fn) => {
+    let parent = fn.parent;
+    while (parent && (
+      ts.isParenthesizedExpression(parent)
+      || ts.isAsExpression(parent)
+      || ts.isTypeAssertionExpression(parent)
+      || ts.isNonNullExpression(parent)
+    )) {
+      parent = parent.parent;
+    }
+    if (!parent || !ts.isCallExpression(parent)) return null;
+    const callee = resolveExpression(parent.expression, fn.getStart(sourceFile), []);
+    return callee?.kind === 'api' ? callee.framework : null;
+  };
+
+  const parameterKind = (declaration) => {
+    let parameter = declaration;
+    let bindingElement = null;
+    while (parameter && !ts.isParameter(parameter)) {
+      if (ts.isBindingElement(parameter)) bindingElement = parameter;
+      parameter = parameter.parent;
+    }
+    if (!parameter || !parameter.parent || !ts.isFunctionLike(parameter.parent)) return null;
+    const framework = callbackKind(parameter.parent);
+    if (!framework) return null;
+    const index = parameter.parent.parameters.indexOf(parameter);
+    const contextIndex = framework === 'playwright' ? 1 : 0;
+    if (index !== contextIndex) return null;
+    if (!bindingElement) return context(framework);
+    const property = bindingElement.propertyName?.getText(sourceFile) ?? bindingElement.name.getText(sourceFile);
+    return property.replaceAll('"', '').replaceAll('\'', '') === 'skip'
+      ? contextSkip(framework)
+      : null;
+  };
+
+  const variableBindingKind = (declaration, at, stack) => {
+    let variableDeclaration = declaration;
+    while (variableDeclaration && !ts.isVariableDeclaration(variableDeclaration)) {
+      variableDeclaration = variableDeclaration.parent;
+    }
+    if (!variableDeclaration?.initializer) return null;
+    const element = declaration;
+    if (!ts.isBindingElement(element)) return resolveExpression(variableDeclaration.initializer, at, stack);
+    const property = element.propertyName?.getText(sourceFile) ?? element.name.getText(sourceFile);
+    const name = property.replaceAll('"', '').replaceAll('\'', '');
+    const sourceKind = resolveExpression(variableDeclaration.initializer, at, stack);
+    if (sourceKind?.kind === 'namespace' && TEST_ROOTS.has(name)) {
+      return api(sourceKind.framework);
+    }
+    if (sourceKind?.kind === 'context' && name === 'skip') {
+      return contextSkip(sourceKind.framework);
+    }
+    return null;
+  };
+
+  const resolveSymbol = (symbol, at, stack) => {
+    if (!symbol || stack.includes(symbol)) return null;
+    const nextStack = [...stack, symbol];
+    const symbolAssignments = assignments.get(symbol) ?? [];
+    const latestAssignment = symbolAssignments
+      .filter((assignment) => assignment.left.getStart(sourceFile) < at)
+      .at(-1);
+    if (latestAssignment) return resolveExpression(latestAssignment.right, at, nextStack);
+
+    for (const declaration of symbol.declarations ?? []) {
+      if (ts.isImportSpecifier(declaration)) {
+        if (declaration.isTypeOnly) continue;
+        const framework = importFramework(declaration);
+        const imported = (declaration.propertyName ?? declaration.name).text;
+        if (framework && TEST_ROOTS.has(imported)) return api(framework);
+      }
+      if (ts.isNamespaceImport(declaration)) {
+        const framework = importFramework(declaration);
+        if (framework) return namespace(framework);
+      }
+      if (ts.isImportClause(declaration)) {
+        const framework = importFramework(declaration);
+        if (!declaration.isTypeOnly && framework === 'playwright') return api(framework);
+      }
+      if (ts.isVariableDeclaration(declaration)) {
+        if (declaration.getStart(sourceFile) < at) {
+          const resolved = variableBindingKind(declaration, at, nextStack);
+          if (resolved) return resolved;
+        }
+      }
+      if (ts.isBindingElement(declaration)) {
+        const parameterResult = parameterKind(declaration);
+        if (parameterResult) return parameterResult;
+        const variableResult = variableBindingKind(declaration, at, nextStack);
+        if (variableResult) return variableResult;
+      }
+      if (ts.isParameter(declaration)) {
+        const result = parameterKind(declaration);
+        if (result) return result;
+      }
+    }
+    return null;
+  };
+
+  function resolveExpression(node, at, stack) {
+    const expression = unwrapExpression(node);
+    if (ts.isIdentifier(expression)) {
+      return resolveSymbol(checker.getSymbolAtLocation(expression), at, stack);
+    }
+    if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
+      const base = resolveExpression(expression.expression, at, stack);
+      const name = accessName(expression);
+      if (base?.kind === 'namespace' && TEST_ROOTS.has(name)) return api(base.framework);
+      if (base?.kind === 'api') return api(base.framework);
+      if (base?.kind === 'context' && name === 'skip') return contextSkip(base.framework);
+      return null;
+    }
+    if (ts.isCallExpression(expression)) {
+      const callee = resolveExpression(expression.expression, at, stack);
+      if (callee?.kind === 'api') return callee;
+      return null;
+    }
+    return null;
+  }
+
   const found = { conditional: false, only: false };
 
   const visit = (node) => {
     if (
       (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
-      && TEST_ROOTS.has(accessRoot(node))
+      && resolveExpression(node.expression, node.getStart(sourceFile), [])?.kind === 'api'
     ) {
-      const modifier = ACCESS_NAMES(node);
+      const modifier = accessName(node);
       if (CONDITIONAL_MODIFIERS.has(modifier)) found.conditional = true;
       if (modifier === 'only') found.only = true;
     }
     if (
       ts.isCallExpression(node)
-      && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))
-      && accessRoot(node.expression) === 'ctx'
-      && ACCESS_NAMES(node.expression) === 'skip'
+      && resolveExpression(node.expression, node.getStart(sourceFile), [])?.kind === 'contextSkip'
     ) {
       found.conditional = true;
     }
@@ -72,14 +243,18 @@ export function detectForbiddenTestSyntax(source, file = 'test.ts') {
 
 function runDetectorSelfTests() {
   const cases = [
-    ['test.concurrent.skip', `test.concurrent.skip('x', () => {})`, 'conditional'],
-    ['describe.sequential.only', `describe.sequential.only('x', () => {})`, 'only'],
-    ['it.concurrent.skipIf', `it.concurrent.skipIf(condition)('x', () => {})`, 'conditional'],
-    ['test.concurrent.runIf', `test.concurrent.runIf(condition)('x', () => {})`, 'conditional'],
-    ['suite.sequential.todo', `suite.sequential.todo('x')`, 'conditional'],
-    ['whitespace and bracket chain', `test\n  .concurrent\n  ['only']('x', () => {})`, 'only'],
-    ['ctx.skip', `it('x', (ctx) => ctx.skip())`, 'conditional'],
-    ['bracket ctx.skip', `it('x', (ctx) => ctx['skip']())`, 'conditional'],
+    ['assigned test alias', `import { test } from 'vitest'; const x = test; x.only('x', () => {})`, 'only'],
+    ['assigned chained alias', `import { test } from 'vitest'; let spec; spec = test; spec.concurrent.skip('x', () => {})`, 'conditional'],
+    ['callback context', `import { it } from 'vitest'; it('x', (context) => context.skip())`, 'conditional'],
+    ['destructured callback context', `import { it } from 'vitest'; it('x', ({ skip }) => skip())`, 'conditional'],
+    ['renamed callback context', `import { it } from 'vitest'; it('x', ({ skip: omit }) => omit())`, 'conditional'],
+    ['renamed Vitest import', `import { it as example } from 'vitest'; example.concurrent.todo('x')`, 'conditional'],
+    ['renamed Playwright import', `import { test as spec } from '@playwright/test'; spec.concurrent.skipIf(true)('x', async () => {})`, 'conditional'],
+    ['Vitest namespace import', `import * as v from 'vitest'; v.test.skip('x', () => {})`, 'conditional'],
+    ['Playwright namespace import', `import * as p from '@playwright/test'; p.test.sequential.only('x', async () => {})`, 'only'],
+    ['direct chain', `import { describe, test } from 'vitest'; describe.sequential.todo('x'); test.concurrent.runIf(true)('x', () => {})`, 'conditional'],
+    ['whitespace and bracket chain', `import { test } from 'vitest'; test\n  .concurrent\n  ['only']('x', () => {})`, 'only'],
+    ['bracket context', `import { it } from 'vitest'; it('x', (ctx) => ctx['skip']())`, 'conditional'],
   ];
   for (const [name, source, expected] of cases) {
     const found = detectForbiddenTestSyntax(source);
@@ -87,13 +262,27 @@ function runDetectorSelfTests() {
       throw new Error(`check-test-gate internal self-test failed for ${name}`);
     }
   }
-  const allowed = detectForbiddenTestSyntax(`
+  const allowedCases = [`
     // test.concurrent.skip('comment', () => {})
     const example = "describe.only('string', () => {})";
     object.test.only('not a test registration', () => {});
-  `);
-  if (allowed.only || allowed.conditional) {
-    throw new Error('check-test-gate internal self-test produced a false positive');
+  `, `
+    import { helper as test } from './not-vitest';
+    test.only('not a supported test API', () => {});
+  `, `
+    const test = { only() {}, skip() {} };
+    const context = { skip() {} };
+    test.only();
+    context.skip();
+  `, `
+    import { test } from '@playwright/test';
+    test('x', ({ skip }) => skip());
+  `];
+  for (const [index, source] of allowedCases.entries()) {
+    const allowed = detectForbiddenTestSyntax(source);
+    if (allowed.only || allowed.conditional) {
+      throw new Error(`check-test-gate false-positive self-test ${index + 1} failed`);
+    }
   }
 }
 

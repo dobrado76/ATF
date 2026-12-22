@@ -235,7 +235,8 @@ describe('Electron spawn environment and real build verification', () => {
     expect(capturedEnv?.ELECTRON_RUN_AS_NODE).toBe('1');
   });
 
-  it('real renderer build includes the current phone UI markers without writing repository output', async () => {
+  // Legacy phone UI is outside the current product scope and is not part of the normal quality gate.
+  it.runIf(process.env.ATF_REAL_BUILD === '1')('legacy phone renderer build diagnostic', async () => {
     const repoRoot = path.resolve(import.meta.dirname, '../../../../..');
     const tempOutDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mmg-phone-renderer-real-'));
     tempDirs.push(tempOutDir);

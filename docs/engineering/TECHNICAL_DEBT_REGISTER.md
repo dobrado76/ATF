@@ -101,10 +101,11 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
 - **Test-harness part:** REMEDIATED in WP-07. The Electron and IPC security part remains OPEN under WP-08.
   - `tests/setup/ensureSharpStubs.ts` is now read-only. It warns once if the native sharp binding is missing and never writes into `node_modules`.
   - Tests that wrote into the repository or relied on shared state now use `os.tmpdir()` directories.
-  - Real-environment tests are quarantined explicitly in `tests/quarantine.json`, with 11 entries:
+  - Real-environment and out-of-project tests are quarantined explicitly in `tests/quarantine.json`, with 12 entries:
     - live OpenAI work-engine, attention and research suites;
     - live Journal R2;
     - IntelliCAD COM smoke and NTFS ADS (Windows only);
+    - the legacy Phone renderer diagnostic, because Phone is outside this project's supported scope;
     - four suites that need a private library or a hard-coded data path;
     - the `intelligence-spine.live` Playwright placeholder.
   - Each entry records the requirement, the environment that enables it, the reason and this finding.
@@ -123,12 +124,12 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
   - Add a tooling `tsconfig` to `typecheck` once its errors are fixed.
 - Complexity M.
 
-## ATF-AUDIT-031 — Phone UI unreachable from the renderer bundle
+## ATF-AUDIT-031 — Phone UI is outside this project's scope
 
-- Status: **RESOLVED in WP-07**.
-- The home phone server marks its served page with `<meta name="mmg-surface" content="phone">`; browser links can also use `#/phone`. `apps/desktop/src/renderer/main.tsx` now selects the lazy `PhoneApp` entry for either condition and otherwise selects the desktop `App`.
-- The real electron-vite build test is no longer quarantined. It builds into an `os.tmpdir()` output directory and asserts both `phone-emp-trigger` and `phone-fresh-context` remain in emitted JavaScript. It passes 9/9 tests in 33.25 s without modifying `apps/desktop/out`.
-- Normal desktop routes remain on `App`; no Phone UI imports are eagerly loaded there.
+- Status: **OUT OF SCOPE / NOT SUPPORTED for this ATF project**.
+- Existing files under `apps/desktop/src/renderer/phone/` are retained for reference but are not wired into `apps/desktop/src/renderer/main.tsx`. The normal desktop renderer intentionally continues to load only `App`.
+- The legacy phone real-build diagnostic is `ATF_REAL_BUILD=1`-only and remains explicitly listed in `tests/quarantine.json`. When enabled, it writes into a disposable directory, but its marker assertions are not ATF acceptance criteria and may fail because the Phone entry is intentionally excluded.
+- This is not a quality-gate product regression or a request to restore Phone. Future phone support requires a separate product decision and work package.
 
 ## ATF-AUDIT-032 — Remaining rename and EOL robustness gaps
 

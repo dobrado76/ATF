@@ -44,6 +44,13 @@
       "debt": "AUDIT-011"
     },
     {
+      "file": "apps/desktop/src/main/libraryAccess/phoneRendererBuild.test.ts",
+      "requires": "Legacy phone renderer, which is outside the ATF project scope",
+      "enable": "ATF_REAL_BUILD=1 for explicit legacy diagnostics only; never part of npm test or npm run verify",
+      "reason": "PhoneApp is intentionally not wired into the ATF renderer. Existing phone sources and the legacy build diagnostic are retained only for reference; phone marker assertions are not an ATF acceptance requirement.",
+      "debt": "AUDIT-031 (out of scope); AUDIT-011 quarantine"
+    },
+    {
       "file": "packages/domain/src/contextSeeds/contextSeeds.test.ts",
       "requires": "Private real context-seed folder and zip (not in the repository)",
       "enable": "Place the real seed at the path the test names",
