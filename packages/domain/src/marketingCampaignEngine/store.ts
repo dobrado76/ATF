@@ -7,6 +7,7 @@ import {
   type CampaignEngineRun,
   type MarketingCampaignEngineStore,
 } from './types.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export function marketingEnginePath(libraryRoot: string): string {
   return path.join(libraryRoot, 'workforce', 'marketing-campaign-engine', 'registry.json');
@@ -50,7 +51,7 @@ export function writeMarketingEngineStore(libraryRoot: string, store: MarketingC
     `${JSON.stringify({ ...store, schema: MARKETING_ENGINE_SCHEMA, schemaVersion: MARKETING_ENGINE_SCHEMA_VERSION }, null, 2)}\n`,
     'utf8',
   );
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function upsertEngineRun(

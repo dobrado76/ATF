@@ -48,6 +48,8 @@ describe('applyToWorkingCopy merge landing', () => {
   beforeEach(() => {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-eng-merge-'));
     git(repo, ['init']);
+    // Hermetic: never inherit the developer's or CI runner's line-ending conversion.
+    git(repo, ['config', 'core.autocrlf', 'false']);
     git(repo, ['config', 'user.name', 'Test']);
     git(repo, ['config', 'user.email', 'test@mmg.local']);
     write(repo, 'README.md', 'base\n');
@@ -200,7 +202,8 @@ describe('applyToWorkingCopy merge landing', () => {
       expect(committedPush.ok).toBe(true);
       if (!committedPush.ok) return;
       expect(committedPush.committed).toBe(true);
-      expect(git(bare, ['rev-parse', 'main'])).toBe(git(repo, ['rev-parse', 'HEAD']));
+      // --git-dir works even when safe.bareRepository=explicit is configured.
+      expect(git(os.tmpdir(), ['--git-dir', bare, 'rev-parse', 'main'])).toBe(git(repo, ['rev-parse', 'HEAD']));
       expect(git(repo, ['status', '--porcelain'])).toBe('');
     } finally {
       fs.rmSync(bare, { recursive: true, force: true });
@@ -257,7 +260,8 @@ describe('applyToWorkingCopy merge landing', () => {
       if (!landed.ok) return;
       expect(landed.pushMessage).toMatch(/Pushed main/i);
       expect(landed.files).toContain('src/app.ts');
-      expect(git(bare, ['rev-parse', 'main'])).toBe(git(repo, ['rev-parse', 'HEAD']));
+      // --git-dir works even when safe.bareRepository=explicit is configured.
+      expect(git(os.tmpdir(), ['--git-dir', bare, 'rev-parse', 'main'])).toBe(git(repo, ['rev-parse', 'HEAD']));
       expect(fs.readFileSync(path.join(repo, 'src/app.ts'), 'utf8')).toBe('export const n = 7;\n');
       expect(fs.readFileSync(path.join(repo, 'NOTES.md'), 'utf8')).toBe('local only\n');
       expect(git(repo, ['status', '--porcelain'])).toMatch(/NOTES\.md/);

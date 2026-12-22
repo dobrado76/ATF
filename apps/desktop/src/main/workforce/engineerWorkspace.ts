@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { app } from 'electron';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type RunWorkspace = {
   taskId: string;
@@ -500,7 +501,7 @@ export function saveWorkspace(run: RunWorkspace | { taskId: string; remove: true
   const pause = new Int32Array(new SharedArrayBuffer(4));
   for (let attempt = 0; ; attempt += 1) {
     try {
-      fs.renameSync(temp, file);
+      renameSyncWithRetry(temp, file);
       return;
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;

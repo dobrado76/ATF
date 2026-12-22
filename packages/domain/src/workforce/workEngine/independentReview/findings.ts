@@ -145,7 +145,7 @@ export function parseFindingsFromReviewOutput(
   const out: ReviewFinding[] = [];
   let index = 0;
   for (const line of lines) {
-    const match = /^FINDING\s*\[([^\]]+)\]\s*(?:([^—\-:]+)[:\-—]\s*)?(.+?)(?:\s+[—\-]\s*action:\s*(.+))?$/i.exec(line);
+    const match = /^FINDING\s*\[([^\]]+)\]\s*(?:([^—\-:]+)[:\-—]\s*)?(.+?)(?:\s+[—-]\s*action:\s*(.+))?$/i.exec(line);
     if (!match) continue;
     const flags = match[1]!.toLowerCase();
     const severity: ReviewFindingSeverity = flags.includes('critical') ? 'critical'

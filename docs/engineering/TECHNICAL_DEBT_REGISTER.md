@@ -48,7 +48,18 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
 - Severity P1; confidence high; confirmed test-coverage gap.
 - Evidence: `package.json:16` hardcodes five test files, none the audited runner regressions; `test:unit` covers `packages apps/desktop/src` but omits root `tests` unless separately run. `vitest.config.ts:21-29` includes root tests for unrestricted discovery.
 - Consequence: `npm test` can pass without running core runner checks; external CI not assessed.
-- Remedy/acceptance: define fast and PR gates with explicit critical-suite inclusion and missing-test detection; document test harness side effects. Dependency WP-07. Complexity M. Verification: source confirmed.
+- Remedy/acceptance: define fast and PR gates with explicit critical-suite inclusion and missing-test detection; document test harness side effects. Dependency WP-07. Complexity M.
+- Status: **REMEDIATED (WP-07)**.
+  - `npm test` now runs `scripts/check-test-gate.mjs` and then `vitest run`. Vitest uses its configured include globs, so there is no longer a hardcoded file list.
+  - The gate fails in these cases:
+    - a tracked or untracked `*.test`/`*.spec` file that Vitest does not collect;
+    - a Playwright spec outside `apps/desktop/e2e/*.electron.spec.ts` that is not quarantined;
+    - any `.skip`, `.skipIf`, `.runIf`, `.todo` or `ctx.skip` in a file without a `tests/quarantine.json` entry;
+    - any `.only`;
+    - a malformed or stale quarantine entry.
+  - Negative cases were checked by planting an uncollected file, an unlisted skip and a `.only`; the gate failed on each.
+  - `npm run verify` and `.github/workflows/verify.yml` run the gate on Windows for every push and PR to `main`.
+  - Evidence is in [baseline](BASELINE.md#wp-07-quality-gate-baseline-git-backed-worktree). The new workflow has not yet run on GitHub.
 
 ## ATF-AUDIT-007 — Inherited and cross-domain coupling
 
@@ -87,3 +98,48 @@ Evidence is from the accessible working tree, whose Git revision is unavailable.
 - Evidence: Electron main window `apps/desktop/src/main/index.ts:127-135` has context isolation and no node integration but `sandbox:false` and `webviewTag:true`; `ipc.ts:3731-3750` casts testing inputs and forwards command execution; test suite aliases dependencies to stubs (`vitest.config.ts:7-22`) and setup may write into `node_modules` and temp (`tests/setup/ensureSharpStubs.ts`, `installAuth.ts`).
 - Consequence: trust boundary and fidelity need explicit review; no evidence here of a successful attack.
 - Remedy/acceptance: threat model untrusted content, path/IPC validation, user approvals and stub isolation; run real integrations separately; preserve existing safety gates. Dependency WP-08. Complexity L. Verification static.
+- **Test-harness part:** REMEDIATED in WP-07. The Electron and IPC security part remains OPEN under WP-08.
+  - `tests/setup/ensureSharpStubs.ts` is now read-only. It warns once if the native sharp binding is missing and never writes into `node_modules`.
+  - Tests that wrote into the repository or relied on shared state now use `os.tmpdir()` directories.
+  - Real-environment and out-of-project tests are quarantined explicitly in `tests/quarantine.json`, with 12 entries:
+    - live OpenAI work-engine, attention and research suites;
+    - live Journal R2;
+    - IntelliCAD COM smoke and NTFS ADS (Windows only);
+    - the legacy Phone renderer diagnostic, because Phone is outside this project's supported scope;
+    - four suites that need a private library or a hard-coded data path;
+    - the `intelligence-spine.live` Playwright placeholder.
+  - Each entry records the requirement, the environment that enables it, the reason and this finding.
+  - `scripts/check-test-gate.mjs` parses TypeScript syntax rather than matching only direct modifiers. It rejects chained forms such as `test.concurrent.skip`, `describe.sequential.only` and `it.concurrent.skipIf(...)` in Vitest tests and Playwright specs, including whitespace and string-literal property access. Internal planted cases exercise every conditional bypass and `.only`.
+  - Vitest dependency aliases to stubs remain. They are test doubles, not live integration coverage.
+
+## ATF-AUDIT-030 — Residual lint warnings and untyped tooling
+
+- Severity P2; confidence high; quality debt.
+- Evidence:
+  - `npx eslint .` reports 0 errors and 184 warnings: 91 `react-hooks/exhaustive-deps`, 87 `@typescript-eslint/no-unused-vars` and 6 unused disable directives.
+  - `scripts/`, `tests/` and domain `*.test.ts` files are not in any `tsconfig` project. A trial project over them reported about 115 type errors, and it was removed.
+- Remedy/acceptance:
+  - Fix the hook dependencies and unused symbols file by file, with behaviour review.
+  - Then promote these rules to errors.
+  - Add a tooling `tsconfig` to `typecheck` once its errors are fixed.
+- Complexity M.
+
+## ATF-AUDIT-031 — Phone UI is outside this project's scope
+
+- Status: **OUT OF SCOPE / NOT SUPPORTED for this ATF project**.
+- Existing files under `apps/desktop/src/renderer/phone/` are retained for reference but are not wired into `apps/desktop/src/renderer/main.tsx`. The normal desktop renderer intentionally continues to load only `App`.
+- The legacy phone real-build diagnostic is `ATF_REAL_BUILD=1`-only and remains explicitly listed in `tests/quarantine.json`. When enabled, it writes into a disposable directory, but its marker assertions are not ATF acceptance criteria and may fail because the Phone entry is intentionally excluded.
+- This is not a quality-gate product regression or a request to restore Phone. Future phone support requires a separate product decision and work package.
+
+## ATF-AUDIT-032 — Remaining rename and EOL robustness gaps
+
+- Severity P2; confidence medium.
+- Evidence:
+  - WP-07 introduced `renameSyncWithRetry` (`packages/domain/src/atomicWriteText.ts`). It retries `EPERM`, `EACCES` and `EBUSY` on Windows for about 0.8 s.
+  - The retry now covers about 55 temporary-file-to-target renames. The following were not converted:
+    - directory and move renames in `demoLibraries/lifecycle.ts` (3), `wiki/vault.ts`, `attention/records.ts`, `journalLibrary`, `journalLayout` (2), `documentsFsOps` (3) and `documentsService` (directory move);
+    - `scripts/`;
+    - the non-atomic writes in `packages/domain/src/testing/reports.ts`, which WP-01/02 owns.
+  - The repository has no `.gitattributes`, and its files mix CRLF and LF line endings. The schemas generator check was made EOL-insensitive.
+- Remedy: review each directory rename separately, because retrying a directory move has different semantics; add `.gitattributes` in a dedicated whitespace-only change.
+- Complexity S/M.

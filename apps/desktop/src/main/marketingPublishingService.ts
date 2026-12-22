@@ -61,6 +61,7 @@ import {
   listIntegrations,
 } from './integrationsService.js';
 import { refuseInDemo } from './demoIsolation.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 type JournalOperation = MarketingTransportOperationDto & {
   submittedText?: string;
@@ -1277,7 +1278,7 @@ export class MarketingPublishingService {
       }),
       'utf8',
     );
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   }
 
   private updateOperation(

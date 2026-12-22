@@ -23,6 +23,7 @@ import {
 } from '@mmg/domain';
 import { libraryService } from '../libraryService.js';
 import { setCtoConversationMode } from './conversations.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const STORE_DIR = 'workforce/chat-attachments';
 const DRAFTS_FILE = 'drafts.json';
@@ -101,7 +102,7 @@ function writeStore(root: string, store: ChatAttachmentDraftStore): void {
   fs.mkdirSync(paths.base, { recursive: true });
   const tmp = `${paths.drafts}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(store, null, 2)}\n`, 'utf8');
-  fs.renameSync(tmp, paths.drafts);
+  renameSyncWithRetry(tmp, paths.drafts);
 }
 
 function ensureDraft(input: {
@@ -435,6 +436,7 @@ export const chatAttachmentService = {
       : 'bin';
     const requested = typeof input.name === 'string' ? input.name.trim() : '';
     const safeName = (requested || (isImage ? `clipboard-${Date.now()}.${ext}` : `upload-${Date.now()}.${ext}`))
+      // eslint-disable-next-line no-control-regex -- control characters are matched deliberately
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
       .slice(0, 120);
     const attachment = buildAttachment({

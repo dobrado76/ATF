@@ -2388,7 +2388,7 @@ function pushHit(map: Map<string, GlossHit[]>, keyword: string, hit: GlossHit) {
 function termPattern(keywords: string[], insensitive: boolean): RegExp | null {
   const unique = [...new Set(keywords)].sort((left, right) => right.length - left.length);
   if (!unique.length) return null;
-  const body = unique.map((keyword) => keyword.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')).join('|');
+  const body = unique.map((keyword) => keyword.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')).join('|');
   return new RegExp(`(^|${TERM_EDGE})(${body})(?=${TERM_EDGE}|$)`, insensitive ? 'gi' : 'g');
 }
 

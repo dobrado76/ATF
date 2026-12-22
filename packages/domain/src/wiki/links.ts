@@ -420,7 +420,7 @@ export function obsidianSpans(markdown: string, pages: readonly LinkIndexEntry[]
         continue;
       }
     }
-    if (markdown[index] === '#' && (index === 0 || /[\s(\[{>"']/.test(markdown[index - 1] ?? ''))) {
+    if (markdown[index] === '#' && (index === 0 || /[\s([{>"']/.test(markdown[index - 1] ?? ''))) {
       const match = /^#[A-Za-z][A-Za-z0-9_/-]*/.exec(markdown.slice(index));
       if (match) {
         spans.push({ kind: 'tag', start: index, end: index + match[0].length });

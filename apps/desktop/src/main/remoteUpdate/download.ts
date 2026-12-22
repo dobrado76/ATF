@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type DownloadProgress = {
   receivedBytes: number;
@@ -69,5 +70,5 @@ export async function downloadInstaller(options: {
     fs.rmSync(partial, { force: true });
     throw new Error('The downloaded installer did not match the home computer’s checksum.');
   }
-  fs.renameSync(partial, options.dest);
+  renameSyncWithRetry(partial, options.dest);
 }

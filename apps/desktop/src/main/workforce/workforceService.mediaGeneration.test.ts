@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initLibrary } from '@mmg/domain';
-import { departmentalApproveAllowed, visibleArtifactRefs } from '@mmg/domain/workforce';
+import { departmentalApproveAllowed, emptyModelRegistryStore, visibleArtifactRefs, writeModelRegistryStore, type ModelRegistryEntry } from '@mmg/domain/workforce';
 import type { AppSettings } from '../../shared/contracts.js';
 
 let mockSettings: Partial<AppSettings> = {};
@@ -52,8 +52,54 @@ function openLibrary(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmg-media-wf-'));
   roots.push(root);
   initLibrary({ root, name: 'Media generation workforce test' });
+  seedOpenAiCatalog(root);
   const opened = libraryService.open(root);
   if (!opened.ok) throw new Error(opened.error);
+}
+
+/**
+ * Libraries with a Test Lead put every other seat on Model Router with no pinned provider,
+ * so the Graphic Designer is routed through the catalog. Seed one callable OpenAI chat model.
+ */
+function seedOpenAiCatalog(root: string): void {
+  const now = new Date().toISOString();
+  const published = Object.fromEntries(
+    ['reasoning', 'writing', 'analysis', 'instruction_following', 'tool_calling'].map((domain) => [
+      domain,
+      { domain, score: 85, evidenceClass: 'published', samples: 1, uncertainty: 5, source: 'test' },
+    ]),
+  );
+  const entry = {
+    id: 'openai::conn-openai::gpt-4o-mini',
+    modelFamily: 'gpt-4o-mini',
+    provider: 'openai',
+    connectionId: 'conn-openai',
+    providerModelId: 'gpt-4o-mini',
+    displayName: 'gpt-4o-mini',
+    availability: 'verified_callable',
+    isLocal: false,
+    endpoint: 'https://api.openai.com/v1',
+    runtimeCompatibility: ['openai_compatible', 'tool_loop'],
+    metadata: {
+      contextWindow: 128_000,
+      maxOutputTokens: 8192,
+      modalities: { textIn: true, textOut: true, imageIn: true },
+      toolCalling: true,
+      structuredOutput: true,
+      sources: {},
+    },
+    pricing: {
+      currency: 'USD',
+      billingUnit: 'per_1m_tokens',
+      inputPerMillion: 0.15,
+      outputPerMillion: 0.6,
+      confidence: 'verified',
+      priceSource: 'test',
+    },
+    evidenceProfiles: { published, mcc_benchmark: {}, observed_operational: {} },
+    lastDiscoveredAt: now,
+  } as unknown as ModelRegistryEntry;
+  writeModelRegistryStore(root, { ...emptyModelRegistryStore(), entries: [entry] });
 }
 
 function stubMockLlmFetch(): void {
@@ -90,7 +136,9 @@ function configureLiveProviderSettings(): void {
 function staffGraphicDesigner(): string {
   const desk = workforceService.command({ action: 'createUnit', title: 'Creative' });
   if (!desk.ok) throw new Error(desk.message);
-  const unitId = (desk.desk as { snapshot: { units: Array<{ id: string }> } }).snapshot.units[0]?.id ?? '';
+  // New libraries are seeded with a default Test Desk organization, so look up by title, not index.
+  const unitId = (desk.desk as { snapshot: { units: Array<{ id: string; title: string }> } }).snapshot.units
+    .find((unit) => unit.title === 'Creative')?.id ?? '';
   const seated = workforceService.command({
     action: 'applyTemplate',
     templateKey: 'graphic_designer',
@@ -98,13 +146,9 @@ function staffGraphicDesigner(): string {
     staff: true,
   });
   if (!seated.ok) throw new Error(seated.message);
-  const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string }> } }).snapshot.employees[0]?.id ?? '';
-  const updated = workforceService.command({
-    action: 'updateEmployee',
-    employeeId,
-    preferredProviderId: 'openai',
-  });
-  if (!updated.ok) throw new Error(updated.message);
+  const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string; unitId: string; title: string }> } }).snapshot.employees
+    .find((employee) => employee.unitId === unitId && employee.title === 'Graphic Designer')?.id ?? '';
+  if (!employeeId) throw new Error('Graphic Designer was not staffed.');
   return employeeId;
 }
 

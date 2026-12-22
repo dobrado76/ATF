@@ -28,6 +28,7 @@ import {
 } from './ads/adsWin32.js';
 import { documentsService, resolveUnderRoot } from './documentsService.js';
 import { libraryService } from './libraryService.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const STORE_REL = path.join('documents', 'ads-projection.json');
 
@@ -63,7 +64,7 @@ function writeStore(libraryRoot: string, store: DocumentAdsStore): void {
   const tmp = `${file}.${process.pid}.tmp`;
   const next: DocumentAdsStore = { ...store, updatedAt: new Date().toISOString() };
   fs.writeFileSync(tmp, serializeCanonicalJson(next), 'utf8');
-  fs.renameSync(tmp, file);
+  renameSyncWithRetry(tmp, file);
 }
 
 function resolveLibraryId(libraryRoot: string): string {

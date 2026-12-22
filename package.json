@@ -13,7 +13,8 @@
     "dev:web": "npm run dev:web -w @mmg/desktop",
     "build": "npm run build -w @mmg/desktop",
     "typecheck": "npm run check:types -w @mmg/schemas && tsc -b --pretty false && npm run typecheck -w @mmg/desktop",
-    "test": "vitest run packages/domain/src/workforce/computerUse.test.ts packages/domain/src/agentSurfaces/computerUseTools.test.ts packages/domain/src/libraryProfile/navGroups.test.ts packages/domain/src/jarvis/navigation.test.ts tests/architecture-conformance.test.ts",
+    "test": "npm run test:gate && vitest run",
+    "test:gate": "node scripts/check-test-gate.mjs",
     "test:unit": "vitest run packages apps/desktop/src",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -21,13 +22,16 @@
     "self-check": "node --import tsx scripts/atf-self-check.ts",
     "docs:support": "node scripts/build-ai-support.mjs",
     "docs:support:check": "node scripts/check-ai-support.mjs",
-    "check": "npm run docs:support:check && npm run typecheck"
+    "check": "npm run docs:support:check && npm run typecheck",
+    "verify": "npm run docs:support:check && npm run typecheck && npm run lint && npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
     "@typescript-eslint/eslint-plugin": "^8.32.1",
     "@typescript-eslint/parser": "^8.32.1",
     "eslint": "^9.27.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vitest": "^3.1.4"

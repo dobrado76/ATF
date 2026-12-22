@@ -249,7 +249,7 @@ function parseVerifiabilityValue(raw: string): QaVerifiability | undefined {
 function parseConfidenceValue(raw: string, explicitReason: string): { confidence?: QaConfidence; confidenceReason?: string } {
   const clean = raw.replace(/\*/g, '').trim();
   if (!clean) return explicitReason ? { confidenceReason: explicitReason } : {};
-  const match = /^(high|medium|low)\b(?:\s*(?:[—–:\-]|\s-\s)\s*([\s\S]+))?$/i.exec(clean);
+  const match = /^(high|medium|low)\b(?:\s*(?:[—–:-]|\s-\s)\s*([\s\S]+))?$/i.exec(clean);
   if (!match) return explicitReason ? { confidenceReason: explicitReason } : {};
   const confidence = match[1]!.toLowerCase() as QaConfidence;
   const reason = (match[2]?.trim() || explicitReason || '').replace(/\s+/g, ' ').trim();

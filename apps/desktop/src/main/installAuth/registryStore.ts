@@ -6,6 +6,7 @@ import {
   parseInstallAuthRegistry,
   type InstallAuthRegistry,
 } from '@mmg/domain/installAuth';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const REGISTRY_FILENAME = 'install-auth-registry.json';
 
@@ -29,5 +30,5 @@ export function saveInstallAuthRegistry(registry: InstallAuthRegistry, userDataD
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(registry, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, file);
+  renameSyncWithRetry(tmp, file);
 }

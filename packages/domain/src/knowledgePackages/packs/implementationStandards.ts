@@ -235,7 +235,7 @@ Architecture conformance tests already encode several of these rules—extend th
     repositories: [],
     complianceMethod: 'agent_review',
     evidenceRequired: ['Path of canonical write named in change evidence'],
-    exceptions: 'Ephemeral runtime caches under \`.generated/\` or equivalent; never the only copy of identity.',
+    exceptions: 'Ephemeral runtime caches under `.generated/` or equivalent; never the only copy of identity.',
     version: '1.0.0',
     body: `## Requirements
 
@@ -288,7 +288,7 @@ AI/import outputs become Proposals for review—do not silently create canonical
     repositories: [],
     complianceMethod: 'agent_review',
     evidenceRequired: [],
-    exceptions: 'Established domain acronyms (HITL, PASD, IPC) and ecosystem conventions (\`id\`, \`ctx\`).',
+    exceptions: 'Established domain acronyms (HITL, PASD, IPC) and ecosystem conventions (`id`, `ctx`).',
     version: '1.0.0',
     body: `## Requirements
 
@@ -575,7 +575,7 @@ Independent Verification levels 0–4 select review depth. Baseline tests cannot
     repositories: [],
     complianceMethod: 'mixed',
     evidenceRequired: ['Secret scan or manual attestation on changes touching credential surfaces'],
-    exceptions: 'Documented fake placeholders clearly labelled non-functional (e.g. \`sk-test-not-a-real-key\`).',
+    exceptions: 'Documented fake placeholders clearly labelled non-functional (e.g. `sk-test-not-a-real-key`).',
     version: '1.0.0',
     relatedGlossary: ['eng.glossary.threat-modelling'],
     body: `## Requirements

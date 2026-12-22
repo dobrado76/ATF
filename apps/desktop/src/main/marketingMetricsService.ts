@@ -41,6 +41,7 @@ import {
   marketingTransportService,
   type MarketingTransportService,
 } from './marketingTransportService.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const JOURNAL_VERSION = 1;
 const MAX_JOURNAL_OPERATIONS = 250;
@@ -1081,7 +1082,7 @@ export class MarketingMetricsService {
       }),
       'utf8',
     );
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   }
 }
 

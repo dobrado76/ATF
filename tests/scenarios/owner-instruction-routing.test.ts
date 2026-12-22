@@ -61,17 +61,26 @@ function libraryTasks(root: string): LibraryTaskRow[] {
     .map((record) => ({ id: record.id, record }));
 }
 
+/**
+ * A new library already seeds the default chart (Test Lead, Software Engineer, QA Engineer and the Test Desk),
+ * and every employee is aligned to report to the Test Lead. Add a Chief of Staff and a non-engineering Desk on top.
+ * Without an engineer, the seeded Software Engineer is paused so no active Software Engineer remains.
+ */
 function seedOrg(opts: { includeEngineer?: boolean } = {}): { cosId: string; knoratorId: string; engineerId?: string } {
   const { includeEngineer = true } = opts;
-  let desk = call({ action: 'createUnit', title: 'Management' }).desk;
+  const seeded = workforceService.snapshot();
+  if (!seeded.ok) throw new Error(seeded.message);
+  const seededSnapshot = (seeded.desk as unknown as Desk).snapshot;
+  const seededEngineerSeat = seededSnapshot.positions.find((p) => p.templateKey === 'software_engineer')!.id;
+  const seededEngineerId = seededSnapshot.employees.find((e) => e.positionId === seededEngineerSeat)!.id;
+
+  let desk = call({ action: 'createUnit', title: 'Office of the Chief of Staff' }).desk;
   const mgmtUnit = desk.snapshot.units.at(-1)!.id;
   desk = call({ action: 'createUnit', title: 'Research' }).desk;
   const resUnit = desk.snapshot.units.at(-1)!.id;
-  desk = call({ action: 'createUnit', title: 'Engineering' }).desk;
-  const engUnit = desk.snapshot.units.at(-1)!.id;
 
   desk = call({ action: 'applyTemplate', templateKey: 'chief_of_staff', unitId: mgmtUnit }).desk;
-  const cosPos = desk.snapshot.positions.find((p) => p.templateKey === 'chief_of_staff')!.id;
+  const cosPos = desk.snapshot.positions.find((p) => p.templateKey === 'chief_of_staff' && p.unitId === mgmtUnit)!.id;
   desk = call({
     action: 'createEmployee',
     name: 'Cosner',
@@ -85,7 +94,7 @@ function seedOrg(opts: { includeEngineer?: boolean } = {}): { cosId: string; kno
   const cosId = desk.snapshot.employees.find((e) => e.name === 'Cosner')!.id;
 
   desk = call({ action: 'applyTemplate', templateKey: 'knowledge_curator', unitId: resUnit }).desk;
-  const knorPos = desk.snapshot.positions.find((p) => p.templateKey === 'knowledge_curator')!.id;
+  const knorPos = desk.snapshot.positions.find((p) => p.templateKey === 'knowledge_curator' && p.unitId === resUnit)!.id;
   desk = call({
     action: 'createEmployee',
     name: 'Knorator',
@@ -99,24 +108,13 @@ function seedOrg(opts: { includeEngineer?: boolean } = {}): { cosId: string; kno
   }).desk;
   const knoratorId = desk.snapshot.employees.find((e) => e.name === 'Knorator')!.id;
 
-  let engineerId: string | undefined;
-  if (includeEngineer) {
-    desk = call({ action: 'applyTemplate', templateKey: 'software_engineer', unitId: engUnit }).desk;
-    const engPos = desk.snapshot.positions.find((p) => p.templateKey === 'software_engineer')!.id;
-    desk = call({
-      action: 'createEmployee',
-      title: 'Software Engineer',
-      actorKind: 'virtual',
-      unitId: engUnit,
-      positionId: engPos,
-      reportsToEmployeeId: cosId,
-      allowedCapabilities: ['code', 'tests', 'review'],
-      standingAuthority: [],
-    }).desk;
-    engineerId = desk.snapshot.employees.find((e) => e.title === 'Software Engineer')!.id;
+  if (!includeEngineer) {
+    desk = call({ action: 'setStatus', employeeId: seededEngineerId, status: 'paused' }).desk;
   }
+  const engineer = desk.snapshot.employees.find((e) => e.id === seededEngineerId)!;
+  expect(engineer.status).toBe(includeEngineer ? 'active' : 'paused');
 
-  return { cosId, knoratorId, engineerId };
+  return { cosId, knoratorId, engineerId: includeEngineer ? seededEngineerId : undefined };
 }
 
 afterEach(() => {
@@ -328,7 +326,14 @@ describe('Owner instruction routing, stall guard, and anti-loss invariant', () =
       expect(assignedToEng).toHaveLength(0);
     }
 
-    // One-click reroute on a non-software stalled task picks a valid fallback employee (e.g. Chief of Staff)
+    // One-click reroute on a non-software stalled task picks a valid fallback employee (e.g. Chief of Staff).
+    // A research-capable peer would be preferred, so pause the seeded Product Librarian to exercise the fallback.
+    const seeded = workforceService.snapshot();
+    if (!seeded.ok) throw new Error(seeded.message);
+    const snapshot = (seeded.desk as unknown as Desk).snapshot;
+    const librarianSeat = snapshot.positions.find((p) => p.templateKey === 'knowledge_curator' && p.id !== snapshot.employees.find((e) => e.id === knoratorId)!.positionId)!.id;
+    const librarianId = snapshot.employees.find((e) => e.positionId === librarianSeat)!.id;
+    call({ action: 'setStatus', employeeId: librarianId, status: 'paused' });
     const researchTask = call({
       action: 'createAssignment',
       employeeId: knoratorId,

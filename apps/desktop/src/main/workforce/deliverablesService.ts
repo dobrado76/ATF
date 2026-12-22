@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { listWorkSpecifications } from '@mmg/domain/workforce';
 import { serializeCanonicalJson } from '@mmg/schemas';
 import { libraryService } from '../libraryService.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const DELIVERABLES_DIR = path.join('workforce', 'deliverables');
 const JOURNAL_FILE = path.join('workforce', 'activity-journal.json');
@@ -49,7 +50,7 @@ function writeJsonAtomic(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, serializeCanonicalJson(value), 'utf8');
-  fs.renameSync(tmp, file);
+  renameSyncWithRetry(tmp, file);
 }
 
 function readDeliverableFile(file: string): OrganisationalDeliverable | null {

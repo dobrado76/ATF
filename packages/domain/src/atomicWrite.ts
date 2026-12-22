@@ -4,6 +4,7 @@ import path from 'node:path';
 import { serializeCanonicalJson } from '@mmg/schemas';
 import { detachLibraryRoot, findEnclosingLibraryRoot } from './portablePath.js';
 import { validateRecord } from './validateRecord.js';
+import { renameSyncWithRetry } from './atomicWriteText.js';
 import type { ValidationFinding } from './findings.js';
 
 export type RevisionToken = string;
@@ -92,7 +93,7 @@ export function atomicWriteJson(input: AtomicWriteInput): AtomicWriteResult {
     }
 
     fs.writeFileSync(tempPath, body, 'utf8');
-    fs.renameSync(tempPath, absolutePath);
+    renameSyncWithRetry(tempPath, absolutePath);
     return {
       ok: true,
       absolutePath,
@@ -112,20 +113,4 @@ export function atomicWriteJson(input: AtomicWriteInput): AtomicWriteResult {
   }
 }
 
-/** Temp file then rename for Markdown that is not a JSON entity record. */
-export function atomicWriteText(absolutePath: string, body: string): void {
-  const dir = path.dirname(absolutePath);
-  fs.mkdirSync(dir, { recursive: true });
-  const tempPath = path.join(dir, `.${path.basename(absolutePath)}.${process.pid}.${Date.now()}.tmp`);
-  try {
-    fs.writeFileSync(tempPath, body.endsWith('\n') ? body : `${body}\n`, 'utf8');
-    fs.renameSync(tempPath, absolutePath);
-  } catch (err) {
-    try {
-      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
-    } catch {
-      // ignore cleanup errors
-    }
-    throw err;
-  }
-}
+export { atomicWriteText, renameSyncWithRetry } from './atomicWriteText.js';

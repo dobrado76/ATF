@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { DailyMotivationQuoteDto } from '../shared/contracts.js';
 import { libraryService } from './libraryService.js';
 import { chooseQuoteCatalog, libraryQuotesPath, parseQuoteCatalog, type QuoteEntry } from './quoteCatalog.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 type CacheEntry = { dayKey: string; catalogKey: string; quote: DailyMotivationQuoteDto };
 let cache: CacheEntry | null = null;
@@ -40,10 +41,10 @@ function saveDeletedQuoteIds(ids: Set<string>): void {
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify([...ids].sort(), null, 2)}\n`, 'utf8');
   try {
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   } catch {
     if (fs.existsSync(file)) fs.unlinkSync(file);
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   }
 }
 

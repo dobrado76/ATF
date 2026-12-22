@@ -7,6 +7,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Development
+
+- `npm run verify` runs the full quality gate: support-doc check, typecheck, lint, tests and build. `.github/workflows/verify.yml` runs it on Windows for every push and pull request to `main`.
+- `npm test` discovers every test file through the Vitest config. A gate (`npm run test:gate`) fails if a test file is not collected, if a test is skipped without an entry in `tests/quarantine.json`, or if a test uses `.only`. Real-environment tests (live AI, R2, IntelliCAD, private data and the real renderer build) are listed in `tests/quarantine.json` with the environment that enables each one.
+- ESLint now declares Node, browser and Vitest globals and includes the React hooks rules. Lint reports 0 errors.
+- Tests no longer write into `node_modules` or the repository. On Windows, atomic file replacements retry briefly when the target is locked by another process.
+
 ### Changed
 
 - **Breaking CI change:** standard case runs no longer pass when the selection is empty or selected cases are skipped or blocked. Those runs use status `error` and CLI exit 2; product failures use exit 1 unless an error or incomplete validation also occurs. JUnit retains skipped cases and adds a synthetic run-level error for incomplete runs. Existing saved statuses are not migrated.

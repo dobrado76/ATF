@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 
 export type VisualMaskRect = {
   x: number;
@@ -134,9 +135,7 @@ export function saveVisualBaselineMeta(libraryRoot: string, baseline: VisualBase
   fs.mkdirSync(dir, { recursive: true });
   const id = safeId(baseline.id);
   const file = path.join(dir, `${id}.json`);
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify({ ...baseline, id }, null, 2)}\n`, 'utf8');
-  fs.renameSync(tmp, file);
+  atomicWriteText(file, `${JSON.stringify({ ...baseline, id }, null, 2)}\n`);
   return { ...baseline, id };
 }
 

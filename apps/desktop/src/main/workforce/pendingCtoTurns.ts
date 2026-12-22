@@ -14,6 +14,7 @@ import path from 'node:path';
 import { app } from 'electron';
 import type { OriginatingPromptSnapshot } from '@mmg/domain/workforce/workLog';
 import type { AgentChatMode } from './cursorAgent.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type PendingCtoTurnKind = 'converse' | 'dispatch';
 
@@ -162,7 +163,7 @@ function writeAll(turns: Record<string, PendingCtoTurn>): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify({ turns: Object.values(turns) }, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function listPendingCtoTurns(libraryRoot?: string): PendingCtoTurn[] {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { DirectIdentity } from './directProviderClients.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type ProviderValidationRecord = {
   providerId: string;
@@ -37,7 +38,7 @@ function save(value: FileShape): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, JSON.stringify({ storeVersion: 1, records: value.records.slice(0, 100) }));
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function listProviderValidations(): ProviderValidationRecord[] {

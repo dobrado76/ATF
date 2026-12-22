@@ -2157,7 +2157,7 @@ export class JarvisLiveSession {
           return { next: prev, delta: '' };
         }
         // New incremental chunk — insert a space if needed between words/sentences
-        const needsSpace = !/[\s\n]$/.test(prev) && !/^[\s.,!?;:)'"\-]/.test(clean);
+        const needsSpace = !/[\s\n]$/.test(prev) && !/^[\s.,!?;:)'"-]/.test(clean);
         const delta = `${needsSpace ? ' ' : ''}${clean}`;
         return { next: prev + delta, delta };
       };

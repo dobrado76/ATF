@@ -160,27 +160,40 @@ describe('Iteration 47 — Knowledge Foundations & Engineering Intelligence (P1�
   }, 20_000);
 
   it('P3: extracts real MMG terminology with source evidence when Context Seed glossary is present', () => {
-    const seedPath = 'F:\\Sites-MMG\\MMG-Context-Seed\\workspace\\MMG-Context-Seed-v1.0\\08_Reference\\GLOSSARY.md';
-    if (!fs.existsSync(seedPath)) {
-      // Fallback deterministic extraction check when running outside the home workstation
-      const sample = [
+    // The real Context Seed lives on one workstation (F:\Sites-MMG\...); use a generated glossary fixture so the
+    // extraction is checked the same way everywhere. Windows line endings mirror a CRLF checkout.
+    const dir = makeTempDir('mmg-p3-glossary-');
+    try {
+      const seedPath = path.join(dir, 'GLOSSARY.md');
+      fs.writeFileSync(seedPath, [
         '# Glossary',
+        '',
         '## Out-of-World Terms',
+        '',
         '| Term | In this package | See |',
         '| --- | --- | --- |',
         '| MMG | Meaningfulness Media Group — studio and research company. | `01_Overview.md` |',
         '| PASD | Portable AI Support Document shipped with each product. | `04_Support.md` |',
-      ].join('\n');
-      const report = extractBusinessGlossaryFromSeed({ glossaryMarkdown: sample, sourcePath: 'sample/GLOSSARY.md' });
+        '',
+        '## Caldwell in-world: AI classes',
+        '',
+        '| Term | In this package | See |',
+        '| --- | --- | --- |',
+        '| CybAI | In-world self-aware AI. | TCL-SITE |',
+        '',
+      ].join('\r\n'), 'utf8');
+      const report = extractBusinessGlossaryFromSeed({ sourcePath: seedPath, businessId: 'MMG', now: '2026-11-24T00:00:00.000Z' });
+      expect(report.sourceAvailable).toBe(true);
+      expect(report.sourcePath).toBe(seedPath);
+      expect(report.sourceHash).toMatch(/^[0-9a-f]{64}$/);
       expect(report.included).toBe(2);
-      expect(report.sourceHash).toBeTruthy();
-      return;
+      expect(report.terms.map((term) => term.term).sort()).toEqual(['MMG', 'PASD']);
+      expect(report.terms.find((term) => term.term === 'MMG')?.see).toBe('`01_Overview.md`');
+      expect(report.rejected).toBeGreaterThan(0); // In-world fiction rejected
+      expect(report.candidates.some((c) => c.term === 'CybAI' && c.disposition === 'rejected_fiction')).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
-    const markdown = fs.readFileSync(seedPath, 'utf8');
-    const report = extractBusinessGlossaryFromSeed({ glossaryMarkdown: markdown, sourcePath: seedPath });
-    expect(report.included).toBeGreaterThanOrEqual(15);
-    expect(report.rejected).toBeGreaterThan(0); // In-world fiction rejected
-    expect(report.sourceHash).toBeTruthy();
   }, 30_000);
 
   it('P4: answers all five representative knowledge retrieval queries with the right semantic type and M3 safety boundary', () => {

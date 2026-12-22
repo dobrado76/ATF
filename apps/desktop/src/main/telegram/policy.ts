@@ -149,6 +149,7 @@ function inlineTelegram(text: string): string {
     return `<a href="${href.replace(/"/g, '%22')}">${label}</a>`;
   });
   out = out.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/__([^_\n]+)__/g, '<b>$1</b>');
+  // eslint-disable-next-line no-control-regex -- control characters are matched deliberately
   return out.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => slots[Number(index)] ?? '');
 }
 

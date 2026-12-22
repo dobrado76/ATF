@@ -1005,7 +1005,7 @@ npx playwright install chromium
 npm run supervisor
 ```
 
-`npm run dev` starts electron-vite without the supervisor. `npm run typecheck` checks schemas, the domain project, and the desktop app. `npm run test` runs the Computer Use and navigation smoke set.
+`npm run dev` starts electron-vite without the supervisor. `npm run typecheck` checks schemas, the domain project, and the desktop app. `npm run test` checks that every test file is collected and that every skip is listed in `tests/quarantine.json`, then runs the whole Vitest suite. The gate parses chained Vitest and Playwright modifiers; each quarantine entry names the environment variable or platform that enables it, for example `JOURNAL_R2_LIVE=1`. `npm run verify` runs the support-doc check, typecheck, lint, tests and build, which is the same gate CI runs on every push and pull request to `main`.
 
 The renderer hot-reloads. Domain and main-process changes often need a restart before the Electron main bundle matches the source. User data for development is `%APPDATA%\automated-testing-framework`.
 

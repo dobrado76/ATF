@@ -4,6 +4,7 @@ import type { Personality, PersonalityStore } from './types.js';
 import { PERSONALITY_SCHEMA_VERSION } from './types.js';
 import { loadBundledCatalogue } from './load.js';
 import { normalisePersonality, validatePersonality } from './validate.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export function personalityDir(libraryRoot: string): string {
   return path.join(libraryRoot, 'workforce', 'personalities');
@@ -44,7 +45,7 @@ function writeAtomic(file: string, body: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, body, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function writePersonalityStore(libraryRoot: string, store: PersonalityStore): void {

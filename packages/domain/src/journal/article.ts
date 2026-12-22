@@ -11,6 +11,7 @@ export const PUBLIC_AUTHOR = '';
 export const MAX_MEDIA_BYTES = 32 * 1024 * 1024;
 
 const TIMEZONE = /(Z|[+-]\d{2}:\d{2})$/;
+// eslint-disable-next-line no-control-regex -- control characters are matched deliberately
 const SLUG_FORBIDDEN = /[/?#\u0000-\u001F\u007F]/;
 const EDITION = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -102,6 +103,7 @@ export function proposeSlug(title: string): string {
   return title
     .toLowerCase()
     .replace(/[\s_]+/g, '-')
+    // eslint-disable-next-line no-control-regex -- control characters are matched deliberately
     .replace(/[/?#\u0000-\u001F\u007F]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');

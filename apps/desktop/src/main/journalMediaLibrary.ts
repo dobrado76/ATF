@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { validateImageBytes } from '@mmg/domain';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 const INDEX_NAME = '.media-index.json';
 const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
@@ -277,7 +278,7 @@ function writeIndex(blogDir: string, index: MediaIndex): void {
   const file = path.join(blogDir, INDEX_NAME);
   const temp = path.join(blogDir, `.${INDEX_NAME}.${process.pid}.tmp`);
   fs.writeFileSync(temp, JSON.stringify(index));
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 function isImageName(name: string): boolean {

@@ -35,13 +35,13 @@ afterEach(() => {
 });
 
 function staffEngineer(): { employeeId: string; unitId: string } {
-  const desk = workforceService.command({ action: 'createUnit', title: 'Engineering' });
-  if (!desk.ok) throw new Error(desk.message);
-  const unitId = (desk.desk as { snapshot: { units: Array<{ id: string }> } }).snapshot.units[0]?.id ?? '';
-  const seated = workforceService.command({ action: 'applyTemplate', templateKey: 'software_engineer', unitId, staff: true });
-  if (!seated.ok) throw new Error(seated.message);
-  const employeeId = (seated.desk as { snapshot: { employees: Array<{ id: string }> } }).snapshot.employees[0]?.id ?? '';
-  return { employeeId, unitId };
+  // New libraries already seat a Software Engineer in the Engineering department.
+  const current = workforceService.snapshot();
+  if (!current.ok) throw new Error(current.message);
+  const engineer = (current.desk as { snapshot: { employees: Array<{ id: string; title: string; unitId: string; status: string }> } })
+    .snapshot.employees.find((item) => item.title === 'Software Engineer' && item.status === 'active');
+  if (!engineer) throw new Error('The seeded Software Engineer is missing.');
+  return { employeeId: engineer.id, unitId: engineer.unitId };
 }
 
 function pngDataUrl(): string {

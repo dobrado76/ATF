@@ -4,6 +4,7 @@ import { readHitlStore } from '../hitl/store.js';
 import { walkCanonicalJsonFiles } from '../validateLibrary.js';
 import { DEMO_SCENARIOS_FILE, type PublicScenario } from './generate.js';
 import type { ScenarioCheck } from './types.js';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export type ScenarioMode = 'guided' | 'manual' | 'deterministic' | 'live_ai';
 
@@ -61,7 +62,7 @@ function writeJson(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 export function readDemoScenarios(root: string): PublicScenario[] {

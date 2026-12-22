@@ -151,7 +151,7 @@ Installing a knowledge package, skill, or seed never grants standing authority.
 - Dumping every pack into every prompt (use capability discovery).
 `,
     consequences:
-      'Packs appear in seed config; rebuild indexes after install; discovery stays opt-in via \`cap.knowledge.foundations\`.',
+      'Packs appear in seed config; rebuild indexes after install; discovery stays opt-in via `cap.knowledge.foundations`.',
     relatedGlossary: [
       'eng.glossary.retrieval-augmented-generation',
       'eng.glossary.context-engineering',
@@ -204,7 +204,7 @@ Global shared packs install into every demo library so SE glossary, standards, p
     summary:
       'Closing a modal solely because click fired on the backdrop drops drafts when mouseup lands outside after selecting text.',
     context:
-      'Users select inside inputs; mouseup often hits the backdrop. \`onClick={onClose}\` on the overlay looked “standard” and was wrong.',
+      'Users select inside inputs; mouseup often hits the backdrop. `onClick={onClose}` on the overlay looked “standard” and was wrong.',
     body: `## What happened
 
 Forms with unsaved text closed without confirmation when selection ended outside the dialog.

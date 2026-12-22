@@ -11,6 +11,7 @@ import {
   type LocalMediaFile,
   type MediaSyncState,
 } from './journalMediaLibrary.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export const THUMBNAIL_WIDTH = 480;
 export const THUMBNAIL_HEIGHT = 320;
@@ -190,7 +191,7 @@ export async function writeListIcon(blogDir: string, sha256: string, sourceBytes
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const temporary = `${target}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(temporary, rendered);
-  fs.renameSync(temporary, target);
+  renameSyncWithRetry(temporary, target);
 }
 
 export async function renderListIcon(bytes: Uint8Array): Promise<Uint8Array> {

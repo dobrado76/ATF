@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 export type LocalPublishJob = {
   id: string;
@@ -88,6 +89,6 @@ export class LocalPublishQueue {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, JSON.stringify({ storeVersion: 1, jobs: value.jobs.slice(0, 200) }));
-    fs.renameSync(temp, file);
+    renameSyncWithRetry(temp, file);
   }
 }

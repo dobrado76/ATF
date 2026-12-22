@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { renameSyncWithRetry } from '../atomicWriteText.js';
 
 export const WIKI_CATEGORIES = [
   'software',
@@ -67,7 +68,7 @@ export function writeAtomic(absolute: string, bytes: Buffer): void {
   } finally {
     fs.closeSync(handle);
   }
-  fs.renameSync(temporary, absolute);
+  renameSyncWithRetry(temporary, absolute);
 }
 
 export function newId(prefix: string): string {

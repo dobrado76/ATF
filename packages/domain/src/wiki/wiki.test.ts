@@ -624,9 +624,26 @@ describe('plan coverage', () => {
     expect(claimed.note).toContain('finding');
   });
 
-  it('parses the checked-in Obsidian fixture and keeps an embed excerpt', () => {
-    const root = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'wiki-obsidian');
-    const markdown = fs.readFileSync(path.join(root, 'concepts', 'Alpha.md'), 'utf8');
+  it('parses an Obsidian-style note and keeps an embed excerpt', () => {
+    // Inline fixture: the test must not depend on untracked repository files.
+    const markdown = [
+      '---',
+      'title: Alpha',
+      'scope: organization',
+      '---',
+      '',
+      '# Alpha',
+      '',
+      'Alpha relates to [[Beta]] and is explained in the embedded note.[^src-a]',
+      '',
+      '![[topics/Note]]',
+      '',
+      '> [!warning] Review',
+      '> Keep the embed target current.',
+      '',
+      `[^src-a]: source:src_a revision:${HASH} locator:page:12`,
+      '',
+    ].join('\n');
     expect(parseWikiLinks(markdown).map((link) => link.target)).toEqual(['Beta', 'topics/Note']);
     const escaped = parseWikiLinks('[[Tools/Build/VS-Code\\|VS Code]]');
     expect(escaped[0]?.target).toBe('Tools/Build/VS-Code');

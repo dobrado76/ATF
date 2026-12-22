@@ -24,6 +24,7 @@ import {
   findProductRoot,
   libraryInsideProductError,
   relocatedLibraryRoot,
+  renameSyncWithRetry,
   type DeleteEntityResult,
 } from '@mmg/domain';
 import { migrateBlogLibrary } from './journalLayout.js';
@@ -617,7 +618,7 @@ export class LibraryService {
     fs.mkdirSync(path.dirname(normalised), { recursive: true });
     const temp = `${normalised}.${process.pid}.mcc-tmp`;
     fs.writeFileSync(temp, contents, 'utf8');
-    fs.renameSync(temp, normalised);
+    renameSyncWithRetry(temp, normalised);
     return { ok: true };
   }
 

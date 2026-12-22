@@ -41,6 +41,7 @@ import {
   safeUpsertSkillWikiAfterInstall,
 } from '../../../../../packages/domain/src/workforce/skillWiki.js';
 import { libraryService } from '../libraryService.js';
+import { renameSyncWithRetry } from '@mmg/domain';
 
 // Wire wiki-on-install without pulling the vault into the domain Skills Bank graph.
 registerSkillWikiUpsert(safeUpsertSkillWikiAfterInstall);
@@ -75,7 +76,7 @@ function writeTopCatalogCache(cache: TopCatalogCacheFile): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temp, `${JSON.stringify(cache, null, 2)}\n`, 'utf8');
-  fs.renameSync(temp, file);
+  renameSyncWithRetry(temp, file);
 }
 
 function decorateCatalogHits(hits: CatalogSkillHit[]) {

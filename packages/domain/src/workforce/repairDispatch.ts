@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteText } from '../atomicWriteText.js';
 import type { TestCaseResult, TestRun } from '../testing/types.js';
 
 export const REPRODUCTION_FAILURES = 2;
@@ -54,10 +55,7 @@ function readFile(libraryRoot: string): DispatchFile {
 
 function writeFile(libraryRoot: string, data: DispatchFile): void {
   const file = dispatchFile(libraryRoot);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, file);
+  atomicWriteText(file, JSON.stringify(data, null, 2));
 }
 
 export function repairRecord(libraryRoot: string, taskId: string): RepairRecord | undefined {
