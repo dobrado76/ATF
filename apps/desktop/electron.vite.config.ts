@@ -45,6 +45,8 @@ export default defineConfig({
     build: {
       ...(isBranchPreview ? { watch: null } : {}),
       rollupOptions: {
+        // Playwright loads this optional native package only for Negotiate proxy authentication.
+        external: ['kerberos'],
         input: {
           index: resolve('src/main/index.ts'),
         },
