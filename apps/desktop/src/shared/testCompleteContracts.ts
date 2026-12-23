@@ -27,7 +27,10 @@ export type TestCompleteInventory = {
     }>;
   }>;
   mappedObjects: Array<{ name: string; path: string; properties: Record<string, string> }>;
-  executionPlan: Array<{ name: string; enabled: boolean; unit: string; routine: string; sourceFile: string; line: number }>;
+  executionPlan: Array<{
+    name: string; enabled: boolean; unit: string; routine: string; sourceFile: string; line: number;
+    routineSourceFile: string; routineLine: number;
+  }>;
   testedApps: Array<{ name: string; enabled: boolean; fileName: string; filePath: string; parameters: string; workFolder: string }>;
   events: Array<{ name: string; handler: string }>;
   results: Array<{ id: string; status: string; updatedAt: string; mock: boolean; logs: string[] }>;

@@ -102,15 +102,27 @@ export function listTestCompleteInventories(root: string): TestCompleteInventory
       const plan = value as Record<string, unknown>;
       if (typeof plan.name !== 'string' || typeof plan.enabled !== 'boolean' ||
           typeof plan.unit !== 'string' || typeof plan.routine !== 'string') throw new Error(`Invalid execution plan in ${id}`);
-      return { name: plan.name, enabled: plan.enabled, unit: plan.unit, routine: plan.routine, sourceFile: id, line: 0 };
+      return { name: plan.name, enabled: plan.enabled, unit: plan.unit, routine: plan.routine, sourceFile: id, line: 0,
+        routineSourceFile: '', routineLine: 0 };
     });
     const testedApps: TestCompleteInventory['testedApps'] = [];
-    const routines = new Map<string, Set<string>>();
+    const routines = new Map<string, Map<string, { file: string; line: number }>>();
     for (const unit of units) {
       const source = ts.createSourceFile(unit.original, readScript(root, unit.imported), ts.ScriptTarget.Latest, true);
       routines.set(path.basename(unit.original, path.extname(unit.original)).toLowerCase(),
-        new Set(source.statements.flatMap((statement) =>
-          ts.isFunctionDeclaration(statement) && statement.name ? [statement.name.text] : [])));
+        new Map(source.statements.flatMap((statement) =>
+          ts.isFunctionDeclaration(statement) && statement.name
+            ? [[statement.name.text, {
+              file: path.join('testing', 'scripts', unit.imported),
+              line: source.getLineAndCharacterOfPosition(statement.getStart(source)).line + 1,
+            }] as const] : [])));
+    }
+    for (const plan of executionPlan) {
+      const location = routines.get(plan.unit.toLowerCase())?.get(plan.routine);
+      if (location) {
+        plan.routineSourceFile = location.file;
+        plan.routineLine = location.line;
+      }
     }
     if (item.source && typeof item.source === 'object') {
       const source = item.source as Record<string, unknown>;

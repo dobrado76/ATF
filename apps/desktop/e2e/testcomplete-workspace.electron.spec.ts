@@ -88,6 +88,7 @@ test('docked workspace opens Main, switches units, saves edits and resizes', asy
   const check = page.getByRole('region', { name: 'Safety check' });
   await expect(check).toContainText('no TestComplete or NX execution');
   await expect(check).toContainText('was not executed: TestComplete runtime is unsupported');
+  await expect(check).toContainText('TC-12345678-Main.js:2');
   await expect(check).toContainText('[blocked]');
   await expect(check).toContainText('2 / 2');
   await expect(page.getByText('MOCK — blocked', { exact: false })).toBeVisible();

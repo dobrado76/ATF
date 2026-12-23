@@ -66,7 +66,10 @@ describe('TestComplete project import', () => {
         sourceFile: path.join('project', 'Example.tcKDTest'), line: 3,
         diagnostic: 'Routine Main.Missing was not found in the imported script units.',
       }] }], mappedObjects: project.mappedObjects,
-      executionPlan: [{ ...project.executionPlan[0], sourceFile: '12345678.project.json', line: 0 }], events: [], results: [],
+      executionPlan: [{
+        ...project.executionPlan[0], sourceFile: '12345678.project.json', line: 0,
+        routineSourceFile: path.join('testing', 'scripts', 'TC-12345678-Main.js'), routineLine: 1,
+      }], events: [], results: [],
       testedApps: [{ name: 'Example', enabled: true, fileName: 'app.exe', filePath: 'C:\\App\\', parameters: '--test', workFolder: 'C:\\Work' }],
     }]);
     const runId = '12345678-1234-1234-1234-123456789abc';
@@ -77,6 +80,11 @@ describe('TestComplete project import', () => {
     }));
     expect(listTestCompleteInventories(root)[0]?.results[0]).toMatchObject({
       id: runId, status: 'blocked', mock: true, logs: ['Mock run only.'],
+    });
+    project.executionPlan.push({ name: 'Missing', enabled: true, unit: 'Main', routine: 'Absent' });
+    fs.writeFileSync(file, JSON.stringify(project));
+    expect(listTestCompleteInventories(root)[0]?.executionPlan[1]).toMatchObject({
+      routineSourceFile: '', routineLine: 0, sourceFile: '12345678.project.json',
     });
     project.units[0]!.imported = '../Main.js';
     fs.writeFileSync(file, JSON.stringify(project));

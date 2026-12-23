@@ -218,7 +218,9 @@ export function ScriptWorkspace({ root }: { root: string }) {
         time: new Date().toISOString(),
         status: item.enabled ? 'blocked' : 'disabled',
         message: item.enabled
-          ? `${item.sourceFile}${item.line ? `:${item.line}` : ''}: ${item.unit}.${item.routine} was not executed: TestComplete runtime is unsupported.`
+          ? item.routineLine
+            ? `${item.routineSourceFile}:${item.routineLine}: ${item.unit}.${item.routine} was not executed: TestComplete runtime is unsupported.`
+            : `${item.sourceFile}${item.line ? `:${item.line}` : ''}: ${item.unit}.${item.routine} was not found and was not executed.`
           : `${item.name} is disabled in the project plan.`,
       }] };
       setSafetyCheck(state);

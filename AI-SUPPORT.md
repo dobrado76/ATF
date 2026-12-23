@@ -334,7 +334,8 @@ routine diagnostics with source locations. Name Mapping, Tested Applications,
 Events and the execution plan are inspection panels. Existing imported mock
 results are explicitly marked as mock; they do not demonstrate an NX pass.
 Run performs a cancellable safety check only and records enabled TestComplete
-plan items as blocked: it does not execute TestComplete source or NX. Debugging
+plan items as blocked with the routine's source file and line when available:
+it does not execute TestComplete source or NX. Debugging
 TestComplete projects is unavailable. Inventories created by the basic import
 preview do not yet include all of these details.
 
