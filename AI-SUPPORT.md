@@ -329,7 +329,11 @@ links, and are limited to bounded UTF-8 files.
 When a detailed TestComplete project inventory is present in the library,
 Scripts shows a resizable Project Explorer beside the tabbed source editor.
 Select a unit to edit it; use Save or Discard, Find / replace, Diagnostics,
-and the outline to navigate source. Keyword rows show parameters and missing
+and the outline to navigate source. The lower dock searches the current script,
+lists TODO/FIXME comments and stores line bookmarks per library. Bookmarks do
+not move when source lines are edited. The explorer remembers its expansion
+and selection; the live Object Browser and TestComplete debugger are unavailable.
+Keyword rows show parameters and missing
 routine diagnostics with source locations. Name Mapping, Tested Applications,
 Events and the execution plan are inspection panels. Existing imported mock
 results are explicitly marked as mock; they do not demonstrate an NX pass.

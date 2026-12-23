@@ -12,7 +12,7 @@ const mcc = useMcc({
     fs.mkdirSync(scripts, { recursive: true });
     fs.mkdirSync(imports, { recursive: true });
     fs.writeFileSync(path.join(scripts, 'TC-12345678-Main.js'), 'throw new Error("source must not execute");\nfunction Main() {\n  return 1;\n}\n');
-    fs.writeFileSync(path.join(scripts, 'TC-12345678-Utils.js'), 'function Utility() {}\n');
+    fs.writeFileSync(path.join(scripts, 'TC-12345678-Utils.js'), 'function Utility() {}\n// TODO improve utility\n');
     fs.writeFileSync(path.join(imports, '12345678.project.json'), JSON.stringify({
       projectName: 'BOMCompare',
       units: [
@@ -51,13 +51,37 @@ test('docked workspace opens Main, switches units, saves edits and resizes', asy
   expect(editorBounds).not.toBeNull();
   expect(editorBounds!.x).toBeGreaterThan(treeBounds!.x + treeBounds!.width);
   expect(editorBounds!.width).toBeGreaterThan(treeBounds!.width);
-  expect((await page.locator('.cm-editor').boundingBox())!.height).toBeGreaterThan(300);
+  expect((await page.locator('.cm-editor').boundingBox())!.height).toBeGreaterThan(200);
+  const dockBounds = await page.getByRole('region', { name: 'Workspace results' }).boundingBox();
+  expect(dockBounds!.y).toBeGreaterThanOrEqual(editorBounds!.y + editorBounds!.height);
+  await expect(page.getByRole('button', { name: 'Object Browser (unavailable)' })).toBeDisabled();
+  await expect(page.getByRole('tab', { name: 'Search / Replace Results' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Bookmarks' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'To Do' })).toBeVisible();
+  await page.getByText('Debug', { exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'TestComplete debugger unavailable' })).toBeDisabled();
+  await page.getByText('Debug', { exact: true }).first().click();
+  await page.getByText('Help', { exact: true }).click();
+  await expect(page.getByText('Run checks the plan without executing')).toBeVisible();
+  await page.getByText('Help', { exact: true }).click();
+  await page.getByText('Tools', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Inspect name mappings' })).toBeVisible();
+  await page.getByText('Tools', { exact: true }).click();
   await page.screenshot({ path: test.info().outputPath('workspace-wide.png') });
 
   await tree.getByRole('button', { name: 'Utils.js' }).click();
   await expect(page.getByRole('tab', { name: 'Utils.js', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.cm-content')).toContainText('function Utility');
   await expect(page.getByLabel('Outline').getByRole('button', { name: 'Utility : 1' })).toBeVisible();
+  await page.getByRole('tab', { name: 'To Do' }).click();
+  await expect(page.getByRole('region', { name: 'Workspace results' })).toContainText('Line 2: // TODO improve utility');
+  await page.getByRole('tab', { name: 'Search / Replace Results' }).click();
+  await page.getByLabel('Search current script').fill('Utility');
+  await expect(page.getByRole('region', { name: 'Workspace results' })).toContainText('2 matching lines');
+  await page.getByRole('region', { name: 'Workspace results' }).getByRole('button', { name: /Line 2:/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ln 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Bookmark line' }).click();
+  await expect(page.getByRole('region', { name: 'Workspace results' })).toContainText('Utils.js:2');
   await page.getByRole('button', { name: 'Find / replace' }).click();
   await expect(page.locator('.cm-search')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -96,7 +120,22 @@ test('docked workspace opens Main, switches units, saves edits and resizes', asy
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(check).toContainText('cancelled');
 
+  await tree.getByRole('button', { name: 'Utils.js' }).click();
+  await tree.getByText('Name Mapping (1)').click();
+  await tree.getByRole('button', { name: 'Sys.App' }).click();
+  await expect(page.getByRole('region', { name: 'Name Mapping' })).toContainText('Sys.App');
+  await tree.getByText('Scripts (2)').click();
+  await expect(tree.getByRole('button', { name: 'Utils.js' })).toBeHidden();
   await page.reload();
   await page.getByRole('button', { name: 'Scripts', exact: true }).click();
   await expect(page.getByRole('separator', { name: 'Resize Project Explorer' })).toHaveAttribute('aria-valuenow', String(before + 10));
+  await expect(tree.getByRole('button', { name: 'Sys.App' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(tree.getByRole('button', { name: 'Utils.js' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Name Mapping' })).toContainText('Sys.App');
+  await page.getByRole('tab', { name: 'Bookmarks' }).click();
+  await page.getByRole('region', { name: 'Workspace results' }).getByRole('button', { name: 'Utils.js:2', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ln 2' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Utils.js', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('region', { name: 'Workspace results' }).getByRole('button', { name: /Remove bookmark/ }).click();
+  await expect(page.getByRole('region', { name: 'Workspace results' })).toContainText('No bookmarks');
 });
