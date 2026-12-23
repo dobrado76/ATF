@@ -352,6 +352,17 @@ no real-host execution or BOM comparison has been verified. Reimport changed
 project sources before running. Project references must stay inside the
 project, cannot use links, and are limited to bounded UTF-8 files.
 
+Scripts shows a resizable Project Explorer beside the tabbed source editor.
+Select a unit to edit it; use Save or Discard, Find / replace, Diagnostics,
+and the outline to navigate source. The lower dock searches the current script,
+lists TODO/FIXME comments and stores line bookmarks per library. Bookmarks do
+not move when source lines are edited. The explorer remembers its expansion
+and selection; the live Object Browser and TestComplete debugger are unavailable.
+Keyword rows show missing routine diagnostics. Name Mapping, Tested
+Applications, Events and the execution plan are inspection panels.
+The toolbar's **Run mock** uses the same restricted mock service described above;
+it never runs imported JavaScript or NX. TestComplete debugging is unavailable.
+
 NX fixture, output, golden and capture paths must remain inside their respective
 library or disposable-workspace roots and cannot traverse links. Generated
 `.scr` actions accept only supported NX commands and safe argument values;

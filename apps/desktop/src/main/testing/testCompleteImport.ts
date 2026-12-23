@@ -58,7 +58,7 @@ function projectFile(root: string, relative: string): string {
 function xml(source: string): Document {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source)) throw new Error('XML document types and entities are not supported.');
   const errors: string[] = [];
-  const document = new DOMParser({ errorHandler: {
+  const document = new DOMParser({ locator: {}, errorHandler: {
     warning: (message: string) => { errors.push(message); },
     error: (message: string) => { errors.push(message); },
     fatalError: (message: string) => { errors.push(message); },

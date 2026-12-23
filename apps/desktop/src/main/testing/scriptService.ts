@@ -76,10 +76,10 @@ export function analyzeScript(input: ScriptAnalysisRequest): ScriptAnalysis {
           });
         }
       }
-      if (ts.isFunctionDeclaration(node) && node.name &&
-          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+      if (ts.isFunctionDeclaration(node) && node.name) {
         result.discoveries.push({
-          kind: 'export', name: node.name.text,
+          kind: node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ? 'export' : 'function',
+          name: node.name.text,
           line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
         });
       }

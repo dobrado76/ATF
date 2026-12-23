@@ -9,5 +9,5 @@ export type ScriptAnalysis = {
   diagnostics: Array<{ from: number; to: number; severity: 'error' | 'warning'; message: string }>;
   completions: Array<{ label: string; detail: string }>;
   hover: { from: number; to: number; text: string } | null;
-  discoveries: Array<{ kind: 'suite' | 'test' | 'export'; name: string; line: number; modifier?: string }>;
+  discoveries: Array<{ kind: 'suite' | 'test' | 'export' | 'function'; name: string; line: number; modifier?: string }>;
 };

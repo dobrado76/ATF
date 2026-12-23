@@ -72,6 +72,7 @@ describe('script language service', () => {
       'describe("suite", () => { test("first", () => {}); it.skip("later", () => {}); });',
       'export function helper() {}',
       'export const other = () => 1;',
+      'function localRoutine() {}',
     ].join('\n');
     const result = analyzeScript({ fileName: 'case.mjs', text, position: 0, kind: 'discovery' });
     expect(result.discoveries).toEqual([
@@ -80,6 +81,7 @@ describe('script language service', () => {
       { kind: 'test', name: 'later', line: 2, modifier: 'skip' },
       { kind: 'export', name: 'helper', line: 3 },
       { kind: 'export', name: 'other', line: 4 },
+      { kind: 'function', name: 'localRoutine', line: 5 },
     ]);
   });
 });
